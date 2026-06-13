@@ -2,7 +2,14 @@ using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    public float moveSpeed = 5f;
+    [SerializeField] private float moveSpeed = 5f;
+
+    private Animator animator;
+
+    void Awake()
+    {
+        animator = GetComponent<Animator>();
+    }
 
     void Update()
     {
@@ -17,5 +24,10 @@ public class PlayerMovement : MonoBehaviour
         Vector3 direction = new Vector3(x, y, 0f).normalized;
 
         transform.position += direction * moveSpeed * Time.deltaTime;
+
+        if (animator != null)
+        {
+            animator.SetBool("isMoving", direction != Vector3.zero);
+        }
     }
 }

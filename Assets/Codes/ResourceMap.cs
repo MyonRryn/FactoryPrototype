@@ -56,13 +56,13 @@ public class ResourceMap : MonoBehaviour
     {
         if (grid == null)
         {
-            Debug.LogWarning("ResourceMap에 Grid가 연결되어 있지 않습니다.");
+            Debug.LogWarning("ResourceMap에 Grid가 연결되어 있지 않아.");
             return;
         }
 
         if (ironOreNodePrefab == null)
         {
-            Debug.LogWarning("IronOreNode 프리팹이 연결되어 있지 않습니다.");
+            Debug.LogWarning("IronOreNode 프리팹이 연결되어 있지 않아.");
             return;
         }
 

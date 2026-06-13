@@ -25,44 +25,102 @@ public class BuildingPlacer : MonoBehaviour
     [Header("Interaction")]
     [SerializeField] private float doubleClickThreshold = 0.3f;
 
+    [Header("Ghost")]
+    [SerializeField] private Color validGhostColor = new Color(0.1f, 0.55f, 1f, 0.5f);
+    [SerializeField] private Color invalidGhostColor = new Color(1f, 0.15f, 0.15f, 0.5f);
+
     private Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
 
-    private Vector3Int lastClickedCell;
+    private bool isPlacingMiner = false;
+    private bool isDismantleMode = false;
+
+    private int placementRotationIndex = 0;
+    private GameObject ghostObject;
+
+    private Vector3Int currentAnchorCell;
+    private List<Vector3Int> currentFootprint = new List<Vector3Int>();
+    private bool currentPlacementValid = false;
+
+    private BuildingInstance lastClickedBuilding;
     private float lastClickTime = -999f;
 
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Alpha1))
+        {
+            StartMinerPlacement();
+        }
+
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            StartDismantleMode();
+        }
+
+        if (isPlacingMiner)
+        {
+            HandlePlacementMode();
+            return;
+        }
+
+        if (isDismantleMode)
+        {
+            HandleDismantleMode();
+            return;
+        }
+
+        HandleNormalMode();
+    }
+
+    private void HandlePlacementMode()
+    {
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            RotatePlacement();
+        }
+
+        UpdateGhost();
+
         if (Input.GetMouseButtonDown(0))
         {
-            HandleLeftClick();
+            TryConfirmMinerPlacement();
         }
 
         if (Input.GetMouseButtonDown(1))
         {
-            TryDismantleBuilding();
+            CancelPlacement();
         }
     }
 
-    private void HandleLeftClick()
+    private void HandleDismantleMode()
+    {
+        if (Input.GetMouseButtonDown(0))
+        {
+            TryDismantleBuilding();
+        }
+
+        if (Input.GetMouseButtonDown(1))
+        {
+            CancelDismantleMode();
+        }
+    }
+
+    private void HandleNormalMode()
+    {
+        if (!Input.GetMouseButtonDown(0))
+        {
+            return;
+        }
+
+        TryInteractWithBuilding();
+    }
+
+    private void StartMinerPlacement()
     {
         if (!HasRequiredReferences())
         {
             return;
         }
 
-        Vector3Int cellPosition = GetMouseCellPosition();
-
-        if (placedBuildings.ContainsKey(cellPosition))
-        {
-            TryCollectFromBuildingByDoubleClick(cellPosition);
-            return;
-        }
-
-        TryPlaceMiner(cellPosition);
-    }
-
-    private void TryPlaceMiner(Vector3Int cellPosition)
-    {
         if (minerPrefab == null)
         {
             Debug.LogWarning("Miner 프리팹이 연결되어 있지 않아.");
@@ -75,42 +133,324 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (!CanPlaceAt(cellPosition))
+        if (isPlacingMiner)
         {
             return;
         }
 
-        if (!resourceMap.HasResource(cellPosition, ItemType.IronOre))
+        isDismantleMode = false;
+        isPlacingMiner = true;
+        placementRotationIndex = 0;
+
+        ghostObject = Instantiate(minerPrefab);
+        ghostObject.name = "Miner Ghost";
+
+        DisableGhostGameplayComponents(ghostObject);
+        SetupGhostVisuals(ghostObject, invalidGhostColor);
+
+        Debug.Log("Miner 설치 모드 시작");
+    }
+
+    private void StartDismantleMode()
+    {
+        if (isPlacingMiner)
         {
-            Debug.Log("Miner는 철광석 매장지 위에만 설치할 수 있어.");
+            CancelPlacement();
+        }
+
+        isDismantleMode = true;
+
+        Debug.Log("해체 모드 시작");
+    }
+
+    private void CancelPlacement()
+    {
+        ClearGhost();
+
+        isPlacingMiner = false;
+
+        Debug.Log("설치 취소");
+    }
+
+    private void FinishPlacement()
+    {
+        ClearGhost();
+
+        isPlacingMiner = false;
+    }
+
+    private void CancelDismantleMode()
+    {
+        isDismantleMode = false;
+
+        Debug.Log("해체 모드 취소");
+    }
+
+    private void ClearGhost()
+    {
+        if (ghostObject != null)
+        {
+            Destroy(ghostObject);
+        }
+
+        ghostObject = null;
+    }
+
+    private void RotatePlacement()
+    {
+        placementRotationIndex++;
+
+        if (placementRotationIndex >= 4)
+        {
+            placementRotationIndex = 0;
+        }
+    }
+
+    private void UpdateGhost()
+    {
+        if (ghostObject == null)
+        {
             return;
+        }
+
+        currentAnchorCell = GetMouseCellPosition();
+        currentFootprint = GetMinerFootprint(currentAnchorCell, placementRotationIndex);
+
+        Vector3 centerPosition = GetFootprintCenterWorld(currentFootprint);
+
+        ghostObject.transform.position = centerPosition;
+        ghostObject.transform.rotation = Quaternion.Euler(0f, 0f, placementRotationIndex * 90f);
+
+        currentPlacementValid = CanPlaceMinerAt(currentAnchorCell, currentFootprint, false);
+
+        if (currentPlacementValid)
+        {
+            SetGhostColor(validGhostColor);
+        }
+        else
+        {
+            SetGhostColor(invalidGhostColor);
+        }
+    }
+
+    private void TryConfirmMinerPlacement()
+    {
+        if (!isPlacingMiner)
+        {
+            return;
+        }
+
+        UpdateGhost();
+
+        if (!currentPlacementValid)
+        {
+            CanPlaceMinerAt(currentAnchorCell, currentFootprint, true);
+            return;
+        }
+
+        bool removedCost = playerInventory.RemoveItem(minerCostItemType, minerCostAmount);
+
+        if (!removedCost)
+        {
+            return;
+        }
+
+        PlaceBuilding(
+            minerPrefab,
+            currentAnchorCell,
+            currentFootprint,
+            minerCostItemType,
+            minerCostAmount,
+            placementRotationIndex
+        );
+
+        FinishPlacement();
+    }
+
+    private bool CanPlaceMinerAt(Vector3Int anchorCell, List<Vector3Int> footprintCells, bool showLog)
+    {
+        if (resourceMap == null)
+        {
+            if (showLog)
+            {
+                Debug.LogWarning("ResourceMap이 연결되어 있지 않아.");
+            }
+
+            return false;
+        }
+
+        if (playerInventory == null)
+        {
+            if (showLog)
+            {
+                Debug.LogWarning("PlayerInventory가 연결되어 있지 않아.");
+            }
+
+            return false;
+        }
+
+        if (!resourceMap.HasResource(anchorCell, ItemType.IronOre))
+        {
+            if (showLog)
+            {
+                Debug.Log("마우스가 올라간 칸에 철광석 노드가 있어야 설치할 수 있어.");
+            }
+
+            return false;
         }
 
         if (!playerInventory.HasItem(minerCostItemType, minerCostAmount))
         {
-            Debug.Log("설치 비용 부족: " + minerCostItemType + " " + minerCostAmount + "개 필요");
+            if (showLog)
+            {
+                Debug.Log("설치 비용 부족: " + minerCostItemType + " " + minerCostAmount + "개 필요");
+            }
+
+            return false;
+        }
+
+        for (int i = 0; i < footprintCells.Count; i++)
+        {
+            Vector3Int cell = footprintCells[i];
+
+            if (placedBuildings.ContainsKey(cell))
+            {
+                if (showLog)
+                {
+                    Debug.Log("설치 범위에 이미 건물이 있어.");
+                }
+
+                return false;
+            }
+
+            if (requireGroundTile && groundTilemap != null && !groundTilemap.HasTile(cell))
+            {
+                if (showLog)
+                {
+                    Debug.Log("설치 범위에 바닥 타일이 없는 칸이 있어.");
+                }
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private List<Vector3Int> GetMinerFootprint(Vector3Int anchorCell, int rotationIndex)
+    {
+        List<Vector3Int> cells = new List<Vector3Int>();
+
+        Vector3Int direction = GetDirectionByRotation(rotationIndex);
+
+        cells.Add(anchorCell);
+        cells.Add(anchorCell + direction);
+
+        return cells;
+    }
+
+    private Vector3Int GetDirectionByRotation(int rotationIndex)
+    {
+        int normalizedRotation = rotationIndex % 4;
+
+        if (normalizedRotation < 0)
+        {
+            normalizedRotation += 4;
+        }
+
+        switch (normalizedRotation)
+        {
+            case 0:
+                return new Vector3Int(1, 0, 0);
+
+            case 1:
+                return new Vector3Int(0, 1, 0);
+
+            case 2:
+                return new Vector3Int(-1, 0, 0);
+
+            case 3:
+                return new Vector3Int(0, -1, 0);
+
+            default:
+                return new Vector3Int(1, 0, 0);
+        }
+    }
+
+    private Vector3 GetFootprintCenterWorld(List<Vector3Int> footprintCells)
+    {
+        Vector3 totalPosition = Vector3.zero;
+
+        for (int i = 0; i < footprintCells.Count; i++)
+        {
+            totalPosition += grid.GetCellCenterWorld(footprintCells[i]);
+        }
+
+        Vector3 centerPosition = totalPosition / footprintCells.Count;
+        centerPosition.z = 0f;
+
+        return centerPosition;
+    }
+
+    private void PlaceBuilding(
+        GameObject buildingPrefab,
+        Vector3Int anchorCell,
+        List<Vector3Int> footprintCells,
+        ItemType costItemType,
+        int costAmount,
+        int rotationIndex
+    )
+    {
+        Vector3 placePosition = GetFootprintCenterWorld(footprintCells);
+        Quaternion rotation = Quaternion.Euler(0f, 0f, rotationIndex * 90f);
+
+        GameObject building = Instantiate(buildingPrefab, placePosition, rotation, buildingParent);
+        building.name = buildingPrefab.name + " " + anchorCell;
+
+        BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
+
+        if (buildingInstance == null)
+        {
+            buildingInstance = building.AddComponent<BuildingInstance>();
+        }
+
+        buildingInstance.Initialize(anchorCell, footprintCells, costItemType, costAmount, rotationIndex);
+
+        for (int i = 0; i < footprintCells.Count; i++)
+        {
+            placedBuildings.Add(footprintCells[i], buildingInstance);
+        }
+
+        Debug.Log("건물 설치: " + building.name);
+    }
+
+    private void TryInteractWithBuilding()
+    {
+        Vector3Int cellPosition = GetMouseCellPosition();
+
+        if (!placedBuildings.ContainsKey(cellPosition))
+        {
             return;
         }
 
-        playerInventory.RemoveItem(minerCostItemType, minerCostAmount);
-
-        PlaceBuilding(minerPrefab, cellPosition, minerCostItemType, minerCostAmount);
+        TryCollectFromBuildingByDoubleClick(cellPosition);
     }
 
     private void TryCollectFromBuildingByDoubleClick(Vector3Int cellPosition)
     {
+        BuildingInstance clickedBuilding = placedBuildings[cellPosition];
+
         bool isDoubleClick =
-            lastClickedCell == cellPosition &&
+            lastClickedBuilding == clickedBuilding &&
             Time.time - lastClickTime <= doubleClickThreshold;
 
-        lastClickedCell = cellPosition;
+        lastClickedBuilding = clickedBuilding;
         lastClickTime = Time.time;
+
+        MinerBuilding clickedMiner = clickedBuilding.GetComponent<MinerBuilding>();
 
         if (!isDoubleClick)
         {
-            BuildingInstance clickedBuilding = placedBuildings[cellPosition];
-            MinerBuilding clickedMiner = clickedBuilding.GetComponent<MinerBuilding>();
-
             if (clickedMiner != null)
             {
                 clickedMiner.PrintStorage();
@@ -120,17 +460,15 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        BuildingInstance buildingInstance = placedBuildings[cellPosition];
-        MinerBuilding minerBuilding = buildingInstance.GetComponent<MinerBuilding>();
-
-        if (minerBuilding == null)
+        if (clickedMiner == null)
         {
             Debug.Log("이 건물에서는 회수할 자원이 없어.");
             return;
         }
 
-        minerBuilding.CollectTo(playerInventory);
+        clickedMiner.CollectTo(playerInventory);
 
+        lastClickedBuilding = null;
         lastClickTime = -999f;
     }
 
@@ -155,11 +493,47 @@ public class BuildingPlacer : MonoBehaviour
 
         RefundBuildingCost(buildingInstance);
 
-        placedBuildings.Remove(cellPosition);
+        for (int i = 0; i < buildingInstance.OccupiedCells.Count; i++)
+        {
+            Vector3Int occupiedCell = buildingInstance.OccupiedCells[i];
+            placedBuildings.Remove(occupiedCell);
+        }
 
         Destroy(buildingInstance.gameObject);
 
         Debug.Log("건물 해체: " + cellPosition);
+    }
+
+    private void CollectStoredItemsBeforeDismantle(BuildingInstance buildingInstance)
+    {
+        MinerBuilding minerBuilding = buildingInstance.GetComponent<MinerBuilding>();
+
+        if (minerBuilding == null)
+        {
+            return;
+        }
+
+        if (minerBuilding.StoredAmount <= 0)
+        {
+            return;
+        }
+
+        minerBuilding.CollectTo(playerInventory);
+    }
+
+    private void RefundBuildingCost(BuildingInstance buildingInstance)
+    {
+        int refundAmount = Mathf.FloorToInt(buildingInstance.CostAmount * dismantleRefundRate);
+
+        if (refundAmount <= 0)
+        {
+            Debug.Log("회수된 자원 없음");
+            return;
+        }
+
+        playerInventory.AddItem(buildingInstance.CostItemType, refundAmount);
+
+        Debug.Log("해체 회수: " + buildingInstance.CostItemType + " +" + refundAmount);
     }
 
     private bool HasRequiredReferences()
@@ -187,72 +561,55 @@ public class BuildingPlacer : MonoBehaviour
         return grid.WorldToCell(mouseWorldPosition);
     }
 
-    private bool CanPlaceAt(Vector3Int cellPosition)
+    private void DisableGhostGameplayComponents(GameObject ghost)
     {
-        if (requireGroundTile && groundTilemap != null && !groundTilemap.HasTile(cellPosition))
+        MinerBuilding[] minerBuildings = ghost.GetComponentsInChildren<MinerBuilding>();
+
+        for (int i = 0; i < minerBuildings.Length; i++)
         {
-            Debug.Log("바닥 타일이 없는 곳에는 설치할 수 없어.");
-            return false;
+            minerBuildings[i].enabled = false;
         }
 
-        if (placedBuildings.ContainsKey(cellPosition))
-        {
-            Debug.Log("이미 건물이 있는 칸이야.");
-            return false;
-        }
+        Collider2D[] colliders2D = ghost.GetComponentsInChildren<Collider2D>();
 
-        return true;
+        for (int i = 0; i < colliders2D.Length; i++)
+        {
+            colliders2D[i].enabled = false;
+        }
     }
 
-    private void PlaceBuilding(GameObject buildingPrefab, Vector3Int cellPosition, ItemType costItemType, int costAmount)
+    private void SetupGhostVisuals(GameObject ghost, Color color)
     {
-        Vector3 placePosition = grid.GetCellCenterWorld(cellPosition);
-        placePosition.z = 0f;
+        SpriteRenderer[] renderers = ghost.GetComponentsInChildren<SpriteRenderer>();
 
-        GameObject building = Instantiate(buildingPrefab, placePosition, Quaternion.identity, buildingParent);
-        building.name = buildingPrefab.name + " " + cellPosition;
-
-        BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
-
-        if (buildingInstance == null)
+        if (renderers.Length == 0)
         {
-            buildingInstance = building.AddComponent<BuildingInstance>();
+            Debug.LogWarning("고스트에 SpriteRenderer가 없어. Miner 프리팹을 확인해야 해.");
+            return;
         }
 
-        buildingInstance.Initialize(cellPosition, costItemType, costAmount);
-
-        placedBuildings.Add(cellPosition, buildingInstance);
-
-        Debug.Log("건물 설치: " + building.name);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            renderers[i].enabled = true;
+            renderers[i].color = color;
+            renderers[i].sortingOrder = 50;
+        }
     }
-    private void CollectStoredItemsBeforeDismantle(BuildingInstance buildingInstance)
-    {
-        MinerBuilding minerBuilding = buildingInstance.GetComponent<MinerBuilding>();
 
-        if (minerBuilding == null)
+    private void SetGhostColor(Color color)
+    {
+        if (ghostObject == null)
         {
             return;
         }
 
-        if (minerBuilding.StoredAmount <= 0)
+        SpriteRenderer[] renderers = ghostObject.GetComponentsInChildren<SpriteRenderer>();
+
+        for (int i = 0; i < renderers.Length; i++)
         {
-            return;
+            renderers[i].enabled = true;
+            renderers[i].color = color;
+            renderers[i].sortingOrder = 50;
         }
-
-        minerBuilding.CollectTo(playerInventory);
-    }
-    private void RefundBuildingCost(BuildingInstance buildingInstance)
-    {
-        int refundAmount = Mathf.FloorToInt(buildingInstance.CostAmount * dismantleRefundRate);
-
-        if (refundAmount <= 0)
-        {
-            Debug.Log("회수된 자원 없음");
-            return;
-        }
-
-        playerInventory.AddItem(buildingInstance.CostItemType, refundAmount);
-
-        Debug.Log("해체 회수: " + buildingInstance.CostItemType + " +" + refundAmount);
     }
 }

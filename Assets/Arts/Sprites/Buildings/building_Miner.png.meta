@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 29e372739aab7774296c107769c29511
+guid: e830dc8fb7dd82d48beaa5893eda8f62
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7310124754116832999
-    second: building_ExtendedMiner_0
+      213: 1431444992487201641
+    second: building_Miner_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: building_ExtendedMiner_0
+      name: building_Miner_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,14 +115,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 911931f44483d8a90800000000000000
-      internalID: -7310124754116832999
+      spriteID: 96b16b4f2a38dd310800000000000000
+      internalID: 1431444992487201641
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: building_ExtendedMiner_1
+      name: building_Miner_1
       rect:
         serializedVersion: 2
         x: 32
@@ -137,14 +137,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 43c2dcfb5cc78274e881df55f314f2b2
-      internalID: -1968249032
+      spriteID: 8867a9fa7b5dfbc4eb3ce5db626b62c9
+      internalID: -1668993873
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: building_ExtendedMiner_2
+      name: building_Miner_2
       rect:
         serializedVersion: 2
         x: 0
@@ -159,14 +159,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 210a95a1c3c0adf4e8fb6d8d11051cd3
-      internalID: 1205485825
+      spriteID: e76213394d5afce488c5bf4e753dfdb5
+      internalID: 1160113869
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: building_ExtendedMiner_3
+      name: building_Miner_3
       rect:
         serializedVersion: 2
         x: 32
@@ -181,8 +181,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: af0655ffc7e61c44fa9ea77ac5ebaed2
-      internalID: 402973657
+      spriteID: f6deafe025593f74d91aaa2456ad66cc
+      internalID: -1816636347
       vertices: []
       indices: 
       edges: []
@@ -191,7 +191,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 8078132d213e32945a88bd7118f0b972
     internalID: 0
     vertices: []
     indices: 
@@ -203,10 +203,10 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":32.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      building_ExtendedMiner_0: -7310124754116832999
-      building_ExtendedMiner_1: -1968249032
-      building_ExtendedMiner_2: 1205485825
-      building_ExtendedMiner_3: 402973657
+      building_Miner_0: 1431444992487201641
+      building_Miner_1: -1668993873
+      building_Miner_2: 1160113869
+      building_Miner_3: -1816636347
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -71,6 +71,6 @@ public class SimpleMining : MonoBehaviour
 
         inventory.AddItem(miningResourceType, miningAmount);
 
-        Debug.Log("채굴 성공: " + miningResourceType + " / 위치: " + resourceCell);
+        Debug.Log("수동 채굴 성공: " + miningResourceType + " / 위치: " + resourceCell);
     }
 }

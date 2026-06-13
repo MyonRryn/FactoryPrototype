@@ -29,9 +29,14 @@ public class PlayerInventory : MonoBehaviour
 
     public bool RemoveItem(ItemType itemType, int amount)
     {
+        if (amount <= 0)
+        {
+            return true;
+        }
+
         if (!HasItem(itemType, amount))
         {
-            Debug.Log("아이템 부족: " + itemType);
+            Debug.Log("아이템 부족: " + itemType + " " + amount + "개 필요");
             return false;
         }
 
@@ -55,6 +60,12 @@ public class PlayerInventory : MonoBehaviour
     public void PrintInventory()
     {
         Debug.Log("=== 인벤토리 ===");
+
+        if (items.Count == 0)
+        {
+            Debug.Log("비어 있음");
+            return;
+        }
 
         foreach (KeyValuePair<ItemType, int> item in items)
         {
