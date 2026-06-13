@@ -29,6 +29,12 @@ public class BuildingPlacer : MonoBehaviour
     [SerializeField] private Color validGhostColor = new Color(0.1f, 0.55f, 1f, 0.5f);
     [SerializeField] private Color invalidGhostColor = new Color(1f, 0.15f, 0.15f, 0.5f);
 
+    [Header("Placed Building Collision")]
+    [SerializeField] private bool enablePlacedBuildingCollision = true;
+    [SerializeField] private bool addColliderIfMissing = true;
+    [SerializeField] private Vector2 defaultMinerColliderSize = new Vector2(2f, 1f);
+    [SerializeField] private Vector2 defaultMinerColliderOffset = Vector2.zero;
+
     private Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
 
     private bool isPlacingMiner = false;
@@ -44,16 +50,16 @@ public class BuildingPlacer : MonoBehaviour
     private BuildingInstance lastClickedBuilding;
     private float lastClickTime = -999f;
 
-    void Update()
+    private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
-            StartMinerPlacement();
+            ToggleMinerPlacementMode();
         }
 
         if (Input.GetKeyDown(KeyCode.F))
         {
-            StartDismantleMode();
+            ToggleDismantleMode();
         }
 
         if (isPlacingMiner)
@@ -69,6 +75,38 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         HandleNormalMode();
+    }
+
+    private void ToggleMinerPlacementMode()
+    {
+        if (isPlacingMiner)
+        {
+            CancelPlacement();
+            return;
+        }
+
+        if (isDismantleMode)
+        {
+            CancelDismantleMode();
+        }
+
+        StartMinerPlacement();
+    }
+
+    private void ToggleDismantleMode()
+    {
+        if (isDismantleMode)
+        {
+            CancelDismantleMode();
+            return;
+        }
+
+        if (isPlacingMiner)
+        {
+            CancelPlacement();
+        }
+
+        StartDismantleMode();
     }
 
     private void HandlePlacementMode()
@@ -133,11 +171,6 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (isPlacingMiner)
-        {
-            return;
-        }
-
         isDismantleMode = false;
         isPlacingMiner = true;
         placementRotationIndex = 0;
@@ -151,13 +184,9 @@ public class BuildingPlacer : MonoBehaviour
         Debug.Log("Miner 설치 모드 시작");
     }
 
+
     private void StartDismantleMode()
     {
-        if (isPlacingMiner)
-        {
-            CancelPlacement();
-        }
-
         isDismantleMode = true;
 
         Debug.Log("해체 모드 시작");
@@ -252,6 +281,7 @@ public class BuildingPlacer : MonoBehaviour
 
         if (!removedCost)
         {
+            Debug.Log("설치 비용이 부족해.");
             return;
         }
 
@@ -407,6 +437,8 @@ public class BuildingPlacer : MonoBehaviour
         GameObject building = Instantiate(buildingPrefab, placePosition, rotation, buildingParent);
         building.name = buildingPrefab.name + " " + anchorCell;
 
+        SetupPlacedBuildingCollision(building);
+
         BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
 
         if (buildingInstance == null)
@@ -422,6 +454,34 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         Debug.Log("건물 설치: " + building.name);
+    }
+
+    private void SetupPlacedBuildingCollision(GameObject building)
+    {
+        if (!enablePlacedBuildingCollision)
+        {
+            return;
+        }
+
+        Collider2D[] colliders = building.GetComponentsInChildren<Collider2D>(true);
+
+        if (colliders.Length == 0 && addColliderIfMissing)
+        {
+            BoxCollider2D boxCollider = building.AddComponent<BoxCollider2D>();
+            boxCollider.size = defaultMinerColliderSize;
+            boxCollider.offset = defaultMinerColliderOffset;
+            boxCollider.isTrigger = false;
+
+            colliders = building.GetComponentsInChildren<Collider2D>(true);
+
+            Debug.Log("설치된 건물에 Collider2D가 없어서 BoxCollider2D를 자동으로 추가했어.");
+        }
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            colliders[i].enabled = true;
+            colliders[i].isTrigger = false;
+        }
     }
 
     private void TryInteractWithBuilding()
@@ -496,7 +556,11 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < buildingInstance.OccupiedCells.Count; i++)
         {
             Vector3Int occupiedCell = buildingInstance.OccupiedCells[i];
-            placedBuildings.Remove(occupiedCell);
+
+            if (placedBuildings.ContainsKey(occupiedCell))
+            {
+                placedBuildings.Remove(occupiedCell);
+            }
         }
 
         Destroy(buildingInstance.gameObject);
@@ -563,24 +627,31 @@ public class BuildingPlacer : MonoBehaviour
 
     private void DisableGhostGameplayComponents(GameObject ghost)
     {
-        MinerBuilding[] minerBuildings = ghost.GetComponentsInChildren<MinerBuilding>();
+        MinerBuilding[] minerBuildings = ghost.GetComponentsInChildren<MinerBuilding>(true);
 
         for (int i = 0; i < minerBuildings.Length; i++)
         {
             minerBuildings[i].enabled = false;
         }
 
-        Collider2D[] colliders2D = ghost.GetComponentsInChildren<Collider2D>();
+        Collider2D[] colliders2D = ghost.GetComponentsInChildren<Collider2D>(true);
 
         for (int i = 0; i < colliders2D.Length; i++)
         {
             colliders2D[i].enabled = false;
         }
+
+        Rigidbody2D[] rigidbodies2D = ghost.GetComponentsInChildren<Rigidbody2D>(true);
+
+        for (int i = 0; i < rigidbodies2D.Length; i++)
+        {
+            rigidbodies2D[i].simulated = false;
+        }
     }
 
     private void SetupGhostVisuals(GameObject ghost, Color color)
     {
-        SpriteRenderer[] renderers = ghost.GetComponentsInChildren<SpriteRenderer>();
+        SpriteRenderer[] renderers = ghost.GetComponentsInChildren<SpriteRenderer>(true);
 
         if (renderers.Length == 0)
         {
@@ -603,7 +674,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        SpriteRenderer[] renderers = ghostObject.GetComponentsInChildren<SpriteRenderer>();
+        SpriteRenderer[] renderers = ghostObject.GetComponentsInChildren<SpriteRenderer>(true);
 
         for (int i = 0; i < renderers.Length; i++)
         {

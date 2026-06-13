@@ -3,10 +3,13 @@ using UnityEngine;
 
 public class PlayerInventory : MonoBehaviour
 {
+    [SerializeField] private FloatingItemIconSpawner floatingItemIconSpawner; 
+
     private Dictionary<ItemType, int> items = new Dictionary<ItemType, int>();
 
     public void AddItem(ItemType itemType, int amount)
     {
+
         if (amount <= 0)
         {
             return;
@@ -20,6 +23,11 @@ public class PlayerInventory : MonoBehaviour
         items[itemType] += amount;
 
         Debug.Log(itemType + " +" + amount + " / 현재 보유: " + items[itemType]);
+        
+        if (floatingItemIconSpawner != null && amount > 0)
+        {
+            floatingItemIconSpawner.Spawn(itemType);
+        }
     }
 
     public bool HasItem(ItemType itemType, int amount)

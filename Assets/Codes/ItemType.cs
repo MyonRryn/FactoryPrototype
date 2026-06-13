@@ -2,5 +2,6 @@ public enum ItemType
 {
     IronOre,
     IronIngot,
-    IronPlate
+    IronPlate,
+    Coal
 }
