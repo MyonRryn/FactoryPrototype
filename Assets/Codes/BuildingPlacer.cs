@@ -151,6 +151,8 @@ public class BuildingPlacer : MonoBehaviour
 
         BuildingInstance buildingInstance = placedBuildings[cellPosition];
 
+        CollectStoredItemsBeforeDismantle(buildingInstance);
+
         RefundBuildingCost(buildingInstance);
 
         placedBuildings.Remove(cellPosition);
@@ -223,7 +225,22 @@ public class BuildingPlacer : MonoBehaviour
 
         Debug.Log("건물 설치: " + building.name);
     }
+    private void CollectStoredItemsBeforeDismantle(BuildingInstance buildingInstance)
+    {
+        MinerBuilding minerBuilding = buildingInstance.GetComponent<MinerBuilding>();
 
+        if (minerBuilding == null)
+        {
+            return;
+        }
+
+        if (minerBuilding.StoredAmount <= 0)
+        {
+            return;
+        }
+
+        minerBuilding.CollectTo(playerInventory);
+    }
     private void RefundBuildingCost(BuildingInstance buildingInstance)
     {
         int refundAmount = Mathf.FloorToInt(buildingInstance.CostAmount * dismantleRefundRate);
