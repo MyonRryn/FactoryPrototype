@@ -22,13 +22,19 @@ public class BuildingPlacer : MonoBehaviour
     [Header("Dismantle")]
     [SerializeField, Range(0f, 1f)] private float dismantleRefundRate = 1f;
 
+    [Header("Interaction")]
+    [SerializeField] private float doubleClickThreshold = 0.3f;
+
     private Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
+
+    private Vector3Int lastClickedCell;
+    private float lastClickTime = -999f;
 
     void Update()
     {
         if (Input.GetMouseButtonDown(0))
         {
-            TryPlaceMiner();
+            HandleLeftClick();
         }
 
         if (Input.GetMouseButtonDown(1))
@@ -37,13 +43,26 @@ public class BuildingPlacer : MonoBehaviour
         }
     }
 
-    private void TryPlaceMiner()
+    private void HandleLeftClick()
     {
         if (!HasRequiredReferences())
         {
             return;
         }
 
+        Vector3Int cellPosition = GetMouseCellPosition();
+
+        if (placedBuildings.ContainsKey(cellPosition))
+        {
+            TryCollectFromBuildingByDoubleClick(cellPosition);
+            return;
+        }
+
+        TryPlaceMiner(cellPosition);
+    }
+
+    private void TryPlaceMiner(Vector3Int cellPosition)
+    {
         if (minerPrefab == null)
         {
             Debug.LogWarning("Miner 프리팹이 연결되어 있지 않아.");
@@ -55,8 +74,6 @@ public class BuildingPlacer : MonoBehaviour
             Debug.LogWarning("ResourceMap이 연결되어 있지 않아.");
             return;
         }
-
-        Vector3Int cellPosition = GetMouseCellPosition();
 
         if (!CanPlaceAt(cellPosition))
         {
@@ -78,6 +95,43 @@ public class BuildingPlacer : MonoBehaviour
         playerInventory.RemoveItem(minerCostItemType, minerCostAmount);
 
         PlaceBuilding(minerPrefab, cellPosition, minerCostItemType, minerCostAmount);
+    }
+
+    private void TryCollectFromBuildingByDoubleClick(Vector3Int cellPosition)
+    {
+        bool isDoubleClick =
+            lastClickedCell == cellPosition &&
+            Time.time - lastClickTime <= doubleClickThreshold;
+
+        lastClickedCell = cellPosition;
+        lastClickTime = Time.time;
+
+        if (!isDoubleClick)
+        {
+            BuildingInstance clickedBuilding = placedBuildings[cellPosition];
+            MinerBuilding clickedMiner = clickedBuilding.GetComponent<MinerBuilding>();
+
+            if (clickedMiner != null)
+            {
+                clickedMiner.PrintStorage();
+            }
+
+            Debug.Log("한 번 더 빠르게 클릭하면 채굴기 저장물을 회수해.");
+            return;
+        }
+
+        BuildingInstance buildingInstance = placedBuildings[cellPosition];
+        MinerBuilding minerBuilding = buildingInstance.GetComponent<MinerBuilding>();
+
+        if (minerBuilding == null)
+        {
+            Debug.Log("이 건물에서는 회수할 자원이 없어.");
+            return;
+        }
+
+        minerBuilding.CollectTo(playerInventory);
+
+        lastClickTime = -999f;
     }
 
     private void TryDismantleBuilding()
