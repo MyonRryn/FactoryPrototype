@@ -10,6 +10,7 @@ public class BuildingPlacer : MonoBehaviour
     [SerializeField] private Transform buildingParent;
     [SerializeField] private GameObject minerPrefab;
     [SerializeField] private PlayerInventory playerInventory;
+    [SerializeField] private ResourceMap resourceMap;
 
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
@@ -17,6 +18,9 @@ public class BuildingPlacer : MonoBehaviour
     [Header("Miner Cost")]
     [SerializeField] private ItemType minerCostItemType = ItemType.IronOre;
     [SerializeField] private int minerCostAmount = 5;
+
+    [Header("Dismantle")]
+    [SerializeField, Range(0f, 1f)] private float dismantleRefundRate = 1f;
 
     private Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
 
@@ -26,25 +30,29 @@ public class BuildingPlacer : MonoBehaviour
         {
             TryPlaceMiner();
         }
+
+        if (Input.GetMouseButtonDown(1))
+        {
+            TryDismantleBuilding();
+        }
     }
 
     private void TryPlaceMiner()
     {
-        if (grid == null)
+        if (!HasRequiredReferences())
         {
-            Debug.LogWarning("Grid가 연결되어 있지 않습니다.");
             return;
         }
 
         if (minerPrefab == null)
         {
-            Debug.LogWarning("Miner 프리팹이 연결되어 있지 않습니다.");
+            Debug.LogWarning("Miner 프리팹이 연결되어 있지 않아.");
             return;
         }
 
-        if (playerInventory == null)
+        if (resourceMap == null)
         {
-            Debug.LogWarning("PlayerInventory가 연결되어 있지 않습니다.");
+            Debug.LogWarning("ResourceMap이 연결되어 있지 않아.");
             return;
         }
 
@@ -52,6 +60,12 @@ public class BuildingPlacer : MonoBehaviour
 
         if (!CanPlaceAt(cellPosition))
         {
+            return;
+        }
+
+        if (!resourceMap.HasResource(cellPosition, ItemType.IronOre))
+        {
+            Debug.Log("Miner는 철광석 매장지 위에만 설치할 수 있어.");
             return;
         }
 
@@ -66,6 +80,49 @@ public class BuildingPlacer : MonoBehaviour
         PlaceBuilding(minerPrefab, cellPosition, minerCostItemType, minerCostAmount);
     }
 
+    private void TryDismantleBuilding()
+    {
+        if (!HasRequiredReferences())
+        {
+            return;
+        }
+
+        Vector3Int cellPosition = GetMouseCellPosition();
+
+        if (!placedBuildings.ContainsKey(cellPosition))
+        {
+            Debug.Log("해체할 건물이 없는 칸이야.");
+            return;
+        }
+
+        BuildingInstance buildingInstance = placedBuildings[cellPosition];
+
+        RefundBuildingCost(buildingInstance);
+
+        placedBuildings.Remove(cellPosition);
+
+        Destroy(buildingInstance.gameObject);
+
+        Debug.Log("건물 해체: " + cellPosition);
+    }
+
+    private bool HasRequiredReferences()
+    {
+        if (grid == null)
+        {
+            Debug.LogWarning("Grid가 연결되어 있지 않아.");
+            return false;
+        }
+
+        if (playerInventory == null)
+        {
+            Debug.LogWarning("PlayerInventory가 연결되어 있지 않아.");
+            return false;
+        }
+
+        return true;
+    }
+
     private Vector3Int GetMouseCellPosition()
     {
         Vector3 mouseWorldPosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
@@ -78,13 +135,13 @@ public class BuildingPlacer : MonoBehaviour
     {
         if (requireGroundTile && groundTilemap != null && !groundTilemap.HasTile(cellPosition))
         {
-            Debug.Log("바닥 타일이 없는 곳에는 설치할 수 없습니다.");
+            Debug.Log("바닥 타일이 없는 곳에는 설치할 수 없어.");
             return false;
         }
 
         if (placedBuildings.ContainsKey(cellPosition))
         {
-            Debug.Log("이미 건물이 있는 칸입니다.");
+            Debug.Log("이미 건물이 있는 칸이야.");
             return false;
         }
 
@@ -111,5 +168,20 @@ public class BuildingPlacer : MonoBehaviour
         placedBuildings.Add(cellPosition, buildingInstance);
 
         Debug.Log("건물 설치: " + building.name);
+    }
+
+    private void RefundBuildingCost(BuildingInstance buildingInstance)
+    {
+        int refundAmount = Mathf.FloorToInt(buildingInstance.CostAmount * dismantleRefundRate);
+
+        if (refundAmount <= 0)
+        {
+            Debug.Log("회수된 자원 없음");
+            return;
+        }
+
+        playerInventory.AddItem(buildingInstance.CostItemType, refundAmount);
+
+        Debug.Log("해체 회수: " + buildingInstance.CostItemType + " +" + refundAmount);
     }
 }

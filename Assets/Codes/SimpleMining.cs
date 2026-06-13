@@ -2,8 +2,14 @@ using UnityEngine;
 
 public class SimpleMining : MonoBehaviour
 {
-    public Transform ore;
-    public float miningDistance = 1.5f;
+    [Header("References")]
+    [SerializeField] private Grid grid;
+    [SerializeField] private ResourceMap resourceMap;
+
+    [Header("Mining Settings")]
+    [SerializeField] private int miningRange = 1;
+    [SerializeField] private ItemType miningResourceType = ItemType.IronOre;
+    [SerializeField] private int miningAmount = 1;
 
     private PlayerInventory inventory;
 
@@ -14,8 +20,31 @@ public class SimpleMining : MonoBehaviour
 
     void Update()
     {
-        if (ore == null)
+        if (Input.GetKeyDown(KeyCode.E))
         {
+            TryMine();
+        }
+
+        if (Input.GetKeyDown(KeyCode.I))
+        {
+            if (inventory != null)
+            {
+                inventory.PrintInventory();
+            }
+        }
+    }
+
+    private void TryMine()
+    {
+        if (grid == null)
+        {
+            Debug.LogWarning("SimpleMining에 Grid가 연결되어 있지 않아.");
+            return;
+        }
+
+        if (resourceMap == null)
+        {
+            Debug.LogWarning("SimpleMining에 ResourceMap이 연결되어 있지 않아.");
             return;
         }
 
@@ -25,16 +54,23 @@ public class SimpleMining : MonoBehaviour
             return;
         }
 
-        float distance = Vector3.Distance(transform.position, ore.position);
+        Vector3Int playerCell = grid.WorldToCell(transform.position);
 
-        if (distance <= miningDistance && Input.GetKeyDown(KeyCode.E))
+        bool foundResource = resourceMap.TryFindNearbyResourceCell(
+            playerCell,
+            miningRange,
+            miningResourceType,
+            out Vector3Int resourceCell
+        );
+
+        if (!foundResource)
         {
-            inventory.AddItem(ItemType.IronOre, 1);
+            Debug.Log("주변에 채굴 가능한 철광석이 없어.");
+            return;
         }
 
-        if (Input.GetKeyDown(KeyCode.I))
-        {
-            inventory.PrintInventory();
-        }
+        inventory.AddItem(miningResourceType, miningAmount);
+
+        Debug.Log("채굴 성공: " + miningResourceType + " / 위치: " + resourceCell);
     }
 }
