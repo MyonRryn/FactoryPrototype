@@ -7379,6 +7379,7 @@ MonoBehaviour:
   defaultBuildRecipeIndex: 0
   requireGroundTile: 0
   dismantleRefundRate: 1
+  dismantleHoverColor: {r: 1, g: 0.627451, b: 0.25, a: 0.75}
   doubleClickThreshold: 0.3
   validGhostColor: {r: 0.1, g: 0.55, b: 1, a: 0.5}
   invalidGhostColor: {r: 1, g: 0.15, b: 0.15, a: 0.5}
@@ -7695,7 +7696,7 @@ RectTransform:
   m_GameObject: {fileID: 1099462682}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.5, y: 1.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1116389604}
@@ -7758,7 +7759,7 @@ MonoBehaviour:
   borderImage: {fileID: 1099462684}
   noneColor: {r: 1, g: 1, b: 1, a: 0}
   buildColor: {r: 0.3, g: 0.7, b: 1, a: 0.35}
-  dismantleColor: {r: 1, g: 0.6253638, b: 0.25098038, a: 0.35}
+  dismantleColor: {r: 1, g: 0.627451, b: 0.25098038, a: 0.35}
 --- !u!1 &1116389600
 GameObject:
   m_ObjectHideFlags: 0

@@ -36,6 +36,12 @@ public class BuildingPlacer : MonoBehaviour
     [Header("Dismantle")]
     [SerializeField, Range(0f, 1f)] private float dismantleRefundRate = 1f;
 
+    [Header("Dismantle Hover")]
+    [SerializeField] private Color dismantleHoverColor = new Color(1f, 0.75f, 0.25f, 0.75f);
+
+    private BuildingInstance hoveredDismantleBuilding;
+    private Dictionary<SpriteRenderer, Color> hoveredOriginalColors = new Dictionary<SpriteRenderer, Color>();
+
     [Header("Interaction")]
     [SerializeField] private float doubleClickThreshold = 0.3f;
 
@@ -210,6 +216,8 @@ public class BuildingPlacer : MonoBehaviour
 
     private void CancelDismantleMode()
     {
+        ClearDismantleHover();
+
         isDismantleMode = false;
 
         UpdateModeUI();
@@ -260,6 +268,8 @@ public class BuildingPlacer : MonoBehaviour
 
     private void HandleDismantleMode()
     {
+        UpdateDismantleHover();
+
         if (Input.GetMouseButtonDown(0))
         {
             TryDismantleBuilding();
@@ -646,6 +656,66 @@ public class BuildingPlacer : MonoBehaviour
         lastClickTime = -999f;
     }
 
+    private void UpdateDismantleHover()
+    {
+        Vector3Int cellPosition = GetMouseCellPosition();
+
+        if (!placedBuildings.TryGetValue(cellPosition, out BuildingInstance targetBuilding))
+        {
+            ClearDismantleHover();
+            return;
+        }
+
+        if (hoveredDismantleBuilding == targetBuilding)
+        {
+            return;
+        }
+
+        ClearDismantleHover();
+
+        hoveredDismantleBuilding = targetBuilding;
+        ApplyDismantleHover(targetBuilding);
+    }
+
+    private void ApplyDismantleHover(BuildingInstance buildingInstance)
+    {
+        if (buildingInstance == null)
+        {
+            return;
+        }
+
+        SpriteRenderer[] renderers = buildingInstance.GetComponentsInChildren<SpriteRenderer>(true);
+
+        hoveredOriginalColors.Clear();
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+
+            if (renderer == null)
+            {
+                continue;
+            }
+
+            hoveredOriginalColors[renderer] = renderer.color;
+            renderer.color = dismantleHoverColor;
+        }
+    }
+
+    private void ClearDismantleHover()
+    {
+        foreach (KeyValuePair<SpriteRenderer, Color> pair in hoveredOriginalColors)
+        {
+            if (pair.Key != null)
+            {
+                pair.Key.color = pair.Value;
+            }
+        }
+
+        hoveredOriginalColors.Clear();
+        hoveredDismantleBuilding = null;
+    }
+
     private void TryDismantleBuilding()
     {
         if (!HasRequiredReferences())
@@ -662,6 +732,8 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         BuildingInstance buildingInstance = placedBuildings[cellPosition];
+
+        ClearDismantleHover();
 
         CollectStoredItemsBeforeDismantle(buildingInstance);
         RefundBuildingCost(buildingInstance);

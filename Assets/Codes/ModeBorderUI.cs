@@ -8,7 +8,7 @@ public class ModeBorderUI : MonoBehaviour
     [Header("Colors")]
     [SerializeField] private Color noneColor = new Color(1f, 1f, 1f, 0f);
     [SerializeField] private Color buildColor = new Color(0.3f, 0.7f, 1f, 0.35f);
-    [SerializeField] private Color dismantleColor = new Color(1f, 0.25f, 0.25f, 0.35f);
+    [SerializeField] private Color dismantleColor = new Color(1f, 0.75f, 0.25f, 0.35f);
 
     public enum Mode
     {
