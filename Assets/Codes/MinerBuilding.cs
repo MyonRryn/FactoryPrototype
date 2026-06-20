@@ -41,6 +41,11 @@ public class MinerBuilding : MonoBehaviour
         }
     }
 
+    public void SetProducedItemType(ItemType itemType)
+    {
+        producedItemType = itemType;
+    }
+
     public void CollectTo(PlayerInventory inventory)
     {
         if (inventory == null)
@@ -51,7 +56,7 @@ public class MinerBuilding : MonoBehaviour
 
         if (storedAmount <= 0)
         {
-            Debug.Log("채굴기에 저장된 철광석이 없어.");
+            Debug.Log("채굴기에 저장된 자원이 없어.");
             return;
         }
 

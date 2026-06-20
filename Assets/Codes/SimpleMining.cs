@@ -8,21 +8,25 @@ public class SimpleMining : MonoBehaviour
 
     [Header("Mining Settings")]
     [SerializeField] private int miningRange = 1;
-    [SerializeField] private ItemType miningResourceType = ItemType.IronOre;
     [SerializeField] private int miningAmount = 1;
+    [SerializeField] private float miningCooldown = 0.5f;
 
     private PlayerInventory inventory;
+    private PlayerMovement playerMovement;
+
+    private float nextMiningTime = 0f;
 
     void Awake()
     {
         inventory = GetComponent<PlayerInventory>();
+        playerMovement = GetComponent<PlayerMovement>();
     }
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKey(KeyCode.E))
         {
-            TryMine();
+            TryMineWithCooldown();
         }
 
         if (Input.GetKeyDown(KeyCode.I))
@@ -32,6 +36,18 @@ public class SimpleMining : MonoBehaviour
                 inventory.PrintInventory();
             }
         }
+    }
+
+    private void TryMineWithCooldown()
+    {
+        if (Time.time < nextMiningTime)
+        {
+            return;
+        }
+
+        nextMiningTime = Time.time + miningCooldown;
+
+        TryMine();
     }
 
     private void TryMine()
@@ -56,21 +72,26 @@ public class SimpleMining : MonoBehaviour
 
         Vector3Int playerCell = grid.WorldToCell(transform.position);
 
-        bool foundResource = resourceMap.TryFindNearbyResourceCell(
+        bool foundResource = resourceMap.TryFindClosestResourceCell(
             playerCell,
             miningRange,
-            miningResourceType,
-            out Vector3Int resourceCell
+            out Vector3Int resourceCell,
+            out ItemType resourceType
         );
 
         if (!foundResource)
         {
-            Debug.Log("주변에 채굴 가능한 철광석이 없어.");
+            Debug.Log("주변에 채굴 가능한 광석이 없어.");
             return;
         }
 
-        inventory.AddItem(miningResourceType, miningAmount);
+        inventory.AddItem(resourceType, miningAmount);
 
-        Debug.Log("수동 채굴 성공: " + miningResourceType + " / 위치: " + resourceCell);
+        if (playerMovement != null)
+        {
+            playerMovement.PlayMiningSprite();
+        }
+
+        Debug.Log("수동 채굴 성공: " + resourceType + " +" + miningAmount + " / 위치: " + resourceCell);
     }
 }

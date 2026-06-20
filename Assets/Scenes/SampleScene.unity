@@ -269,6 +269,8 @@ MonoBehaviour:
   slideOnWall: 1
   animator: {fileID: 0}
   spriteRenderer: {fileID: 0}
+  miningSprite: {fileID: 9196029455689037867, guid: 2ca34e31250bec84eb910ed7dd4ee71a, type: 3}
+  miningSpriteDuration: 0.25
   spriteFacesRightByDefault: 1
 --- !u!114 &295742354
 MonoBehaviour:
@@ -285,8 +287,8 @@ MonoBehaviour:
   grid: {fileID: 1939609931}
   resourceMap: {fileID: 428975966}
   miningRange: 1
-  miningResourceType: 0
   miningAmount: 1
+  miningCooldown: 0.5
 --- !u!114 &295742355
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7407,11 +7409,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResourceMap
   grid: {fileID: 1939609931}
-  ironOreNodePrefab: {fileID: 4983283616724775095, guid: 651039e8ddcd2314ba6c940b26b2ff65, type: 3}
   resourceParent: {fileID: 33896578}
   minCell: {x: -8, y: -4}
   maxCell: {x: 8, y: 4}
-  ironOreCount: 15
+  resourcesToSpawn: []
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0

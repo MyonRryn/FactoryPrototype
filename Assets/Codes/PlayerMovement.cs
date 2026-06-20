@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -15,6 +16,10 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private SpriteRenderer spriteRenderer;
 
+    [Header("Action Sprite")]
+    [SerializeField] private Sprite miningSprite;
+    [SerializeField] private float miningSpriteDuration = 0.25f;
+
     [Header("Facing")]
     [SerializeField] private bool spriteFacesRightByDefault = true;
 
@@ -27,6 +32,10 @@ public class PlayerMovement : MonoBehaviour
 
     private readonly int isMovingHash = Animator.StringToHash("IsMoving");
     private bool hasIsMovingParameter = false;
+
+    private Sprite defaultSprite;
+    private Coroutine miningSpriteRoutine;
+    private bool isShowingActionSprite = false;
 
     private void Awake()
     {
@@ -56,6 +65,11 @@ public class PlayerMovement : MonoBehaviour
         if (spriteRenderer == null)
         {
             spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        }
+
+        if (spriteRenderer != null)
+        {
+            defaultSprite = spriteRenderer.sprite;
         }
 
         rb.gravityScale = 0f;
@@ -130,6 +144,11 @@ public class PlayerMovement : MonoBehaviour
 
     private void UpdateAnimation()
     {
+        if (isShowingActionSprite)
+        {
+            return;
+        }
+
         if (animator == null)
         {
             return;
@@ -143,6 +162,57 @@ public class PlayerMovement : MonoBehaviour
         bool isMoving = moveInput.sqrMagnitude > 0.01f;
 
         animator.SetBool(isMovingHash, isMoving);
+    }
+
+    public void PlayMiningSprite()
+    {
+        if (spriteRenderer == null)
+        {
+            return;
+        }
+
+        if (miningSprite == null)
+        {
+            Debug.LogWarning("Mining Sprite가 연결되어 있지 않아.");
+            return;
+        }
+
+        if (miningSpriteRoutine != null)
+        {
+            StopCoroutine(miningSpriteRoutine);
+        }
+
+        miningSpriteRoutine = StartCoroutine(ShowMiningSpriteRoutine());
+    }
+
+    private IEnumerator ShowMiningSpriteRoutine()
+    {
+        isShowingActionSprite = true;
+
+        bool animatorWasEnabled = false;
+
+        if (animator != null)
+        {
+            animatorWasEnabled = animator.enabled;
+            animator.enabled = false;
+        }
+
+        spriteRenderer.sprite = miningSprite;
+
+        yield return new WaitForSeconds(miningSpriteDuration);
+
+        if (defaultSprite != null)
+        {
+            spriteRenderer.sprite = defaultSprite;
+        }
+
+        if (animator != null)
+        {
+            animator.enabled = animatorWasEnabled;
+        }
+
+        isShowingActionSprite = false;
+        miningSpriteRoutine = null;
     }
 
     private void SetupMovementFilter()

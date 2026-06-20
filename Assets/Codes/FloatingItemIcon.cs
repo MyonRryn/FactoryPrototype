@@ -8,6 +8,8 @@ public class FloatingItemIcon : MonoBehaviour
     [SerializeField] private float startScale = 1f;
     [SerializeField] private float endScale = 0.8f;
 
+    [SerializeField] private int sortingOrder = 100;
+
     private Vector3 startPosition;
     private Vector3 endPosition;
     private float timer;
@@ -22,12 +24,14 @@ public class FloatingItemIcon : MonoBehaviour
 
     public void Initialize(Sprite iconSprite)
     {
+
         if (spriteRenderer == null)
         {
             spriteRenderer = GetComponent<SpriteRenderer>();
         }
 
         spriteRenderer.sprite = iconSprite;
+        spriteRenderer.sortingOrder = sortingOrder;
 
         startPosition = transform.position;
         endPosition = startPosition + Vector3.up * riseDistance;

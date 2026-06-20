@@ -3,23 +3,30 @@ using UnityEngine;
 
 public class ResourceMap : MonoBehaviour
 {
+    [System.Serializable]
+    private class ResourceSpawnEntry
+    {
+        public ItemType resourceType;
+        public GameObject nodePrefab;
+        public int count = 10;
+    }
+
     [Header("References")]
     [SerializeField] private Grid grid;
-    [SerializeField] private GameObject ironOreNodePrefab;
     [SerializeField] private Transform resourceParent;
 
     [Header("Generation Area")]
     [SerializeField] private Vector2Int minCell = new Vector2Int(-8, -4);
     [SerializeField] private Vector2Int maxCell = new Vector2Int(8, 4);
 
-    [Header("Iron Ore Settings")]
-    [SerializeField] private int ironOreCount = 15;
+    [Header("Resource Settings")]
+    [SerializeField] private List<ResourceSpawnEntry> resourcesToSpawn = new List<ResourceSpawnEntry>();
 
     private Dictionary<Vector3Int, ItemType> resourcesByCell = new Dictionary<Vector3Int, ItemType>();
 
-    void Start()
+    private void Start()
     {
-        GenerateIronOreNodes();
+        GenerateResources();
     }
 
     public bool HasResource(Vector3Int cellPosition, ItemType resourceType)
@@ -32,13 +39,38 @@ public class ResourceMap : MonoBehaviour
         return resourcesByCell[cellPosition] == resourceType;
     }
 
-    public bool TryFindNearbyResourceCell(Vector3Int centerCell, int range, ItemType resourceType, out Vector3Int foundCell)
+    public bool HasAnyResource(Vector3Int cellPosition)
+    {
+        return resourcesByCell.ContainsKey(cellPosition);
+    }
+
+    public bool TryGetResourceType(Vector3Int cellPosition, out ItemType resourceType)
+    {
+        if (resourcesByCell.TryGetValue(cellPosition, out resourceType))
+        {
+            return true;
+        }
+
+        resourceType = default;
+        return false;
+    }
+
+    public bool TryFindNearbyResourceCell(
+        Vector3Int centerCell,
+        int range,
+        ItemType resourceType,
+        out Vector3Int foundCell
+    )
     {
         for (int x = -range; x <= range; x++)
         {
             for (int y = -range; y <= range; y++)
             {
-                Vector3Int checkCell = new Vector3Int(centerCell.x + x, centerCell.y + y, centerCell.z);
+                Vector3Int checkCell = new Vector3Int(
+                    centerCell.x + x,
+                    centerCell.y + y,
+                    centerCell.z
+                );
 
                 if (HasResource(checkCell, resourceType))
                 {
@@ -52,7 +84,46 @@ public class ResourceMap : MonoBehaviour
         return false;
     }
 
-    private void GenerateIronOreNodes()
+    public bool TryFindClosestResourceCell(
+        Vector3Int centerCell,
+        int range,
+        out Vector3Int foundCell,
+        out ItemType foundResourceType
+    )
+    {
+        foundCell = Vector3Int.zero;
+        foundResourceType = default;
+
+        bool hasFoundResource = false;
+        int bestDistanceSqr = int.MaxValue;
+
+        foreach (KeyValuePair<Vector3Int, ItemType> resource in resourcesByCell)
+        {
+            Vector3Int resourceCell = resource.Key;
+
+            int dx = resourceCell.x - centerCell.x;
+            int dy = resourceCell.y - centerCell.y;
+
+            if (Mathf.Abs(dx) > range || Mathf.Abs(dy) > range)
+            {
+                continue;
+            }
+
+            int distanceSqr = dx * dx + dy * dy;
+
+            if (!hasFoundResource || distanceSqr < bestDistanceSqr)
+            {
+                hasFoundResource = true;
+                bestDistanceSqr = distanceSqr;
+                foundCell = resourceCell;
+                foundResourceType = resource.Value;
+            }
+        }
+
+        return hasFoundResource;
+    }
+
+    private void GenerateResources()
     {
         if (grid == null)
         {
@@ -60,20 +131,33 @@ public class ResourceMap : MonoBehaviour
             return;
         }
 
-        if (ironOreNodePrefab == null)
+        for (int i = 0; i < resourcesToSpawn.Count; i++)
         {
-            Debug.LogWarning("IronOreNode 프리팹이 연결되어 있지 않아.");
+            GenerateResourceNodes(resourcesToSpawn[i]);
+        }
+    }
+
+    private void GenerateResourceNodes(ResourceSpawnEntry entry)
+    {
+        if (entry == null)
+        {
+            return;
+        }
+
+        if (entry.nodePrefab == null)
+        {
+            Debug.LogWarning(entry.resourceType + " 노드 프리팹이 연결되어 있지 않아.");
             return;
         }
 
         int width = maxCell.x - minCell.x + 1;
         int height = maxCell.y - minCell.y + 1;
         int maxPossibleCount = width * height;
-        int targetCount = Mathf.Min(ironOreCount, maxPossibleCount);
+        int targetCount = Mathf.Min(entry.count, maxPossibleCount);
 
         int createdCount = 0;
         int attemptCount = 0;
-        int maxAttempts = targetCount * 20;
+        int maxAttempts = targetCount * 30;
 
         while (createdCount < targetCount && attemptCount < maxAttempts)
         {
@@ -89,22 +173,28 @@ public class ResourceMap : MonoBehaviour
                 continue;
             }
 
-            CreateIronOreNode(cellPosition);
+            CreateResourceNode(cellPosition, entry.resourceType, entry.nodePrefab);
 
             createdCount++;
         }
 
-        Debug.Log("철광석 생성 완료: " + createdCount + "개");
+        Debug.Log(entry.resourceType + " 생성 완료: " + createdCount + "개");
     }
 
-    private void CreateIronOreNode(Vector3Int cellPosition)
+    private void CreateResourceNode(Vector3Int cellPosition, ItemType resourceType, GameObject nodePrefab)
     {
-        resourcesByCell.Add(cellPosition, ItemType.IronOre);
+        resourcesByCell.Add(cellPosition, resourceType);
 
         Vector3 worldPosition = grid.GetCellCenterWorld(cellPosition);
         worldPosition.z = 0f;
 
-        GameObject oreNode = Instantiate(ironOreNodePrefab, worldPosition, Quaternion.identity, resourceParent);
-        oreNode.name = "IronOreNode " + cellPosition;
+        GameObject resourceNode = Instantiate(
+            nodePrefab,
+            worldPosition,
+            Quaternion.identity,
+            resourceParent
+        );
+
+        resourceNode.name = resourceType + " Node " + cellPosition;
     }
 }

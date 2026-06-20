@@ -19,10 +19,10 @@ public class RecipeData : ScriptableObject
 
 public enum MachineType
 {
-    Manual,       // 손 제작
-    Miner,        // 채굴기
-    Furnace,      // 제련기
-    Constructor,  // 제작기
-    Assembler,    // 조립기
-    Refinery      // 정제기
+    Manual, //맨손
+    Miner, //채굴기
+    Refiner, //제련기
+    Constructor, //제작기
+    Assembler, //조합기
+    Refinery //정제기
 }

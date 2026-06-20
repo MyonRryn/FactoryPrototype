@@ -319,11 +319,11 @@ public class BuildingPlacer : MonoBehaviour
             return false;
         }
 
-        if (!resourceMap.HasResource(anchorCell, ItemType.IronOre))
+        if (!resourceMap.HasAnyResource(anchorCell))
         {
             if (showLog)
             {
-                Debug.Log("마우스가 올라간 칸에 철광석 노드가 있어야 설치할 수 있어.");
+                Debug.Log("마우스가 올라간 칸에 자원 노드가 있어야 설치할 수 있어.");
             }
 
             return false;
@@ -438,6 +438,16 @@ public class BuildingPlacer : MonoBehaviour
         building.name = buildingPrefab.name + " " + anchorCell;
 
         SetupPlacedBuildingCollision(building);
+
+        MinerBuilding minerBuilding = building.GetComponent<MinerBuilding>();
+
+        if (minerBuilding != null && resourceMap != null)
+        {
+            if (resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
+            {
+                minerBuilding.SetProducedItemType(resourceType);
+            }
+        }
 
         BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
 

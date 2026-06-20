@@ -7,7 +7,7 @@ public class ItemData : ScriptableObject
     public string itemName;
     public Sprite icon;
 
-    public ItemType itemType;
+    public ItemCategory category;
     public int tier = 0;
     public int maxStack = 999;
 
@@ -15,7 +15,7 @@ public class ItemData : ScriptableObject
     public string description;
 }
 
-public enum ItemType
+public enum ItemCategory
 {
     Ore,     // 원석
     Ingot,  // 주괴
