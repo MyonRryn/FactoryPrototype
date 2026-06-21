@@ -10,6 +10,13 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
     [SerializeField] private Direction direction = Direction.Right;
     [SerializeField] private ConveyorVisualKind visualKind = ConveyorVisualKind.Straight;
 
+    [Header("Input Lock")]
+    [Tooltip("채굴기/병합기/분배기 출력면과 맞닿아 입력 방향이 고정됐는지 여부")]
+    [SerializeField] private bool hasFixedInputDirection;
+
+    [Tooltip("아이템이 이 벨트로 들어올 때의 이동 방향. 예: 왼쪽에서 오른쪽으로 들어오면 Right")]
+    [SerializeField] private Direction fixedInputDirection = Direction.Right;
+
     [Tooltip("컨베이어 v1: 1초당 1칸")]
     [SerializeField] private float secondsPerTile = 1f;
 
@@ -17,16 +24,22 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
     [SerializeField] private float itemTravelDistance = 1f;
 
     private Vector3Int cell;
+    private Vector3Int registeredCell;
+    private bool isRegistered;
+
     private ItemOnBelt currentItem;
     private float moveTimer;
 
     public Direction InputMoveDirection => inputMoveDirection;
     public Direction OutputDirection => direction;
     public Direction Direction => direction;
+    public bool HasFixedInputDirection => hasFixedInputDirection;
+    public Direction FixedInputDirection => fixedInputDirection;
 
     private void Awake()
     {
         ResolveGrid();
+        ApplyInputLockToCurrentPath();
     }
 
     private void OnEnable()
@@ -58,8 +71,10 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
 
     public void SetDirection(Direction newDirection)
     {
+        Direction newInputDirection = hasFixedInputDirection ? fixedInputDirection : newDirection;
+
         SetPath(
-            newDirection,
+            newInputDirection,
             newDirection,
             ConveyorVisualKind.Straight
         );
@@ -74,6 +89,31 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
         inputMoveDirection = newInputMoveDirection;
         direction = newOutputDirection;
         visualKind = newVisualKind;
+
+        ApplyInputLockToCurrentPath();
+    }
+
+    public void SetFixedInputDirection(Direction incomingMoveDirection)
+    {
+        hasFixedInputDirection = true;
+        fixedInputDirection = incomingMoveDirection;
+
+        ApplyInputLockToCurrentPath();
+    }
+
+    public void ClearFixedInputDirection()
+    {
+        hasFixedInputDirection = false;
+    }
+
+    public bool CanReceiveFrom(Direction incomingMoveDirection)
+    {
+        if (hasFixedInputDirection && incomingMoveDirection != fixedInputDirection)
+        {
+            return false;
+        }
+
+        return incomingMoveDirection == inputMoveDirection;
     }
 
     public bool TryReceive(ItemOnBelt item)
@@ -85,7 +125,7 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
 
     public bool TryReceiveFromDirection(ItemOnBelt item, Direction incomingMoveDirection, float initialTimer = 0f)
     {
-        if (incomingMoveDirection != inputMoveDirection)
+        if (!CanReceiveFrom(incomingMoveDirection))
         {
             return false;
         }
@@ -131,6 +171,8 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
         }
 
         float overflowTime = Mathf.Max(0f, moveTimer - secondsPerTile);
+
+        ConveyorOutputLockUtility.TryApplyOutputLockToReceiver(receiver, direction);
 
         bool sent = false;
 
@@ -264,6 +306,84 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
         return 1;
     }
 
+    private void ApplyInputLockToCurrentPath()
+    {
+        if (!hasFixedInputDirection)
+        {
+            return;
+        }
+
+        inputMoveDirection = fixedInputDirection;
+
+        if (direction == inputMoveDirection)
+        {
+            visualKind = ConveyorVisualKind.Straight;
+            return;
+        }
+
+        if (DirectionUtility.IsPerpendicular(inputMoveDirection, direction))
+        {
+            visualKind = ConveyorVisualKind.Corner;
+            return;
+        }
+
+        // 반대 방향 출력은 U턴이라서 막음. 안전하게 직선 벨트로 보정함.
+        direction = inputMoveDirection;
+        visualKind = ConveyorVisualKind.Straight;
+    }
+
+    private void TryApplyLockFromAdjacentOutputPorts()
+    {
+        foreach (Direction searchDirection in DirectionUtility.AllDirections)
+        {
+            Vector3Int neighborCell = cell + DirectionUtility.ToVector3Int(searchDirection);
+
+            if (!LogisticsRegistry.TryGetReceiver(neighborCell, out IBeltReceiver receiver))
+            {
+                continue;
+            }
+
+            if (!(receiver is Component component))
+            {
+                continue;
+            }
+
+            MonoBehaviour[] behaviours = component.GetComponents<MonoBehaviour>();
+
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                if (!(behaviours[i] is IOutputPortProvider outputPortProvider))
+                {
+                    continue;
+                }
+
+                foreach (OutputPort outputPort in outputPortProvider.GetOutputPorts())
+                {
+                    if (outputPort.TargetCell != cell)
+                    {
+                        continue;
+                    }
+
+                    ApplyFixedInputToThisBelt(outputPort.Direction);
+                    return;
+                }
+            }
+        }
+    }
+
+    private void ApplyFixedInputToThisBelt(Direction incomingMoveDirection)
+    {
+        ConveyorBuilding conveyorBuilding = GetComponent<ConveyorBuilding>();
+
+        if (conveyorBuilding != null)
+        {
+            conveyorBuilding.SetFixedInputDirection(incomingMoveDirection);
+            return;
+        }
+
+        SetFixedInputDirection(incomingMoveDirection);
+    }
+
     private void Register()
     {
         ResolveGrid();
@@ -275,12 +395,35 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
         }
 
         cell = grid.WorldToCell(transform.position);
+
+        if (isRegistered)
+        {
+            if (registeredCell == cell)
+            {
+                TryApplyLockFromAdjacentOutputPorts();
+                return;
+            }
+
+            LogisticsRegistry.Unregister(registeredCell, this);
+            isRegistered = false;
+        }
+
         LogisticsRegistry.Register(cell, this);
+        registeredCell = cell;
+        isRegistered = true;
+
+        TryApplyLockFromAdjacentOutputPorts();
     }
 
     private void Unregister()
     {
-        LogisticsRegistry.Unregister(cell, this);
+        if (!isRegistered)
+        {
+            return;
+        }
+
+        LogisticsRegistry.Unregister(registeredCell, this);
+        isRegistered = false;
     }
 
     private void ResolveGrid()
@@ -297,5 +440,6 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
     {
         secondsPerTile = Mathf.Max(0.05f, secondsPerTile);
         itemTravelDistance = Mathf.Clamp(itemTravelDistance, 0.1f, 1f);
+        ApplyInputLockToCurrentPath();
     }
 }

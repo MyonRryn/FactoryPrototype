@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
+public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider
 {
     [Header("References")]
     [SerializeField] private Grid grid;
@@ -14,6 +15,10 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
     [SerializeField] private float itemTravelDistance = 1f;
 
     private Vector3Int cell;
+    private bool hasInitializedCell;
+    private Vector3Int registeredCell;
+    private bool isRegistered;
+
     private ItemOnBelt currentItem;
     private float moveTimer;
 
@@ -54,34 +59,45 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
     public void Initialize(Vector3Int newCell, Direction newOutputDirection)
     {
         cell = newCell;
+        hasInitializedCell = true;
+
         outputDirection = newOutputDirection;
 
         Register();
+        TryApplyOutputLocks();
     }
 
     public void SetDirection(Direction newOutputDirection)
     {
         outputDirection = newOutputDirection;
+        TryApplyOutputLocks();
+    }
+
+    public IEnumerable<OutputPort> GetOutputPorts()
+    {
+        yield return new OutputPort(cell, outputDirection);
     }
 
     public bool TryReceive(ItemOnBelt item)
     {
-        return TryReceiveInternal(item);
+        return TryReceiveInternal(item, 0f);
     }
 
     public bool TryReceiveFromDirection(ItemOnBelt item, Direction incomingMoveDirection, float initialTimer = 0f)
     {
         Direction blockedDirection = DirectionUtility.Opposite(outputDirection);
 
+        // 병합기 출력 방향의 정면에서 역방향으로 들어오는 아이템은 받지 않음.
+        // 예: outputDirection이 Right면, 오른쪽에서 왼쪽으로 들어오는 Left 이동은 막음.
         if (incomingMoveDirection == blockedDirection)
         {
             return false;
         }
 
-        return TryReceiveInternal(item);
+        return TryReceiveInternal(item, initialTimer);
     }
 
-    private bool TryReceiveInternal(ItemOnBelt item)
+    private bool TryReceiveInternal(ItemOnBelt item, float initialTimer)
     {
         if (item == null)
         {
@@ -96,7 +112,7 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
         currentItem = item;
         currentItem.transform.SetParent(transform, true);
 
-        moveTimer = 0f;
+        moveTimer = Mathf.Clamp(initialTimer, 0f, secondsPerTile);
         UpdateItemPosition();
 
         return true;
@@ -113,6 +129,8 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
         }
 
         float overflowTime = Mathf.Max(0f, moveTimer - secondsPerTile);
+
+        ConveyorOutputLockUtility.TryApplyOutputLockToReceiver(receiver, outputDirection);
 
         bool sent = false;
 
@@ -192,6 +210,17 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
         return grid.GetCellCenterWorld(cell);
     }
 
+    private void TryApplyOutputLocks()
+    {
+        foreach (OutputPort outputPort in GetOutputPorts())
+        {
+            ConveyorOutputLockUtility.TryApplyOutputLockToCell(
+                outputPort.TargetCell,
+                outputPort.Direction
+            );
+        }
+    }
+
     private void Register()
     {
         ResolveGrid();
@@ -201,17 +230,40 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
             return;
         }
 
-        if (cell == Vector3Int.zero)
+        if (!hasInitializedCell)
         {
             cell = grid.WorldToCell(transform.position);
+            hasInitializedCell = true;
+        }
+
+        if (isRegistered)
+        {
+            if (registeredCell == cell)
+            {
+                TryApplyOutputLocks();
+                return;
+            }
+
+            LogisticsRegistry.Unregister(registeredCell, this);
+            isRegistered = false;
         }
 
         LogisticsRegistry.Register(cell, this);
+        registeredCell = cell;
+        isRegistered = true;
+
+        TryApplyOutputLocks();
     }
 
     private void Unregister()
     {
-        LogisticsRegistry.Unregister(cell, this);
+        if (!isRegistered)
+        {
+            return;
+        }
+
+        LogisticsRegistry.Unregister(registeredCell, this);
+        isRegistered = false;
     }
 
     private void ResolveGrid()

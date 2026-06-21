@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class MinerOutput : MonoBehaviour
+public class MinerOutput : MonoBehaviour, IOutputPortProvider
 {
     [System.Serializable]
     private class ItemIconEntry
@@ -53,6 +53,7 @@ public class MinerOutput : MonoBehaviour
 
         outputTimer -= secondsPerOutput;
 
+        TryApplyOutputLockToOutputBelt();
         TickOutput();
     }
 
@@ -74,10 +75,27 @@ public class MinerOutput : MonoBehaviour
         calculatedOutputCell = CalculateOutputCell(anchorCell, occupiedCells, outputDirection);
         hasCalculatedOutputCell = true;
 
+        TryApplyOutputLockToOutputBelt();
+
         if (showDebugLog)
         {
             Debug.Log($"{name} 출력 초기화: {outputItemType}, 방향 {outputDirection}, 출력 칸 {calculatedOutputCell}");
         }
+    }
+
+    public IEnumerable<OutputPort> GetOutputPorts()
+    {
+        ResolveGrid();
+
+        if (grid == null)
+        {
+            yield break;
+        }
+
+        Vector3Int outputCell = GetOutputCell();
+        Vector3Int sourceCell = outputCell - DirectionUtility.ToVector3Int(outputDirection);
+
+        yield return new OutputPort(sourceCell, outputDirection);
     }
 
     private Vector3Int CalculateOutputCell(
@@ -157,6 +175,8 @@ public class MinerOutput : MonoBehaviour
             return false;
         }
 
+        ConveyorOutputLockUtility.TryApplyOutputLockToReceiver(receiver, outputDirection);
+
         ItemOnBelt item = Instantiate(itemOnBeltPrefab);
         item.Initialize(outputItemType, GetIconForItemType(outputItemType));
 
@@ -184,6 +204,21 @@ public class MinerOutput : MonoBehaviour
         return false;
     }
 
+    private void TryApplyOutputLockToOutputBelt()
+    {
+        ResolveGrid();
+
+        if (grid == null)
+        {
+            return;
+        }
+
+        ConveyorOutputLockUtility.TryApplyOutputLockToCell(
+            GetOutputCell(),
+            outputDirection
+        );
+    }
+
     private Vector3Int GetOutputCell()
     {
         if (hasCalculatedOutputCell)
@@ -194,6 +229,11 @@ public class MinerOutput : MonoBehaviour
         if (outputPoint != null && grid != null)
         {
             return grid.WorldToCell(outputPoint.position);
+        }
+
+        if (grid == null)
+        {
+            return Vector3Int.zero;
         }
 
         return grid.WorldToCell(transform.position) + DirectionUtility.ToVector3Int(outputDirection);

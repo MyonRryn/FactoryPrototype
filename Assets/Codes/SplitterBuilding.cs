@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver
+public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider
 {
     [Header("References")]
     [SerializeField] private Grid grid;
@@ -14,7 +15,9 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver
     [SerializeField] private float itemTravelDistance = 1f;
 
     private Vector3Int cell;
-    private bool hasInitializedCell = false;
+    private bool hasInitializedCell;
+    private Vector3Int registeredCell;
+    private bool isRegistered;
 
     private ItemOnBelt currentItem;
     private float moveTimer;
@@ -65,12 +68,22 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver
         plannedOutputDirection = mainOutputDirection;
 
         Register();
+        TryApplyOutputLocks();
     }
 
     public void SetDirection(Direction newMainOutputDirection)
     {
         mainOutputDirection = newMainOutputDirection;
         plannedOutputDirection = mainOutputDirection;
+
+        TryApplyOutputLocks();
+    }
+
+    public IEnumerable<OutputPort> GetOutputPorts()
+    {
+        yield return new OutputPort(cell, mainOutputDirection);
+        yield return new OutputPort(cell, DirectionUtility.TurnLeft(mainOutputDirection));
+        yield return new OutputPort(cell, DirectionUtility.TurnRight(mainOutputDirection));
     }
 
     public bool TryReceive(ItemOnBelt item)
@@ -142,6 +155,8 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver
         {
             return false;
         }
+
+        ConveyorOutputLockUtility.TryApplyOutputLockToReceiver(receiver, outputDirection);
 
         bool sent = false;
 
@@ -237,6 +252,17 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver
         return grid.GetCellCenterWorld(cell);
     }
 
+    private void TryApplyOutputLocks()
+    {
+        foreach (OutputPort outputPort in GetOutputPorts())
+        {
+            ConveyorOutputLockUtility.TryApplyOutputLockToCell(
+                outputPort.TargetCell,
+                outputPort.Direction
+            );
+        }
+    }
+
     private void Register()
     {
         ResolveGrid();
@@ -252,12 +278,34 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver
             hasInitializedCell = true;
         }
 
+        if (isRegistered)
+        {
+            if (registeredCell == cell)
+            {
+                TryApplyOutputLocks();
+                return;
+            }
+
+            LogisticsRegistry.Unregister(registeredCell, this);
+            isRegistered = false;
+        }
+
         LogisticsRegistry.Register(cell, this);
+        registeredCell = cell;
+        isRegistered = true;
+
+        TryApplyOutputLocks();
     }
 
     private void Unregister()
     {
-        LogisticsRegistry.Unregister(cell, this);
+        if (!isRegistered)
+        {
+            return;
+        }
+
+        LogisticsRegistry.Unregister(registeredCell, this);
+        isRegistered = false;
     }
 
     private void ResolveGrid()

@@ -133,6 +133,11 @@ public class BuildingPlacer : MonoBehaviour
             ConveyorTurnDirection.None
         );
 
+        if (TryGetForcedInputMoveDirectionFromOutputBuildings(cell, out Direction forcedInputMoveDirection))
+        {
+            return CreateConveyorPathData(forcedInputMoveDirection, outputDirection);
+        }
+
         bool hasCornerCandidate = false;
         ConveyorPathData cornerCandidate = straightFallback;
 
@@ -199,6 +204,92 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         return straightFallback;
+    }
+
+    private ConveyorPathData CreateConveyorPathData(Direction inputMoveDirection, Direction outputDirection)
+    {
+        if (outputDirection == DirectionUtility.Opposite(inputMoveDirection))
+        {
+            // U턴은 아직 지원하지 않으니까 입력 방향 그대로 직선 처리함.
+            outputDirection = inputMoveDirection;
+        }
+
+        if (inputMoveDirection == outputDirection)
+        {
+            return new ConveyorPathData(
+                inputMoveDirection,
+                outputDirection,
+                ConveyorVisualKind.Straight,
+                ConveyorTurnDirection.None
+            );
+        }
+
+        if (DirectionUtility.IsPerpendicular(inputMoveDirection, outputDirection))
+        {
+            return new ConveyorPathData(
+                inputMoveDirection,
+                outputDirection,
+                ConveyorVisualKind.Corner,
+                DirectionUtility.GetTurnDirection(inputMoveDirection, outputDirection)
+            );
+        }
+
+        return new ConveyorPathData(
+            outputDirection,
+            outputDirection,
+            ConveyorVisualKind.Straight,
+            ConveyorTurnDirection.None
+        );
+    }
+
+    private bool TryGetForcedInputMoveDirectionFromOutputBuildings(
+        Vector3Int conveyorCell,
+        out Direction forcedInputMoveDirection
+    )
+    {
+        forcedInputMoveDirection = Direction.Right;
+
+        for (int i = 0; i < DirectionUtility.AllDirections.Length; i++)
+        {
+            Direction direction = DirectionUtility.AllDirections[i];
+
+            Vector3Int sourceCell = conveyorCell - DirectionUtility.ToVector3Int(direction);
+
+            if (!placedBuildings.TryGetValue(sourceCell, out BuildingInstance buildingInstance))
+            {
+                continue;
+            }
+
+            if (buildingInstance == null)
+            {
+                continue;
+            }
+
+            MonoBehaviour[] behaviours = buildingInstance.GetComponentsInChildren<MonoBehaviour>(true);
+
+            for (int j = 0; j < behaviours.Length; j++)
+            {
+                IOutputPortProvider outputProvider = behaviours[j] as IOutputPortProvider;
+
+                if (outputProvider == null)
+                {
+                    continue;
+                }
+
+                foreach (OutputPort outputPort in outputProvider.GetOutputPorts())
+                {
+                    if (outputPort.TargetCell != conveyorCell)
+                    {
+                        continue;
+                    }
+
+                    forcedInputMoveDirection = outputPort.Direction;
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private bool HasLogisticsBuildingAtCell(Vector3Int cell)
@@ -583,7 +674,11 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         currentAnchorCell = GetMouseCellPosition();
-        currentFootprint = GetBuildingFootprint(currentAnchorCell, recipe.footprintSize, placementRotationIndex);
+        currentFootprint = GetBuildingFootprint(
+            currentAnchorCell,
+            recipe.footprintSize,
+            placementRotationIndex
+        );
 
         Vector3 centerPosition = GetFootprintCenterWorld(currentFootprint);
 
@@ -591,16 +686,27 @@ public class BuildingPlacer : MonoBehaviour
 
         if (IsConveyorRecipe(recipe))
         {
+            // 컨베이어는 루트 오브젝트를 돌리지 않고,
+            // ConveyorVisual / ConveyorTransport 쪽에서 방향과 코너를 처리함.
             ghostObject.transform.rotation = Quaternion.identity;
         }
         else
         {
-            ghostObject.transform.rotation = Quaternion.Euler(0f, 0f, placementRotationIndex * 90f);
+            ghostObject.transform.rotation = Quaternion.Euler(
+                0f,
+                0f,
+                placementRotationIndex * 90f
+            );
         }
 
         ApplyGhostDirectionIfNeeded(ghostObject, placementRotationIndex);
 
-        currentPlacementValid = CanPlaceBuildingAt(recipe, currentAnchorCell, currentFootprint, false);
+        currentPlacementValid = CanPlaceBuildingAt(
+            recipe,
+            currentAnchorCell,
+            currentFootprint,
+            false
+        );
 
         if (currentPlacementValid)
         {
