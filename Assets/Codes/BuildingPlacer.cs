@@ -79,6 +79,27 @@ public class BuildingPlacer : MonoBehaviour
     private BuildingInstance hoveredDismantleBuilding;
     private readonly Dictionary<SpriteRenderer, Color> hoveredOriginalColors = new Dictionary<SpriteRenderer, Color>();
 
+    private struct ConveyorPathData
+    {
+        public Direction inputMoveDirection;
+        public Direction outputDirection;
+        public ConveyorVisualKind visualKind;
+        public ConveyorTurnDirection turnDirection;
+
+        public ConveyorPathData(
+            Direction inputMoveDirection,
+            Direction outputDirection,
+            ConveyorVisualKind visualKind,
+            ConveyorTurnDirection turnDirection
+        )
+        {
+            this.inputMoveDirection = inputMoveDirection;
+            this.outputDirection = outputDirection;
+            this.visualKind = visualKind;
+            this.turnDirection = turnDirection;
+        }
+    }
+
     private void Update()
     {
         HandleModeHotkeys();
@@ -94,6 +115,155 @@ public class BuildingPlacer : MonoBehaviour
         else
         {
             HandleNormalMode();
+        }
+    }
+
+    private ConveyorPathData CalculateConveyorPathData(Vector3Int cell, Direction outputDirection)
+    {
+        ConveyorPathData straightFallback = new ConveyorPathData(
+            outputDirection,
+            outputDirection,
+            ConveyorVisualKind.Straight,
+            ConveyorTurnDirection.None
+        );
+
+        bool hasCornerCandidate = false;
+
+        ConveyorPathData cornerCandidate = straightFallback;
+
+        Direction[] incomingDirections =
+        {
+            Direction.Up,
+            Direction.Right,
+            Direction.Down,
+            Direction.Left
+        };
+
+        for (int i = 0; i < incomingDirections.Length; i++)
+        {
+            Direction incomingMoveDirection = incomingDirections[i];
+
+            Vector3Int neighborCell = cell - DirectionUtility.ToVector3Int(incomingMoveDirection);
+
+            if (!TryGetConveyorAtCell(neighborCell, out ConveyorBuilding incomingConveyor))
+            {
+                continue;
+            }
+
+            if (incomingConveyor.OutputDirection != incomingMoveDirection)
+            {
+                continue;
+            }
+
+            // 1순위: 같은 방향으로 이어지는 직선 연결
+            if (incomingMoveDirection == outputDirection)
+            {
+                return new ConveyorPathData(
+                    outputDirection,
+                    outputDirection,
+                    ConveyorVisualKind.Straight,
+                    ConveyorTurnDirection.None
+                );
+            }
+
+            // 2순위: 90도 꺾이는 코너 연결
+            if (DirectionUtility.IsPerpendicular(incomingMoveDirection, outputDirection))
+            {
+                if (!hasCornerCandidate)
+                {
+                    hasCornerCandidate = true;
+
+                    cornerCandidate = new ConveyorPathData(
+                        incomingMoveDirection,
+                        outputDirection,
+                        ConveyorVisualKind.Corner,
+                        DirectionUtility.GetTurnDirection(incomingMoveDirection, outputDirection)
+                    );
+                }
+            }
+        }
+
+        if (hasCornerCandidate)
+        {
+            return cornerCandidate;
+        }
+
+        return straightFallback;
+    }
+
+    private bool TryGetConveyorAtCell(Vector3Int cell, out ConveyorBuilding conveyor)
+    {
+        conveyor = null;
+
+        if (!placedBuildings.TryGetValue(cell, out BuildingInstance buildingInstance))
+        {
+            return false;
+        }
+
+        if (buildingInstance == null)
+        {
+            return false;
+        }
+
+        conveyor = buildingInstance.GetComponent<ConveyorBuilding>();
+
+        return conveyor != null;
+    }
+
+    private void RefreshConveyorsAround(Vector3Int centerCell)
+    {
+        RefreshConveyorAt(centerCell, true);
+
+        Direction[] directions =
+        {
+            Direction.Up,
+            Direction.Right,
+            Direction.Down,
+            Direction.Left
+        };
+
+        for (int i = 0; i < directions.Length; i++)
+        {
+            Vector3Int neighborCell = centerCell + DirectionUtility.ToVector3Int(directions[i]);
+            RefreshConveyorAt(neighborCell, false);
+        }
+    }
+
+    private void RefreshConveyorAt(Vector3Int cell, bool forceRefresh)
+    {
+        if (!TryGetConveyorAtCell(cell, out ConveyorBuilding conveyorBuilding))
+        {
+            return;
+        }
+
+        // 새로 설치한 컨베이어는 forceRefresh로 무조건 판정함
+        // 주변 컨베이어는 이미 Corner면 건드리지 않음
+        if (!forceRefresh && conveyorBuilding.VisualKind == ConveyorVisualKind.Corner)
+        {
+            return;
+        }
+
+        Direction outputDirection = conveyorBuilding.OutputDirection;
+
+        ConveyorPathData pathData = CalculateConveyorPathData(cell, outputDirection);
+
+        conveyorBuilding.InitializePath(
+            cell,
+            pathData.inputMoveDirection,
+            pathData.outputDirection,
+            pathData.visualKind,
+            pathData.turnDirection
+        );
+
+        ConveyorTransport conveyorTransport = conveyorBuilding.GetComponent<ConveyorTransport>();
+
+        if (conveyorTransport != null)
+        {
+            conveyorTransport.SetPath(
+                pathData.inputMoveDirection,
+                pathData.outputDirection,
+                pathData.visualKind
+            );
         }
     }
 
@@ -611,6 +781,11 @@ public class BuildingPlacer : MonoBehaviour
             placedBuildings.Add(footprintCells[i], buildingInstance);
         }
 
+        if (IsConveyorRecipe(recipe))
+        {
+            RefreshConveyorsAround(anchorCell);
+        }
+
         Debug.Log("건물 설치: " + building.name);
     }
 
@@ -636,20 +811,35 @@ public class BuildingPlacer : MonoBehaviour
 
     private void SetupConveyorIfNeeded(GameObject building, Vector3Int anchorCell, int rotationIndex)
     {
-        Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
-
         ConveyorBuilding conveyorBuilding = building.GetComponent<ConveyorBuilding>();
+        ConveyorTransport conveyorTransport = building.GetComponent<ConveyorTransport>();
+
+        if (conveyorBuilding == null && conveyorTransport == null)
+        {
+            return;
+        }
+
+        Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
+        ConveyorPathData pathData = CalculateConveyorPathData(anchorCell, outputDirection);
 
         if (conveyorBuilding != null)
         {
-            conveyorBuilding.Initialize(anchorCell, outputDirection);
+            conveyorBuilding.InitializePath(
+                anchorCell,
+                pathData.inputMoveDirection,
+                pathData.outputDirection,
+                pathData.visualKind,
+                pathData.turnDirection
+            );
         }
-
-        ConveyorTransport conveyorTransport = building.GetComponent<ConveyorTransport>();
 
         if (conveyorTransport != null)
         {
-            conveyorTransport.SetDirection(outputDirection);
+            conveyorTransport.SetPath(
+                pathData.inputMoveDirection,
+                pathData.outputDirection,
+                pathData.visualKind
+            );
         }
     }
 
@@ -693,20 +883,38 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        BuildingRecipe recipe = GetSelectedRecipe();
+
+        if (!IsConveyorRecipe(recipe))
+        {
+            return;
+        }
+
         Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
+        ConveyorPathData pathData = CalculateConveyorPathData(currentAnchorCell, outputDirection);
 
         ConveyorBuilding conveyorBuilding = ghost.GetComponent<ConveyorBuilding>();
 
         if (conveyorBuilding != null)
         {
-            conveyorBuilding.SetDirection(outputDirection);
+            conveyorBuilding.InitializePath(
+                currentAnchorCell,
+                pathData.inputMoveDirection,
+                pathData.outputDirection,
+                pathData.visualKind,
+                pathData.turnDirection
+            );
         }
 
         ConveyorTransport conveyorTransport = ghost.GetComponent<ConveyorTransport>();
 
         if (conveyorTransport != null)
         {
-            conveyorTransport.SetDirection(outputDirection);
+            conveyorTransport.SetPath(
+                pathData.inputMoveDirection,
+                pathData.outputDirection,
+                pathData.visualKind
+            );
         }
     }
 

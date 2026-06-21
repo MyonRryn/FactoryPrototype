@@ -14,6 +14,9 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
     [Tooltip("아이템이 벨트 한 칸 전체를 이동하는 거리. 끊김 방지를 위해 1 권장")]
     [SerializeField] private float itemTravelDistance = 1f;
 
+    [SerializeField] private Direction inputMoveDirection = Direction.Right;
+    [SerializeField] private ConveyorVisualKind visualKind = ConveyorVisualKind.Straight;
+
     private Vector3Int cell;
     private ItemOnBelt currentItem;
     private float moveTimer;
@@ -52,9 +55,24 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
         UpdateItemPosition();
     }
 
+    public void SetPath(
+        Direction newInputMoveDirection,
+        Direction newOutputDirection,
+        ConveyorVisualKind newVisualKind
+    )
+    {
+        inputMoveDirection = newInputMoveDirection;
+        direction = newOutputDirection;
+        visualKind = newVisualKind;
+    }
+
     public void SetDirection(Direction newDirection)
     {
-        direction = newDirection;
+        SetPath(
+            newDirection,
+            newDirection,
+            ConveyorVisualKind.Straight
+        );
     }
 
     public bool TryReceive(ItemOnBelt item)
@@ -125,6 +143,18 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
             return;
         }
 
+        if (visualKind == ConveyorVisualKind.Corner)
+        {
+            UpdateCornerItemPosition();
+        }
+        else
+        {
+            UpdateStraightItemPosition();
+        }
+    }
+
+    private void UpdateStraightItemPosition()
+    {
         Vector3 center = GetCellCenterWorld();
         Vector3 directionVector = DirectionUtility.ToVector3(direction);
 
@@ -136,6 +166,33 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
         float t = Mathf.Clamp01(moveTimer / secondsPerTile);
 
         currentItem.transform.position = Vector3.Lerp(startPosition, endPosition, t);
+    }
+
+    private void UpdateCornerItemPosition()
+    {
+        Vector3 center = GetCellCenterWorld();
+
+        Vector3 inputVector = DirectionUtility.ToVector3(inputMoveDirection);
+        Vector3 outputVector = DirectionUtility.ToVector3(direction);
+
+        float halfDistance = itemTravelDistance * 0.5f;
+
+        Vector3 startPosition = center - inputVector * halfDistance;
+        Vector3 middlePosition = center;
+        Vector3 endPosition = center + outputVector * halfDistance;
+
+        float t = Mathf.Clamp01(moveTimer / secondsPerTile);
+
+        if (t < 0.5f)
+        {
+            float firstHalfT = t / 0.5f;
+            currentItem.transform.position = Vector3.Lerp(startPosition, middlePosition, firstHalfT);
+        }
+        else
+        {
+            float secondHalfT = (t - 0.5f) / 0.5f;
+            currentItem.transform.position = Vector3.Lerp(middlePosition, endPosition, secondHalfT);
+        }
     }
 
     private Vector3 GetCellCenterWorld()

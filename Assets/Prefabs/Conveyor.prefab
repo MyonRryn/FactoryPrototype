@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 4242734004493145674}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.13826, y: -0.19443, z: 0}
+  m_LocalPosition: {x: -3.00726, y: 3.55737, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -47,8 +47,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 469412c5f37e9b04491d24caa67511d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorBuilding
+  inputMoveDirection: 1
   outputDirection: 1
   visualKind: 0
+  turnDirection: 0
   conveyorVisual: {fileID: 849836967855950200}
   conveyorTransport: {fileID: 8234632031577041484}
   itemAnchor: {fileID: 8541982609965725453}
@@ -68,6 +70,8 @@ MonoBehaviour:
   direction: 1
   secondsPerTile: 1
   itemTravelDistance: 1
+  inputMoveDirection: 1
+  visualKind: 0
 --- !u!1 &6336564638685049454
 GameObject:
   m_ObjectHideFlags: 0
@@ -96,7 +100,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6336564638685049454}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -152,7 +156,7 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 5441016008363716112, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
+  m_Sprite: {fileID: -1656579378, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -174,23 +178,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b02cfb4c3ab5fa4d9dc1c412956ed1a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorVisual
-  spriteRenderer: {fileID: 3795945556346253414}
   visualRoot: {fileID: 2972730430795918461}
-  visualSets:
-  - kind: 0
-    frames:
-    - {fileID: 5441016008363716112, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
-    - {fileID: -1656579378, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
-    - {fileID: 420156014, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
-    - {fileID: 1725300304, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
-  - kind: 1
-    frames:
-    - {fileID: -2263870436129436992, guid: f70039e7348876045bcd73429325a2b3, type: 3}
-    - {fileID: 2032209880, guid: f70039e7348876045bcd73429325a2b3, type: 3}
-    - {fileID: -665296364, guid: f70039e7348876045bcd73429325a2b3, type: 3}
-    - {fileID: -2045905538, guid: f70039e7348876045bcd73429325a2b3, type: 3}
-  frameInterval: 0.15
-  spriteBaseDirection: 1
+  syncedAnimator: {fileID: 2547801258944069813}
+  straightFrames:
+  - {fileID: 5441016008363716112, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
+  - {fileID: -1656579378, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
+  - {fileID: 420156014, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
+  - {fileID: 1725300304, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
+  cornerLeftFrames:
+  - {fileID: -4853954231075815994, guid: 606e4666761bd2543aa3ac3c430c3861, type: 3}
+  - {fileID: 1494809297, guid: 606e4666761bd2543aa3ac3c430c3861, type: 3}
+  - {fileID: 377386922, guid: 606e4666761bd2543aa3ac3c430c3861, type: 3}
+  - {fileID: -43828907, guid: 606e4666761bd2543aa3ac3c430c3861, type: 3}
+  cornerRightFrames:
+  - {fileID: -3291289055577293612, guid: a0b0bc2d7b27f46439be7903b985582e, type: 3}
+  - {fileID: -747336768, guid: a0b0bc2d7b27f46439be7903b985582e, type: 3}
+  - {fileID: 681276559, guid: a0b0bc2d7b27f46439be7903b985582e, type: 3}
+  - {fileID: -328927375, guid: a0b0bc2d7b27f46439be7903b985582e, type: 3}
 --- !u!95 &2476769199585776724
 Animator:
   serializedVersion: 7

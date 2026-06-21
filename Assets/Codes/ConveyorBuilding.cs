@@ -3,8 +3,10 @@ using UnityEngine;
 public class ConveyorBuilding : MonoBehaviour
 {
     [Header("Conveyor Info")]
+    [SerializeField] private Direction inputMoveDirection = Direction.Right;
     [SerializeField] private Direction outputDirection = Direction.Right;
     [SerializeField] private ConveyorVisualKind visualKind = ConveyorVisualKind.Straight;
+    [SerializeField] private ConveyorTurnDirection turnDirection = ConveyorTurnDirection.None;
 
     [Header("References")]
     [SerializeField] private ConveyorVisual conveyorVisual;
@@ -15,8 +17,10 @@ public class ConveyorBuilding : MonoBehaviour
     private ConveyorItem currentItem;
 
     public Vector3Int CellPosition => cellPosition;
+    public Direction InputMoveDirection => inputMoveDirection;
     public Direction OutputDirection => outputDirection;
     public ConveyorVisualKind VisualKind => visualKind;
+    public ConveyorTurnDirection TurnDirection => turnDirection;
     public bool HasItem => currentItem != null;
 
     private void Awake()
@@ -28,8 +32,28 @@ public class ConveyorBuilding : MonoBehaviour
 
     public void Initialize(Vector3Int cell, Direction direction)
     {
+        InitializePath(
+            cell,
+            direction,
+            direction,
+            ConveyorVisualKind.Straight,
+            ConveyorTurnDirection.None
+        );
+    }
+
+    public void InitializePath(
+        Vector3Int cell,
+        Direction newInputMoveDirection,
+        Direction newOutputDirection,
+        ConveyorVisualKind newVisualKind,
+        ConveyorTurnDirection newTurnDirection
+    )
+    {
         cellPosition = cell;
-        outputDirection = direction;
+        inputMoveDirection = newInputMoveDirection;
+        outputDirection = newOutputDirection;
+        visualKind = newVisualKind;
+        turnDirection = newTurnDirection;
 
         RefreshVisual();
         RefreshTransport();
@@ -42,16 +66,34 @@ public class ConveyorBuilding : MonoBehaviour
 
     public void SetDirection(Direction newDirection)
     {
-        outputDirection = newDirection;
+        InitializePath(
+            cellPosition,
+            newDirection,
+            newDirection,
+            ConveyorVisualKind.Straight,
+            ConveyorTurnDirection.None
+        );
+    }
 
-        RefreshVisual();
-        RefreshTransport();
+    public void SetPath(
+        Direction newInputMoveDirection,
+        Direction newOutputDirection,
+        ConveyorVisualKind newVisualKind,
+        ConveyorTurnDirection newTurnDirection
+    )
+    {
+        InitializePath(
+            cellPosition,
+            newInputMoveDirection,
+            newOutputDirection,
+            newVisualKind,
+            newTurnDirection
+        );
     }
 
     public void SetVisualKind(ConveyorVisualKind newVisualKind)
     {
         visualKind = newVisualKind;
-
         RefreshVisual();
         RefreshTransport();
     }
@@ -104,8 +146,12 @@ public class ConveyorBuilding : MonoBehaviour
         if (conveyorVisual == null)
             return;
 
-        conveyorVisual.SetVisual(visualKind);
-        conveyorVisual.SetDirection(outputDirection);
+        conveyorVisual.SetPath(
+            visualKind,
+            inputMoveDirection,
+            outputDirection,
+            turnDirection
+        );
     }
 
     private void RefreshTransport()
@@ -115,7 +161,11 @@ public class ConveyorBuilding : MonoBehaviour
         if (conveyorTransport == null)
             return;
 
-        conveyorTransport.SetDirection(outputDirection);
+        conveyorTransport.SetPath(
+            inputMoveDirection,
+            outputDirection,
+            visualKind
+        );
     }
 
     private void AutoAssignReferences()

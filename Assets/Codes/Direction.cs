@@ -93,4 +93,87 @@ public static class DirectionUtility
                 return 0f;
         }
     }
+
+    public static Direction TurnLeft(Direction direction)
+    {
+        switch (direction)
+        {
+            case Direction.Up:
+                return Direction.Left;
+
+            case Direction.Right:
+                return Direction.Up;
+
+            case Direction.Down:
+                return Direction.Right;
+
+            case Direction.Left:
+                return Direction.Down;
+
+            default:
+                return Direction.Left;
+        }
+    }
+
+    public static Direction TurnRight(Direction direction)
+    {
+        switch (direction)
+        {
+            case Direction.Up:
+                return Direction.Right;
+
+            case Direction.Right:
+                return Direction.Down;
+
+            case Direction.Down:
+                return Direction.Left;
+
+            case Direction.Left:
+                return Direction.Up;
+
+            default:
+                return Direction.Right;
+        }
+    }
+
+    public static bool IsPerpendicular(Direction from, Direction to)
+    {
+        return TurnLeft(from) == to || TurnRight(from) == to;
+    }
+
+    public static ConveyorTurnDirection GetTurnDirection(Direction from, Direction to)
+    {
+        if (TurnLeft(from) == to)
+        {
+            return ConveyorTurnDirection.Left;
+        }
+
+        if (TurnRight(from) == to)
+        {
+            return ConveyorTurnDirection.Right;
+        }
+
+        return ConveyorTurnDirection.None;
+    }
+
+    public static float ToZRotationFromRight(Direction direction)
+    {
+        switch (direction)
+        {
+            case Direction.Right:
+                return 0f;
+
+            case Direction.Up:
+                return 90f;
+
+            case Direction.Left:
+                return 180f;
+
+            case Direction.Down:
+                return 270f;
+
+            default:
+                return 0f;
+        }
+    }
 }

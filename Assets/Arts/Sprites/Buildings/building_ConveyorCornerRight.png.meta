@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: f70039e7348876045bcd73429325a2b3
+guid: a0b0bc2d7b27f46439be7903b985582e
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2263870436129436992
-    second: building_ConveyorCorner_0
+      213: -3291289055577293612
+    second: building_ConveyorCornerRight_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: building_ConveyorCorner_0
+      name: building_ConveyorCornerRight_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,14 +115,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0ca0ff435dd1590e0800000000000000
-      internalID: -2263870436129436992
+      spriteID: 4dc3f2dba0ef252d0800000000000000
+      internalID: -3291289055577293612
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: building_ConveyorCorner_1
+      name: building_ConveyorCornerRight_1
       rect:
         serializedVersion: 2
         x: 16
@@ -137,14 +137,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: ce96e1ef7449968459d4fca8ab1a1c6f
-      internalID: 2032209880
+      spriteID: 3dd31acf8b32ed944b68bd1fb49133f4
+      internalID: -747336768
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: building_ConveyorCorner_2
+      name: building_ConveyorCornerRight_2
       rect:
         serializedVersion: 2
         x: 0
@@ -159,14 +159,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f3ca6bd65b87d6549a92f26bf2fe743d
-      internalID: -665296364
+      spriteID: 86b7178a19091654db9a711a75f9ffdb
+      internalID: 681276559
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: building_ConveyorCorner_3
+      name: building_ConveyorCornerRight_3
       rect:
         serializedVersion: 2
         x: 16
@@ -181,8 +181,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a721848c3bc79734cab6e2273d067f99
-      internalID: -2045905538
+      spriteID: 10cdf1636d3d325459cf497f37e63243
+      internalID: -328927375
       vertices: []
       indices: 
       edges: []
@@ -191,7 +191,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: cbfec31510858a949bf292056ad3bf9d
+    spriteID: 39fc7b58cdd357042b067e93ca971e2c
     internalID: 0
     vertices: []
     indices: 
@@ -203,10 +203,10 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":16.0,"y":16.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      building_ConveyorCorner_0: -2263870436129436992
-      building_ConveyorCorner_1: 2032209880
-      building_ConveyorCorner_2: -665296364
-      building_ConveyorCorner_3: -2045905538
+      building_ConveyorCornerRight_0: -3291289055577293612
+      building_ConveyorCornerRight_1: -747336768
+      building_ConveyorCornerRight_2: 681276559
+      building_ConveyorCornerRight_3: -328927375
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

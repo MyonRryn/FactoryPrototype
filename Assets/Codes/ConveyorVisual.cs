@@ -3,130 +3,132 @@ using UnityEngine;
 public class ConveyorVisual : MonoBehaviour
 {
     [Header("References")]
-    [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Transform visualRoot;
+    [SerializeField] private SyncedConveyorSpriteAnimator syncedAnimator;
 
-    [Header("Visual Sets")]
-    [SerializeField] private ConveyorVisualSet[] visualSets;
+    [Header("Animation Frames")]
+    [SerializeField] private Sprite[] straightFrames;
+    [SerializeField] private Sprite[] cornerLeftFrames;
+    [SerializeField] private Sprite[] cornerRightFrames;
 
-    [Header("Animation")]
-    [SerializeField] private float frameInterval = 0.15f;
-
-    [Header("Base Direction")]
-    [SerializeField] private Direction spriteBaseDirection = Direction.Right;
-
-    private Sprite[] currentFrames;
-    private int currentFrameIndex;
-    private float timer;
-
-    public ConveyorVisualKind CurrentKind { get; private set; }
+    private ConveyorVisualKind visualKind = ConveyorVisualKind.Straight;
+    private Direction inputMoveDirection = Direction.Right;
+    private Direction outputDirection = Direction.Right;
+    private ConveyorTurnDirection turnDirection = ConveyorTurnDirection.None;
 
     private void Awake()
     {
         AutoAssignReferences();
+        Refresh();
     }
 
-    private void Update()
+    public void SetVisual(ConveyorVisualKind newVisualKind)
     {
-        if (spriteRenderer == null)
-            return;
-
-        if (currentFrames == null || currentFrames.Length == 0)
-            return;
-
-        timer += Time.deltaTime;
-
-        if (timer >= frameInterval)
-        {
-            timer -= frameInterval;
-            currentFrameIndex = (currentFrameIndex + 1) % currentFrames.Length;
-            spriteRenderer.sprite = currentFrames[currentFrameIndex];
-        }
+        visualKind = newVisualKind;
+        Refresh();
     }
 
-    public void SetVisual(ConveyorVisualKind kind)
+    public void SetDirection(Direction newOutputDirection)
     {
-        AutoAssignReferences();
+        outputDirection = newOutputDirection;
+        inputMoveDirection = newOutputDirection;
+        turnDirection = ConveyorTurnDirection.None;
 
-        CurrentKind = kind;
-        currentFrames = FindFrames(kind);
-
-        currentFrameIndex = 0;
-        timer = 0f;
-
-        if (currentFrames != null && currentFrames.Length > 0 && spriteRenderer != null)
-        {
-            spriteRenderer.sprite = currentFrames[0];
-        }
+        Refresh();
     }
 
-    public void SetDirection(Direction direction)
+    public void SetPath(
+        ConveyorVisualKind newVisualKind,
+        Direction newInputMoveDirection,
+        Direction newOutputDirection,
+        ConveyorTurnDirection newTurnDirection
+    )
+    {
+        visualKind = newVisualKind;
+        inputMoveDirection = newInputMoveDirection;
+        outputDirection = newOutputDirection;
+        turnDirection = newTurnDirection;
+
+        Refresh();
+    }
+
+    private void Refresh()
     {
         AutoAssignReferences();
 
         if (visualRoot == null)
+        {
             return;
+        }
 
-        float rotationZ = GetRotationZ(spriteBaseDirection, direction);
-        visualRoot.localRotation = Quaternion.Euler(0f, 0f, rotationZ);
+        if (syncedAnimator == null)
+        {
+            return;
+        }
+
+        if (visualKind == ConveyorVisualKind.Corner)
+        {
+            ApplyCornerVisual();
+        }
+        else
+        {
+            ApplyStraightVisual();
+        }
+    }
+
+    private void ApplyStraightVisual()
+    {
+        syncedAnimator.SetFrames(straightFrames);
+
+        // Straight 기준 이미지는 Right 방향이라고 가정
+        visualRoot.rotation = Quaternion.Euler(
+            0f,
+            0f,
+            DirectionUtility.ToZRotationFromRight(outputDirection)
+        );
+    }
+
+    private void ApplyCornerVisual()
+    {
+        if (turnDirection == ConveyorTurnDirection.Left)
+        {
+            syncedAnimator.SetFrames(cornerLeftFrames);
+        }
+        else if (turnDirection == ConveyorTurnDirection.Right)
+        {
+            syncedAnimator.SetFrames(cornerRightFrames);
+        }
+        else
+        {
+            syncedAnimator.SetFrames(straightFrames);
+        }
+
+        // Corner 기준 이미지는 inputMoveDirection이 Right라고 가정
+        visualRoot.rotation = Quaternion.Euler(
+            0f,
+            0f,
+            DirectionUtility.ToZRotationFromRight(inputMoveDirection)
+        );
     }
 
     private void AutoAssignReferences()
     {
-        if (spriteRenderer == null)
-            spriteRenderer = GetComponentInChildren<SpriteRenderer>();
-
         if (visualRoot == null)
         {
-            if (spriteRenderer != null)
-                visualRoot = spriteRenderer.transform;
-            else
-                visualRoot = transform;
+            visualRoot = transform;
         }
-    }
 
-    private Sprite[] FindFrames(ConveyorVisualKind kind)
-    {
-        if (visualSets == null)
-            return null;
-
-        for (int i = 0; i < visualSets.Length; i++)
+        if (syncedAnimator == null)
         {
-            if (visualSets[i].kind == kind)
-                return visualSets[i].frames;
-        }
-
-        return null;
-    }
-
-    private float GetRotationZ(Direction from, Direction to)
-    {
-        int fromIndex = DirectionToIndex(from);
-        int toIndex = DirectionToIndex(to);
-
-        int diff = toIndex - fromIndex;
-
-        return -90f * diff;
-    }
-
-    private int DirectionToIndex(Direction direction)
-    {
-        switch (direction)
-        {
-            case Direction.Up:
-                return 0;
-
-            case Direction.Right:
-                return 1;
-
-            case Direction.Down:
-                return 2;
-
-            case Direction.Left:
-                return 3;
-
-            default:
-                return 1;
+            syncedAnimator = GetComponent<SyncedConveyorSpriteAnimator>();
         }
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        AutoAssignReferences();
+        Refresh();
+    }
+#endif
 }

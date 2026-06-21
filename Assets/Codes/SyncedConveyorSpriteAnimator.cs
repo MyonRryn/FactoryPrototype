@@ -21,6 +21,12 @@ public class SyncedConveyorSpriteAnimator : MonoBehaviour
         UpdateSpriteByGlobalTime();
     }
 
+    public void SetFrames(Sprite[] newFrames)
+    {
+        frames = newFrames;
+        UpdateSpriteByGlobalTime();
+    }
+
     private void UpdateSpriteByGlobalTime()
     {
         if (spriteRenderer == null)
