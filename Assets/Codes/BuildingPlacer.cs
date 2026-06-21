@@ -35,6 +35,12 @@ public class BuildingPlacer : MonoBehaviour
     [Tooltip("2번 키로 설치할 건물 레시피 인덱스")]
     [SerializeField] private int conveyorBuildRecipeIndex = 1;
 
+    [Tooltip("3번 키로 설치할 건물 레시피 인덱스")]
+    [SerializeField] private int mergerBuildRecipeIndex = 2;
+
+    [Tooltip("4번 키로 설치할 건물 레시피 인덱스")]
+    [SerializeField] private int splitterBuildRecipeIndex = 3;
+
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
 
@@ -128,7 +134,6 @@ public class BuildingPlacer : MonoBehaviour
         );
 
         bool hasCornerCandidate = false;
-
         ConveyorPathData cornerCandidate = straightFallback;
 
         Direction[] incomingDirections =
@@ -143,19 +148,23 @@ public class BuildingPlacer : MonoBehaviour
         {
             Direction incomingMoveDirection = incomingDirections[i];
 
-            Vector3Int neighborCell = cell - DirectionUtility.ToVector3Int(incomingMoveDirection);
+            // incomingMoveDirection은 아이템이 이 칸으로 들어올 때 움직이는 방향임.
+            // 예: 위에서 내려오는 입력이면 Direction.Down.
+            Vector3Int incomingCell = cell - DirectionUtility.ToVector3Int(incomingMoveDirection);
 
-            if (!TryGetConveyorAtCell(neighborCell, out ConveyorBuilding incomingConveyor))
+            if (!TryGetConveyorAtCell(incomingCell, out ConveyorBuilding incomingConveyor))
             {
                 continue;
             }
 
+            // 그 이웃 컨베이어가 실제로 이 칸을 향해 출력하고 있어야 입력 후보가 됨.
             if (incomingConveyor.OutputDirection != incomingMoveDirection)
             {
                 continue;
             }
 
-            // 1순위: 같은 방향으로 이어지는 직선 연결
+            // 1순위: 직선 연결
+            // 예: 왼쪽에서 들어와 오른쪽으로 나감
             if (incomingMoveDirection == outputDirection)
             {
                 return new ConveyorPathData(
@@ -166,7 +175,8 @@ public class BuildingPlacer : MonoBehaviour
                 );
             }
 
-            // 2순위: 90도 꺾이는 코너 연결
+            // 2순위: 코너 연결
+            // 예: 위에서 내려와 오른쪽으로 나감
             if (DirectionUtility.IsPerpendicular(incomingMoveDirection, outputDirection))
             {
                 if (!hasCornerCandidate)
@@ -191,6 +201,36 @@ public class BuildingPlacer : MonoBehaviour
         return straightFallback;
     }
 
+    private bool HasLogisticsBuildingAtCell(Vector3Int cell)
+    {
+        if (!placedBuildings.TryGetValue(cell, out BuildingInstance buildingInstance))
+        {
+            return false;
+        }
+
+        if (buildingInstance == null)
+        {
+            return false;
+        }
+
+        if (buildingInstance.GetComponent<ConveyorBuilding>() != null)
+        {
+            return true;
+        }
+
+        if (buildingInstance.GetComponent<MergerBuilding>() != null)
+        {
+            return true;
+        }
+
+        if (buildingInstance.GetComponent<SplitterBuilding>() != null)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private bool TryGetConveyorAtCell(Vector3Int cell, out ConveyorBuilding conveyor)
     {
         conveyor = null;
@@ -210,8 +250,41 @@ public class BuildingPlacer : MonoBehaviour
         return conveyor != null;
     }
 
+    private bool TryGetDirectionFromCellToCell(Vector3Int fromCell, Vector3Int toCell, out Direction direction)
+    {
+        Vector3Int offset = toCell - fromCell;
+
+        if (offset == Vector3Int.up)
+        {
+            direction = Direction.Up;
+            return true;
+        }
+
+        if (offset == Vector3Int.right)
+        {
+            direction = Direction.Right;
+            return true;
+        }
+
+        if (offset == Vector3Int.down)
+        {
+            direction = Direction.Down;
+            return true;
+        }
+
+        if (offset == Vector3Int.left)
+        {
+            direction = Direction.Left;
+            return true;
+        }
+
+        direction = Direction.Right;
+        return false;
+    }
+
     private void RefreshConveyorsAround(Vector3Int centerCell)
     {
+        // 방금 설치한 컨베이어는 무조건 재판정
         RefreshConveyorAt(centerCell, true);
 
         Direction[] directions =
@@ -225,6 +298,9 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < directions.Length; i++)
         {
             Vector3Int neighborCell = centerCell + DirectionUtility.ToVector3Int(directions[i]);
+
+            // 주변 컨베이어는 자기 OutputDirection은 유지한 채,
+            // 새로 생긴 입력 후보를 반영해서 다시 판정함
             RefreshConveyorAt(neighborCell, false);
         }
     }
@@ -236,13 +312,15 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        // 새로 설치한 컨베이어는 forceRefresh로 무조건 판정함
-        // 주변 컨베이어는 이미 Corner면 건드리지 않음
+        // 주변 컨베이어는 이미 코너면 건드리지 않음
         if (!forceRefresh && conveyorBuilding.VisualKind == ConveyorVisualKind.Corner)
         {
             return;
         }
 
+        // 핵심:
+        // 주변 컨베이어의 출력 방향은 바꾸지 않음.
+        // 기존 OutputDirection을 유지한 채 입력 방향만 다시 계산함.
         Direction outputDirection = conveyorBuilding.OutputDirection;
 
         ConveyorPathData pathData = CalculateConveyorPathData(cell, outputDirection);
@@ -277,6 +355,16 @@ public class BuildingPlacer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha2))
         {
             ToggleBuildMode(conveyorBuildRecipeIndex);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Alpha3))
+        {
+            ToggleBuildMode(mergerBuildRecipeIndex);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Alpha4))
+        {
+            ToggleBuildMode(splitterBuildRecipeIndex);
         }
 
         if (Input.GetKeyDown(KeyCode.F))
@@ -758,8 +846,9 @@ public class BuildingPlacer : MonoBehaviour
 
         SetupPlacedBuildingCollision(building);
 
-        SetupMinerIfNeeded(building, anchorCell);
+        SetupMinerIfNeeded(building, anchorCell, footprintCells, rotationIndex);
         SetupConveyorIfNeeded(building, anchorCell, rotationIndex);
+        SetupMergerAndSplitterIfNeeded(building, anchorCell, rotationIndex);
 
         BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
 
@@ -789,11 +878,12 @@ public class BuildingPlacer : MonoBehaviour
         Debug.Log("건물 설치: " + building.name);
     }
 
-    private void SetupMinerIfNeeded(GameObject building, Vector3Int anchorCell)
+    private void SetupMinerIfNeeded(GameObject building, Vector3Int anchorCell, List<Vector3Int> footprintCells, int rotationIndex)
     {
         MinerBuilding minerBuilding = building.GetComponent<MinerBuilding>();
+        MinerOutput minerOutput = building.GetComponent<MinerOutput>();
 
-        if (minerBuilding == null)
+        if (minerBuilding == null && minerOutput == null)
         {
             return;
         }
@@ -803,9 +893,26 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
+        if (!resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
+        {
+            return;
+        }
+
+        if (minerBuilding != null)
         {
             minerBuilding.SetProducedItemType(resourceType);
+        }
+
+        Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
+
+        if (minerOutput != null)
+        {
+            minerOutput.InitializeOutput(
+                anchorCell,
+                new List<Vector3Int>(footprintCells),
+                outputDirection,
+                resourceType
+            );
         }
     }
 
@@ -840,6 +947,25 @@ public class BuildingPlacer : MonoBehaviour
                 pathData.outputDirection,
                 pathData.visualKind
             );
+        }
+    }
+
+    private void SetupMergerAndSplitterIfNeeded(GameObject building, Vector3Int anchorCell, int rotationIndex)
+    {
+        Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
+
+        MergerBuilding mergerBuilding = building.GetComponent<MergerBuilding>();
+
+        if (mergerBuilding != null)
+        {
+            mergerBuilding.Initialize(anchorCell, outputDirection);
+        }
+
+        SplitterBuilding splitterBuilding = building.GetComponent<SplitterBuilding>();
+
+        if (splitterBuilding != null)
+        {
+            splitterBuilding.Initialize(anchorCell, outputDirection);
         }
     }
 
@@ -925,6 +1051,19 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        // 컨베이어 / 병합기 / 분배기는 플레이어를 막지 않게 함
+        if (IsPassableLogisticsBuilding(building))
+        {
+            Collider2D[] passableColliders = building.GetComponentsInChildren<Collider2D>(true);
+
+            for (int i = 0; i < passableColliders.Length; i++)
+            {
+                passableColliders[i].enabled = false;
+            }
+
+            return;
+        }
+
         Collider2D[] colliders = building.GetComponentsInChildren<Collider2D>(true);
 
         if (colliders.Length == 0 && addColliderIfMissing)
@@ -944,6 +1083,36 @@ public class BuildingPlacer : MonoBehaviour
             colliders[i].enabled = true;
             colliders[i].isTrigger = false;
         }
+    }
+
+    private bool IsPassableLogisticsBuilding(GameObject building)
+    {
+        if (building == null)
+        {
+            return false;
+        }
+
+        if (building.GetComponent<ConveyorBuilding>() != null)
+        {
+            return true;
+        }
+
+        if (building.GetComponent<ConveyorTransport>() != null)
+        {
+            return true;
+        }
+
+        if (building.GetComponent<MergerBuilding>() != null)
+        {
+            return true;
+        }
+
+        if (building.GetComponent<SplitterBuilding>() != null)
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private void TryInteractWithBuilding()
@@ -1116,6 +1285,30 @@ public class BuildingPlacer : MonoBehaviour
                 Debug.Log("컨베이어 위 아이템 회수: " + collectedAmount + "개");
             }
         }
+
+        MergerBuilding mergerBuilding = buildingInstance.GetComponent<MergerBuilding>();
+
+        if (mergerBuilding != null)
+        {
+            int collectedAmount = mergerBuilding.CollectCurrentItemToInventory(playerInventory);
+
+            if (collectedAmount > 0)
+            {
+                Debug.Log("병합기 안 아이템 회수: " + collectedAmount + "개");
+            }
+        }
+
+        SplitterBuilding splitterBuilding = buildingInstance.GetComponent<SplitterBuilding>();
+
+        if (splitterBuilding != null)
+        {
+            int collectedAmount = splitterBuilding.CollectCurrentItemToInventory(playerInventory);
+
+            if (collectedAmount > 0)
+            {
+                Debug.Log("분배기 안 아이템 회수: " + collectedAmount + "개");
+            }
+        }
     }
 
     private void RefundBuildingCost(BuildingInstance buildingInstance)
@@ -1207,6 +1400,20 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < minerOutputs.Length; i++)
         {
             minerOutputs[i].enabled = false;
+        }
+
+        MergerBuilding[] mergerBuildings = ghost.GetComponentsInChildren<MergerBuilding>(true);
+
+        for (int i = 0; i < mergerBuildings.Length; i++)
+        {
+            mergerBuildings[i].enabled = false;
+        }
+
+        SplitterBuilding[] splitterBuildings = ghost.GetComponentsInChildren<SplitterBuilding>(true);
+
+        for (int i = 0; i < splitterBuildings.Length; i++)
+        {
+            splitterBuildings[i].enabled = false;
         }
 
         ConveyorTransport[] conveyorTransports = ghost.GetComponentsInChildren<ConveyorTransport>(true);

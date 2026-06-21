@@ -1,26 +1,27 @@
 using UnityEngine;
 
-public class ConveyorTransport : MonoBehaviour, IBeltReceiver
+public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
 {
     [Header("References")]
     [SerializeField] private Grid grid;
 
     [Header("Belt Setting")]
+    [SerializeField] private Direction inputMoveDirection = Direction.Right;
     [SerializeField] private Direction direction = Direction.Right;
+    [SerializeField] private ConveyorVisualKind visualKind = ConveyorVisualKind.Straight;
 
     [Tooltip("컨베이어 v1: 1초당 1칸")]
     [SerializeField] private float secondsPerTile = 1f;
 
-    [Tooltip("아이템이 벨트 한 칸 전체를 이동하는 거리. 끊김 방지를 위해 1 권장")]
+    [Tooltip("아이템이 벨트 한 칸 전체를 이동하는 거리. 1 권장")]
     [SerializeField] private float itemTravelDistance = 1f;
-
-    [SerializeField] private Direction inputMoveDirection = Direction.Right;
-    [SerializeField] private ConveyorVisualKind visualKind = ConveyorVisualKind.Straight;
 
     private Vector3Int cell;
     private ItemOnBelt currentItem;
     private float moveTimer;
 
+    public Direction InputMoveDirection => inputMoveDirection;
+    public Direction OutputDirection => direction;
     public Direction Direction => direction;
 
     private void Awake()
@@ -55,6 +56,15 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
         UpdateItemPosition();
     }
 
+    public void SetDirection(Direction newDirection)
+    {
+        SetPath(
+            newDirection,
+            newDirection,
+            ConveyorVisualKind.Straight
+        );
+    }
+
     public void SetPath(
         Direction newInputMoveDirection,
         Direction newOutputDirection,
@@ -66,21 +76,29 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
         visualKind = newVisualKind;
     }
 
-    public void SetDirection(Direction newDirection)
-    {
-        SetPath(
-            newDirection,
-            newDirection,
-            ConveyorVisualKind.Straight
-        );
-    }
-
     public bool TryReceive(ItemOnBelt item)
     {
-        return TryReceive(item, 0f);
+        // 방향 정보 없이 받는 예외 상황용.
+        // 채굴기/컨베이어/분배기/병합기에서는 TryReceiveFromDirection을 우선 사용함.
+        return TryReceiveInternal(item, 0f);
     }
 
-    public bool TryReceive(ItemOnBelt item, float initialTimer)
+    public bool TryReceiveFromDirection(ItemOnBelt item, Direction incomingMoveDirection, float initialTimer = 0f)
+    {
+        if (incomingMoveDirection != inputMoveDirection)
+        {
+            return false;
+        }
+
+        return TryReceiveInternal(item, initialTimer);
+    }
+
+    public bool TryReceiveWithTimer(ItemOnBelt item, float initialTimer)
+    {
+        return TryReceiveInternal(item, initialTimer);
+    }
+
+    private bool TryReceiveInternal(ItemOnBelt item, float initialTimer)
     {
         if (currentItem != null)
         {
@@ -112,14 +130,17 @@ public class ConveyorTransport : MonoBehaviour, IBeltReceiver
             return;
         }
 
-        float overflowTime = moveTimer - secondsPerTile;
-        overflowTime = Mathf.Max(0f, overflowTime);
+        float overflowTime = Mathf.Max(0f, moveTimer - secondsPerTile);
 
         bool sent = false;
 
-        if (receiver is ConveyorTransport nextConveyor)
+        if (receiver is IDirectionalReceiver directionalReceiver)
         {
-            sent = nextConveyor.TryReceive(currentItem, overflowTime);
+            sent = directionalReceiver.TryReceiveFromDirection(
+                currentItem,
+                direction,
+                overflowTime
+            );
         }
         else
         {

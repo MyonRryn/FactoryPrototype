@@ -1,29 +1,41 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class MinerOutput : MonoBehaviour
 {
+    [System.Serializable]
+    private class ItemIconEntry
+    {
+        public ItemType itemType;
+        public Sprite icon;
+    }
+
     [Header("References")]
     [SerializeField] private Grid grid;
 
-    [Tooltip("아이템이 나갈 벨트 칸의 중심 위치")]
+    [Tooltip("예비용 출력 위치. InitializeOutput이 호출되면 이 값보다 계산된 출력 칸을 우선 사용함")]
     [SerializeField] private Transform outputPoint;
 
-    [Tooltip("벨트 위에 올라갈 아이템 프리팹")]
     [SerializeField] private ItemOnBelt itemOnBeltPrefab;
 
     [Header("Output Item")]
-    [SerializeField] private ItemType outputItemType;
-    [SerializeField] private Sprite outputItemIcon;
+    [SerializeField] private ItemType outputItemType = ItemType.IronOre;
+    [SerializeField] private Sprite fallbackOutputItemIcon;
+    [SerializeField] private List<ItemIconEntry> itemIcons = new List<ItemIconEntry>();
 
     [Header("Miner Setting")]
-    [Tooltip("채굴기 v1: 2초당 1개")]
     [SerializeField] private float secondsPerOutput = 2f;
-
     [SerializeField] private int storageCapacity = 100;
-
     [SerializeField] private int storedAmount;
 
+    [Header("Debug")]
+    [SerializeField] private bool showDebugLog = false;
+
     private float outputTimer;
+
+    private bool hasCalculatedOutputCell = false;
+    private Vector3Int calculatedOutputCell;
+    private Direction outputDirection = Direction.Right;
 
     private void Awake()
     {
@@ -44,57 +56,165 @@ public class MinerOutput : MonoBehaviour
         TickOutput();
     }
 
-    private void TickOutput()
+    public void SetOutputItemType(ItemType itemType)
     {
-        // 저장된 아이템이 있으면 먼저 저장분부터 뱉음
-        if (storedAmount > 0)
-        {
-            if (TryPlaceItemOnOutputBelt())
-            {
-                storedAmount--;
-            }
-            else
-            {
-                TryStoreOne();
-            }
+        outputItemType = itemType;
+    }
 
-            return;
+    public void InitializeOutput(
+        Vector3Int anchorCell,
+        List<Vector3Int> occupiedCells,
+        Direction newOutputDirection,
+        ItemType newOutputItemType
+    )
+    {
+        outputDirection = newOutputDirection;
+        outputItemType = newOutputItemType;
+
+        calculatedOutputCell = CalculateOutputCell(anchorCell, occupiedCells, outputDirection);
+        hasCalculatedOutputCell = true;
+
+        if (showDebugLog)
+        {
+            Debug.Log($"{name} 출력 초기화: {outputItemType}, 방향 {outputDirection}, 출력 칸 {calculatedOutputCell}");
+        }
+    }
+
+    private Vector3Int CalculateOutputCell(
+        Vector3Int anchorCell,
+        List<Vector3Int> occupiedCells,
+        Direction direction
+    )
+    {
+        Vector3Int directionOffset = DirectionUtility.ToVector3Int(direction);
+
+        if (occupiedCells == null || occupiedCells.Count == 0)
+        {
+            return anchorCell + directionOffset;
         }
 
-        // 저장된 아이템이 없으면 새 아이템을 바로 출력 시도
+        Vector3 directionVector = DirectionUtility.ToVector3(direction);
+
+        Vector3Int bestCell = occupiedCells[0];
+        float bestDot = Vector3.Dot((Vector3)bestCell, directionVector);
+
+        for (int i = 1; i < occupiedCells.Count; i++)
+        {
+            Vector3Int cell = occupiedCells[i];
+            float dot = Vector3.Dot((Vector3)cell, directionVector);
+
+            if (dot > bestDot)
+            {
+                bestDot = dot;
+                bestCell = cell;
+            }
+        }
+
+        return bestCell + directionOffset;
+    }
+
+    private void TickOutput()
+    {
         if (TryPlaceItemOnOutputBelt())
         {
             return;
         }
 
-        // 앞 칸 벨트가 없거나 막혀 있으면 내부 저장
         TryStoreOne();
     }
 
     private bool TryPlaceItemOnOutputBelt()
     {
-        if (grid == null || outputPoint == null || itemOnBeltPrefab == null)
+        if (grid == null)
         {
+            if (showDebugLog)
+            {
+                Debug.LogWarning($"{name} 출력 실패: Grid가 없어.");
+            }
+
             return false;
         }
 
-        Vector3Int outputCell = grid.WorldToCell(outputPoint.position);
+        if (itemOnBeltPrefab == null)
+        {
+            if (showDebugLog)
+            {
+                Debug.LogWarning($"{name} 출력 실패: ItemOnBeltPrefab이 없어.");
+            }
+
+            return false;
+        }
+
+        Vector3Int outputCell = GetOutputCell();
 
         if (!LogisticsRegistry.TryGetReceiver(outputCell, out IBeltReceiver receiver))
         {
+            if (showDebugLog)
+            {
+                Debug.LogWarning($"{name} 출력 실패: {outputCell} 칸에 받을 수 있는 대상이 없어.");
+            }
+
             return false;
         }
 
         ItemOnBelt item = Instantiate(itemOnBeltPrefab);
-        item.Initialize(outputItemType, outputItemIcon);
+        item.Initialize(outputItemType, GetIconForItemType(outputItemType));
 
-        if (receiver.TryReceive(item))
+        bool received = false;
+
+        if (receiver is IDirectionalReceiver directionalReceiver)
+        {
+            received = directionalReceiver.TryReceiveFromDirection(
+                item,
+                outputDirection,
+                0f
+            );
+        }
+        else
+        {
+            received = receiver.TryReceive(item);
+        }
+
+        if (received)
         {
             return true;
         }
 
         Destroy(item.gameObject);
         return false;
+    }
+
+    private Vector3Int GetOutputCell()
+    {
+        if (hasCalculatedOutputCell)
+        {
+            return calculatedOutputCell;
+        }
+
+        if (outputPoint != null && grid != null)
+        {
+            return grid.WorldToCell(outputPoint.position);
+        }
+
+        return grid.WorldToCell(transform.position) + DirectionUtility.ToVector3Int(outputDirection);
+    }
+
+    private Sprite GetIconForItemType(ItemType itemType)
+    {
+        for (int i = 0; i < itemIcons.Count; i++)
+        {
+            if (itemIcons[i] == null)
+            {
+                continue;
+            }
+
+            if (itemIcons[i].itemType == itemType)
+            {
+                return itemIcons[i].icon;
+            }
+        }
+
+        return fallbackOutputItemIcon;
     }
 
     private void TryStoreOne()
@@ -126,12 +246,26 @@ public class MinerOutput : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
-        if (outputPoint == null)
+        if (!hasCalculatedOutputCell)
+        {
+            if (outputPoint == null)
+            {
+                return;
+            }
+
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireCube(outputPoint.position, Vector3.one * 0.8f);
+            return;
+        }
+
+        ResolveGrid();
+
+        if (grid == null)
         {
             return;
         }
 
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireCube(outputPoint.position, Vector3.one * 0.8f);
+        Gizmos.DrawWireCube(grid.GetCellCenterWorld(calculatedOutputCell), Vector3.one * 0.8f);
     }
 }

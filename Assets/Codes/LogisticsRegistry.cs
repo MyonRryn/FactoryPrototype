@@ -6,6 +6,11 @@ public interface IBeltReceiver
     bool TryReceive(ItemOnBelt item);
 }
 
+public interface IDirectionalReceiver : IBeltReceiver
+{
+    bool TryReceiveFromDirection(ItemOnBelt item, Direction inputMoveDirection, float initialTimer = 0f);
+}
+
 public static class LogisticsRegistry
 {
     private static readonly Dictionary<Vector3Int, IBeltReceiver> receiversByCell = new();

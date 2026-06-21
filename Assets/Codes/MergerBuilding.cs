@@ -1,114 +1,232 @@
 using UnityEngine;
 
-public class MergerBuilding : MonoBehaviour
+public class MergerBuilding : MonoBehaviour, IDirectionalReceiver
 {
-    [Header("Merger Info")]
+    [Header("References")]
+    [SerializeField] private Grid grid;
+
+    [Header("Merger Setting")]
     [SerializeField] private Direction outputDirection = Direction.Right;
 
-    [Header("References")]
-    [SerializeField] private Transform itemAnchor;
-    [SerializeField] private DirectionalStaticVisual visual;
+    [Tooltip("병합기 처리 속도. v1 컨베이어와 동일하게 1초 권장")]
+    [SerializeField] private float secondsPerTile = 1f;
 
-    private Vector3Int cellPosition;
-    private ConveyorItem currentItem;
+    [SerializeField] private float itemTravelDistance = 1f;
 
-    public Vector3Int CellPosition => cellPosition;
+    private Vector3Int cell;
+    private ItemOnBelt currentItem;
+    private float moveTimer;
+
     public Direction OutputDirection => outputDirection;
-    public bool HasItem => currentItem != null;
 
     private void Awake()
     {
-        AutoAssignReferences();
-        RefreshVisual();
+        ResolveGrid();
     }
 
-    public void Initialize(Vector3Int cell, Direction direction)
+    private void OnEnable()
     {
-        cellPosition = cell;
-        outputDirection = direction;
-
-        RefreshVisual();
+        Register();
     }
 
-    public Vector3Int GetNextCell()
+    private void OnDisable()
     {
-        return cellPosition + DirectionUtility.ToVector3Int(outputDirection);
+        Unregister();
     }
 
-    public bool CanAcceptItem(Direction incomingMoveDirection)
+    private void Update()
     {
-        if (currentItem != null)
-            return false;
+        if (currentItem == null)
+        {
+            return;
+        }
 
-        // 출력 방향의 반대쪽, 즉 출력구에서 거꾸로 들어오는 경우만 막음
+        moveTimer += Time.deltaTime;
+
+        if (moveTimer >= secondsPerTile)
+        {
+            TrySendForward();
+        }
+
+        UpdateItemPosition();
+    }
+
+    public void Initialize(Vector3Int newCell, Direction newOutputDirection)
+    {
+        cell = newCell;
+        outputDirection = newOutputDirection;
+
+        Register();
+    }
+
+    public void SetDirection(Direction newOutputDirection)
+    {
+        outputDirection = newOutputDirection;
+    }
+
+    public bool TryReceive(ItemOnBelt item)
+    {
+        return TryReceiveInternal(item);
+    }
+
+    public bool TryReceiveFromDirection(ItemOnBelt item, Direction incomingMoveDirection, float initialTimer = 0f)
+    {
         Direction blockedDirection = DirectionUtility.Opposite(outputDirection);
 
         if (incomingMoveDirection == blockedDirection)
+        {
             return false;
+        }
 
-        return true;
+        return TryReceiveInternal(item);
     }
 
-    public bool TryAcceptItem(ConveyorItem item, Direction incomingMoveDirection)
+    private bool TryReceiveInternal(ItemOnBelt item)
     {
         if (item == null)
+        {
             return false;
+        }
 
-        if (!CanAcceptItem(incomingMoveDirection))
+        if (currentItem != null)
+        {
             return false;
+        }
 
         currentItem = item;
+        currentItem.transform.SetParent(transform, true);
 
-        Transform targetAnchor = itemAnchor != null ? itemAnchor : transform;
-
-        item.transform.SetParent(targetAnchor);
-        item.transform.position = targetAnchor.position;
+        moveTimer = 0f;
+        UpdateItemPosition();
 
         return true;
     }
 
-    public ConveyorItem TakeItem()
+    private void TrySendForward()
+    {
+        Vector3Int nextCell = cell + DirectionUtility.ToVector3Int(outputDirection);
+
+        if (!LogisticsRegistry.TryGetReceiver(nextCell, out IBeltReceiver receiver))
+        {
+            moveTimer = secondsPerTile;
+            return;
+        }
+
+        float overflowTime = Mathf.Max(0f, moveTimer - secondsPerTile);
+
+        bool sent = false;
+
+        if (receiver is IDirectionalReceiver directionalReceiver)
+        {
+            sent = directionalReceiver.TryReceiveFromDirection(
+                currentItem,
+                outputDirection,
+                overflowTime
+            );
+        }
+        else
+        {
+            sent = receiver.TryReceive(currentItem);
+        }
+
+        if (sent)
+        {
+            currentItem = null;
+            moveTimer = 0f;
+            return;
+        }
+
+        moveTimer = secondsPerTile;
+    }
+
+    private void UpdateItemPosition()
     {
         if (currentItem == null)
-            return null;
+        {
+            return;
+        }
 
-        ConveyorItem item = currentItem;
+        Vector3 center = GetCellCenterWorld();
+        Vector3 outputVector = DirectionUtility.ToVector3(outputDirection);
+
+        float halfDistance = itemTravelDistance * 0.5f;
+
+        Vector3 startPosition = center;
+        Vector3 endPosition = center + outputVector * halfDistance;
+
+        float t = Mathf.Clamp01(moveTimer / secondsPerTile);
+
+        currentItem.transform.position = Vector3.Lerp(startPosition, endPosition, t);
+    }
+
+    public int CollectCurrentItemToInventory(PlayerInventory inventory)
+    {
+        if (currentItem == null)
+        {
+            return 0;
+        }
+
+        if (inventory == null)
+        {
+            return 0;
+        }
+
+        ItemType itemType = currentItem.ItemType;
+
+        inventory.AddItem(itemType, 1);
+
+        Destroy(currentItem.gameObject);
         currentItem = null;
+        moveTimer = 0f;
 
-        item.transform.SetParent(null);
-
-        return item;
+        return 1;
     }
 
-    public ConveyorItem PeekItem()
+    private Vector3 GetCellCenterWorld()
     {
-        return currentItem;
+        if (grid == null)
+        {
+            return transform.position;
+        }
+
+        return grid.GetCellCenterWorld(cell);
     }
 
-    public void SetDirection(Direction newDirection)
+    private void Register()
     {
-        outputDirection = newDirection;
-        RefreshVisual();
+        ResolveGrid();
+
+        if (grid == null)
+        {
+            return;
+        }
+
+        if (cell == Vector3Int.zero)
+        {
+            cell = grid.WorldToCell(transform.position);
+        }
+
+        LogisticsRegistry.Register(cell, this);
     }
 
-    private void RefreshVisual()
+    private void Unregister()
     {
-        AutoAssignReferences();
-
-        if (visual != null)
-            visual.SetDirection(outputDirection);
+        LogisticsRegistry.Unregister(cell, this);
     }
 
-    private void AutoAssignReferences()
+    private void ResolveGrid()
     {
-        if (visual == null)
-            visual = GetComponentInChildren<DirectionalStaticVisual>();
+        if (grid != null)
+        {
+            return;
+        }
+
+        grid = FindFirstObjectByType<Grid>();
     }
 
-#if UNITY_EDITOR
     private void OnValidate()
     {
-        RefreshVisual();
+        secondsPerTile = Mathf.Max(0.05f, secondsPerTile);
+        itemTravelDistance = Mathf.Clamp(itemTravelDistance, 0.1f, 1f);
     }
-#endif
 }
