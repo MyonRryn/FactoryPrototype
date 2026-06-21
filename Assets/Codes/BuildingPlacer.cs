@@ -28,7 +28,12 @@ public class BuildingPlacer : MonoBehaviour
 
     [Header("Building Recipes")]
     [SerializeField] private List<BuildingRecipe> buildingRecipes = new List<BuildingRecipe>();
-    [SerializeField] private int defaultBuildRecipeIndex = 0;
+
+    [Tooltip("1번 키로 설치할 건물 레시피 인덱스")]
+    [SerializeField] private int minerBuildRecipeIndex = 0;
+
+    [Tooltip("2번 키로 설치할 건물 레시피 인덱스")]
+    [SerializeField] private int conveyorBuildRecipeIndex = 1;
 
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
@@ -38,9 +43,6 @@ public class BuildingPlacer : MonoBehaviour
 
     [Header("Dismantle Hover")]
     [SerializeField] private Color dismantleHoverColor = new Color(1f, 0.75f, 0.25f, 0.75f);
-
-    private BuildingInstance hoveredDismantleBuilding;
-    private Dictionary<SpriteRenderer, Color> hoveredOriginalColors = new Dictionary<SpriteRenderer, Color>();
 
     [Header("Interaction")]
     [SerializeField] private float doubleClickThreshold = 0.3f;
@@ -58,7 +60,7 @@ public class BuildingPlacer : MonoBehaviour
     [Header("Mode Border UI")]
     [SerializeField] private ModeBorderUI modeBorderUI;
 
-    private Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
+    private readonly Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
 
     private bool isBuildMode = false;
     private bool isDismantleMode = false;
@@ -73,6 +75,9 @@ public class BuildingPlacer : MonoBehaviour
 
     private BuildingInstance lastClickedBuilding;
     private float lastClickTime = -999f;
+
+    private BuildingInstance hoveredDismantleBuilding;
+    private readonly Dictionary<SpriteRenderer, Color> hoveredOriginalColors = new Dictionary<SpriteRenderer, Color>();
 
     private void Update()
     {
@@ -96,7 +101,12 @@ public class BuildingPlacer : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
-            ToggleBuildMode(defaultBuildRecipeIndex);
+            ToggleBuildMode(minerBuildRecipeIndex);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Alpha2))
+        {
+            ToggleBuildMode(conveyorBuildRecipeIndex);
         }
 
         if (Input.GetKeyDown(KeyCode.F))
@@ -250,7 +260,7 @@ public class BuildingPlacer : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.R))
         {
-            RotatePlacement();
+            RotatePlacementClockwise();
         }
 
         UpdateGhost();
@@ -291,8 +301,10 @@ public class BuildingPlacer : MonoBehaviour
         TryInteractWithBuilding();
     }
 
-    private void RotatePlacement()
+    private void RotatePlacementClockwise()
     {
+        // Unity 2D에서 Z +90은 반시계 방향이라,
+        // 시계 방향 회전을 위해 -90도에 해당하는 +3을 사용해.
         placementRotationIndex = (placementRotationIndex + 3) % 4;
 
         UpdateGhost();
@@ -318,7 +330,17 @@ public class BuildingPlacer : MonoBehaviour
         Vector3 centerPosition = GetFootprintCenterWorld(currentFootprint);
 
         ghostObject.transform.position = centerPosition;
-        ghostObject.transform.rotation = Quaternion.Euler(0f, 0f, placementRotationIndex * 90f);
+
+        if (IsConveyorRecipe(recipe))
+        {
+            ghostObject.transform.rotation = Quaternion.identity;
+        }
+        else
+        {
+            ghostObject.transform.rotation = Quaternion.Euler(0f, 0f, placementRotationIndex * 90f);
+        }
+
+        ApplyGhostDirectionIfNeeded(ghostObject, placementRotationIndex);
 
         currentPlacementValid = CanPlaceBuildingAt(recipe, currentAnchorCell, currentFootprint, false);
 
@@ -330,6 +352,22 @@ public class BuildingPlacer : MonoBehaviour
         {
             SetGhostColor(invalidGhostColor);
         }
+    }
+
+    private bool IsConveyorRecipe(BuildingRecipe recipe)
+    {
+        if (recipe == null)
+        {
+            return false;
+        }
+
+        if (recipe.prefab == null)
+        {
+            return false;
+        }
+
+        return recipe.prefab.GetComponent<ConveyorBuilding>() != null ||
+            recipe.prefab.GetComponent<ConveyorTransport>() != null;
     }
 
     private void TryConfirmBuildingPlacement()
@@ -540,22 +578,18 @@ public class BuildingPlacer : MonoBehaviour
     )
     {
         Vector3 placePosition = GetFootprintCenterWorld(footprintCells);
-        Quaternion rotation = Quaternion.Euler(0f, 0f, rotationIndex * 90f);
+
+        Quaternion rotation = IsConveyorRecipe(recipe)
+            ? Quaternion.identity
+            : Quaternion.Euler(0f, 0f, rotationIndex * 90f);
 
         GameObject building = Instantiate(recipe.prefab, placePosition, rotation, buildingParent);
         building.name = recipe.buildingName + " " + anchorCell;
 
         SetupPlacedBuildingCollision(building);
 
-        MinerBuilding minerBuilding = building.GetComponent<MinerBuilding>();
-
-        if (minerBuilding != null && resourceMap != null)
-        {
-            if (resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
-            {
-                minerBuilding.SetProducedItemType(resourceType);
-            }
-        }
+        SetupMinerIfNeeded(building, anchorCell);
+        SetupConveyorIfNeeded(building, anchorCell, rotationIndex);
 
         BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
 
@@ -578,6 +612,102 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         Debug.Log("건물 설치: " + building.name);
+    }
+
+    private void SetupMinerIfNeeded(GameObject building, Vector3Int anchorCell)
+    {
+        MinerBuilding minerBuilding = building.GetComponent<MinerBuilding>();
+
+        if (minerBuilding == null)
+        {
+            return;
+        }
+
+        if (resourceMap == null)
+        {
+            return;
+        }
+
+        if (resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
+        {
+            minerBuilding.SetProducedItemType(resourceType);
+        }
+    }
+
+    private void SetupConveyorIfNeeded(GameObject building, Vector3Int anchorCell, int rotationIndex)
+    {
+        Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
+
+        ConveyorBuilding conveyorBuilding = building.GetComponent<ConveyorBuilding>();
+
+        if (conveyorBuilding != null)
+        {
+            conveyorBuilding.Initialize(anchorCell, outputDirection);
+        }
+
+        ConveyorTransport conveyorTransport = building.GetComponent<ConveyorTransport>();
+
+        if (conveyorTransport != null)
+        {
+            conveyorTransport.SetDirection(outputDirection);
+        }
+    }
+
+    private Direction GetDirectionFromRotationIndex(int rotationIndex)
+    {
+        int normalizedRotation = rotationIndex % 4;
+
+        if (normalizedRotation < 0)
+        {
+            normalizedRotation += 4;
+        }
+
+        // 기본 프리팹 방향을 Right 기준으로 잡은 매핑이야.
+        // 0도   = Right
+        // 90도  = Up
+        // 180도 = Left
+        // 270도 = Down
+        switch (normalizedRotation)
+        {
+            case 0:
+                return Direction.Right;
+
+            case 1:
+                return Direction.Up;
+
+            case 2:
+                return Direction.Left;
+
+            case 3:
+                return Direction.Down;
+
+            default:
+                return Direction.Right;
+        }
+    }
+
+    private void ApplyGhostDirectionIfNeeded(GameObject ghost, int rotationIndex)
+    {
+        if (ghost == null)
+        {
+            return;
+        }
+
+        Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
+
+        ConveyorBuilding conveyorBuilding = ghost.GetComponent<ConveyorBuilding>();
+
+        if (conveyorBuilding != null)
+        {
+            conveyorBuilding.SetDirection(outputDirection);
+        }
+
+        ConveyorTransport conveyorTransport = ghost.GetComponent<ConveyorTransport>();
+
+        if (conveyorTransport != null)
+        {
+            conveyorTransport.SetDirection(outputDirection);
+        }
     }
 
     private void SetupPlacedBuildingCollision(GameObject building)
@@ -755,19 +885,29 @@ public class BuildingPlacer : MonoBehaviour
 
     private void CollectStoredItemsBeforeDismantle(BuildingInstance buildingInstance)
     {
+        if (buildingInstance == null)
+        {
+            return;
+        }
+
         MinerBuilding minerBuilding = buildingInstance.GetComponent<MinerBuilding>();
 
-        if (minerBuilding == null)
+        if (minerBuilding != null && minerBuilding.StoredAmount > 0)
         {
-            return;
+            minerBuilding.CollectTo(playerInventory);
         }
 
-        if (minerBuilding.StoredAmount <= 0)
-        {
-            return;
-        }
+        ConveyorTransport conveyorTransport = buildingInstance.GetComponent<ConveyorTransport>();
 
-        minerBuilding.CollectTo(playerInventory);
+        if (conveyorTransport != null)
+        {
+            int collectedAmount = conveyorTransport.CollectCurrentItemToInventory(playerInventory);
+
+            if (collectedAmount > 0)
+            {
+                Debug.Log("컨베이어 위 아이템 회수: " + collectedAmount + "개");
+            }
+        }
     }
 
     private void RefundBuildingCost(BuildingInstance buildingInstance)
@@ -852,6 +992,20 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < minerBuildings.Length; i++)
         {
             minerBuildings[i].enabled = false;
+        }
+
+        MinerOutput[] minerOutputs = ghost.GetComponentsInChildren<MinerOutput>(true);
+
+        for (int i = 0; i < minerOutputs.Length; i++)
+        {
+            minerOutputs[i].enabled = false;
+        }
+
+        ConveyorTransport[] conveyorTransports = ghost.GetComponentsInChildren<ConveyorTransport>(true);
+
+        for (int i = 0; i < conveyorTransports.Length; i++)
+        {
+            conveyorTransports[i].enabled = false;
         }
 
         Collider2D[] colliders2D = ghost.GetComponentsInChildren<Collider2D>(true);

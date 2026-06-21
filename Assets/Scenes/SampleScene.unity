@@ -219,8 +219,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: -2057878727
+  m_SortingLayer: 4
   m_SortingOrder: 10
   m_MaskInteraction: 0
   m_Sprite: {fileID: -4401239729378122871, guid: 676de4461816291438d4bce6bd9a510f, type: 3}
@@ -7308,8 +7308,8 @@ TilemapRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
+  m_SortingLayerID: -854622373
+  m_SortingLayer: 1
   m_SortingOrder: -10
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
@@ -7376,7 +7376,14 @@ MonoBehaviour:
     costAmount: 5
     footprintSize: {x: 2, y: 1}
     requireResourceOnAnchor: 1
-  defaultBuildRecipeIndex: 0
+  - buildingName: Conveyor
+    prefab: {fileID: 4242734004493145674, guid: d23e7c7016a8c6c49a4aeda174f287c7, type: 3}
+    costItemType: 0
+    costAmount: 2
+    footprintSize: {x: 1, y: 1}
+    requireResourceOnAnchor: 0
+  minerBuildRecipeIndex: 0
+  conveyorBuildRecipeIndex: 1
   requireGroundTile: 0
   dismantleRefundRate: 1
   dismantleHoverColor: {r: 1, g: 0.627451, b: 0.25, a: 0.75}
@@ -7621,7 +7628,7 @@ MonoBehaviour:
   m_Intensity: 1
   m_LightVolumeIntensity: 1
   m_LightVolumeEnabled: 0
-  m_ApplyToSortingLayers: 00000000
+  m_ApplyToSortingLayers: 000000005b7f0fcda3e2c8fd019596243943578553c69d1c
   m_LightCookieSprite: {fileID: 0}
   m_DeprecatedPointLightCookieSprite: {fileID: 0}
   m_LightOrder: 0

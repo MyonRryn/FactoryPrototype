@@ -8,6 +8,7 @@ public class ConveyorBuilding : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private ConveyorVisual conveyorVisual;
+    [SerializeField] private ConveyorTransport conveyorTransport;
     [SerializeField] private Transform itemAnchor;
 
     private Vector3Int cellPosition;
@@ -22,6 +23,7 @@ public class ConveyorBuilding : MonoBehaviour
     {
         AutoAssignReferences();
         RefreshVisual();
+        RefreshTransport();
     }
 
     public void Initialize(Vector3Int cell, Direction direction)
@@ -30,6 +32,7 @@ public class ConveyorBuilding : MonoBehaviour
         outputDirection = direction;
 
         RefreshVisual();
+        RefreshTransport();
     }
 
     public Vector3Int GetNextCell()
@@ -40,13 +43,17 @@ public class ConveyorBuilding : MonoBehaviour
     public void SetDirection(Direction newDirection)
     {
         outputDirection = newDirection;
+
         RefreshVisual();
+        RefreshTransport();
     }
 
     public void SetVisualKind(ConveyorVisualKind newVisualKind)
     {
         visualKind = newVisualKind;
+
         RefreshVisual();
+        RefreshTransport();
     }
 
     public bool CanAcceptItem()
@@ -101,16 +108,30 @@ public class ConveyorBuilding : MonoBehaviour
         conveyorVisual.SetDirection(outputDirection);
     }
 
+    private void RefreshTransport()
+    {
+        AutoAssignReferences();
+
+        if (conveyorTransport == null)
+            return;
+
+        conveyorTransport.SetDirection(outputDirection);
+    }
+
     private void AutoAssignReferences()
     {
         if (conveyorVisual == null)
             conveyorVisual = GetComponentInChildren<ConveyorVisual>();
+
+        if (conveyorTransport == null)
+            conveyorTransport = GetComponent<ConveyorTransport>();
     }
 
 #if UNITY_EDITOR
     private void OnValidate()
     {
         RefreshVisual();
+        RefreshTransport();
     }
 #endif
 }
