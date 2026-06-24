@@ -753,12 +753,14 @@ public class BuildingPlacer : MonoBehaviour
         if (!currentPlacementValid)
         {
             CanPlaceBuildingAt(recipe, currentAnchorCell, currentFootprint, true);
+            AudioManager.Play(SoundType.BuildFail);
             return;
         }
 
         if (!TryPayBuildingCost(recipe))
         {
             Debug.Log("설치 비용이 부족해.");
+            AudioManager.Play(SoundType.BuildFail);
             return;
         }
 
@@ -768,6 +770,8 @@ public class BuildingPlacer : MonoBehaviour
             currentFootprint,
             placementRotationIndex
         );
+
+        AudioManager.Play(SoundType.BuildPlace);
 
         FinishPlacement();
     }
@@ -1363,6 +1367,8 @@ public class BuildingPlacer : MonoBehaviour
 
         Destroy(buildingInstance.gameObject);
 
+        AudioManager.Play(SoundType.Dismantle);
+        
         Debug.Log("건물 해체: " + cellPosition);
     }
 

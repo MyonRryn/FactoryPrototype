@@ -86,6 +86,7 @@ public class SimpleMining : MonoBehaviour
         }
 
         inventory.AddItem(resourceType, miningAmount);
+        AudioManager.Play(SoundType.PlayerMine);
 
         if (playerMovement != null)
         {
