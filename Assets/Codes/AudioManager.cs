@@ -36,14 +36,6 @@ public class AudioManager : MonoBehaviour
 
     private Dictionary<SoundType, SoundData> soundMap;
     
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.P))
-        {
-            Play(SoundType.BuildPlace);
-        }
-    }
-    
     private void Awake()
     {
         if (Instance != null && Instance != this)

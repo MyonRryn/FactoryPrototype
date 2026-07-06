@@ -54,6 +54,8 @@ MonoBehaviour:
   conveyorVisual: {fileID: 849836967855950200}
   conveyorTransport: {fileID: 8234632031577041484}
   itemAnchor: {fileID: 8541982609965725453}
+  hasFixedInputDirection: 0
+  fixedInputDirection: 1
 --- !u!114 &8234632031577041484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -67,11 +69,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ConveyorTransport
   grid: {fileID: 0}
+  inputMoveDirection: 1
   direction: 1
+  visualKind: 0
+  hasFixedInputDirection: 0
+  fixedInputDirection: 1
   secondsPerTile: 1
   itemTravelDistance: 1
-  inputMoveDirection: 1
-  visualKind: 0
 --- !u!1 &6336564638685049454
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,6 +14,17 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
 
     [SerializeField] private float itemTravelDistance = 1f;
 
+    private struct BufferedInputItem
+    {
+        public ItemOnBelt Item;
+        public float InitialTimer;
+        public Direction IncomingMoveDirection;
+
+        public bool HasItem => Item != null;
+    }
+
+    private readonly BufferedInputItem[] inputBuffers = new BufferedInputItem[3];
+
     private Vector3Int cell;
     private bool hasInitializedCell;
     private Vector3Int registeredCell;
@@ -21,6 +32,9 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
 
     private ItemOnBelt currentItem;
     private float moveTimer;
+
+    private int nextInputIndex = 0;
+    private Direction currentInputDirection = Direction.Right;
 
     public Direction OutputDirection => outputDirection;
 
@@ -43,6 +57,11 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
     {
         if (currentItem == null)
         {
+            TryTakeNextBufferedItem();
+        }
+
+        if (currentItem == null)
+        {
             return;
         }
 
@@ -62,6 +81,7 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
         hasInitializedCell = true;
 
         outputDirection = newOutputDirection;
+        currentInputDirection = outputDirection;
 
         Register();
         TryApplyOutputLocks();
@@ -70,6 +90,8 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
     public void SetDirection(Direction newOutputDirection)
     {
         outputDirection = newOutputDirection;
+        currentInputDirection = outputDirection;
+
         TryApplyOutputLocks();
     }
 
@@ -80,42 +102,140 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
 
     public bool TryReceive(ItemOnBelt item)
     {
-        return TryReceiveInternal(item, 0f);
+        // 방향 정보를 받지 못하는 구형 호출용 fallback.
+        // 가능한 입력 버퍼 중 nextInputIndex부터 가장 가까운 빈 슬롯에 넣는다.
+        return TryReceiveWithoutDirection(item, 0f);
     }
 
     public bool TryReceiveFromDirection(ItemOnBelt item, Direction incomingMoveDirection, float initialTimer = 0f)
     {
-        Direction blockedDirection = DirectionUtility.Opposite(outputDirection);
+        int inputIndex = GetInputIndex(incomingMoveDirection);
 
-        // 병합기 출력 방향의 정면에서 역방향으로 들어오는 아이템은 받지 않음.
-        // 예: outputDirection이 Right면, 오른쪽에서 왼쪽으로 들어오는 Left 이동은 막음.
-        if (incomingMoveDirection == blockedDirection)
+        if (inputIndex < 0)
         {
             return false;
         }
 
-        return TryReceiveInternal(item, initialTimer);
+        return TryReceiveToBuffer(item, inputIndex, incomingMoveDirection, initialTimer);
     }
 
-    private bool TryReceiveInternal(ItemOnBelt item, float initialTimer)
+    private bool TryReceiveWithoutDirection(ItemOnBelt item, float initialTimer)
     {
         if (item == null)
         {
             return false;
         }
 
-        if (currentItem != null)
+        for (int i = 0; i < inputBuffers.Length; i++)
+        {
+            int inputIndex = (nextInputIndex + i) % inputBuffers.Length;
+
+            if (inputBuffers[inputIndex].HasItem)
+            {
+                continue;
+            }
+
+            Direction fallbackDirection = GetInputDirectionByIndex(inputIndex);
+            return TryReceiveToBuffer(item, inputIndex, fallbackDirection, initialTimer);
+        }
+
+        return false;
+    }
+
+    private bool TryReceiveToBuffer(ItemOnBelt item, int inputIndex, Direction incomingMoveDirection, float initialTimer)
+    {
+        if (item == null)
         {
             return false;
         }
 
-        currentItem = item;
-        currentItem.transform.SetParent(transform, true);
+        if (inputIndex < 0 || inputIndex >= inputBuffers.Length)
+        {
+            return false;
+        }
 
-        moveTimer = Mathf.Clamp(initialTimer, 0f, secondsPerTile);
-        UpdateItemPosition();
+        if (inputBuffers[inputIndex].HasItem)
+        {
+            return false;
+        }
+
+        inputBuffers[inputIndex] = new BufferedInputItem
+        {
+            Item = item,
+            InitialTimer = Mathf.Clamp(initialTimer, 0f, secondsPerTile),
+            IncomingMoveDirection = incomingMoveDirection
+        };
+
+        item.transform.SetParent(transform, true);
+
+        if (currentItem == null)
+        {
+            TryTakeNextBufferedItem();
+        }
+        else
+        {
+            UpdateBufferedItemPosition(inputIndex);
+        }
 
         return true;
+    }
+
+    private bool TryTakeNextBufferedItem()
+    {
+        for (int i = 0; i < inputBuffers.Length; i++)
+        {
+            int inputIndex = (nextInputIndex + i) % inputBuffers.Length;
+
+            if (!inputBuffers[inputIndex].HasItem)
+            {
+                continue;
+            }
+
+            BufferedInputItem bufferedItem = inputBuffers[inputIndex];
+
+            currentItem = bufferedItem.Item;
+            moveTimer = bufferedItem.InitialTimer;
+            currentInputDirection = bufferedItem.IncomingMoveDirection;
+
+            inputBuffers[inputIndex] = default;
+            nextInputIndex = (inputIndex + 1) % inputBuffers.Length;
+
+            UpdateItemPosition();
+            return true;
+        }
+
+        return false;
+    }
+
+    private int GetInputIndex(Direction incomingMoveDirection)
+    {
+        for (int i = 0; i < inputBuffers.Length; i++)
+        {
+            if (GetInputDirectionByIndex(i) == incomingMoveDirection)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private Direction GetInputDirectionByIndex(int index)
+    {
+        switch (index)
+        {
+            case 0:
+                return outputDirection;
+
+            case 1:
+                return DirectionUtility.TurnLeft(outputDirection);
+
+            case 2:
+                return DirectionUtility.TurnRight(outputDirection);
+
+            default:
+                return outputDirection;
+        }
     }
 
     private void TrySendForward()
@@ -151,6 +271,8 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
         {
             currentItem = null;
             moveTimer = 0f;
+
+            TryTakeNextBufferedItem();
             return;
         }
 
@@ -165,39 +287,85 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
         }
 
         Vector3 center = GetCellCenterWorld();
+        Vector3 inputVector = DirectionUtility.ToVector3(currentInputDirection);
         Vector3 outputVector = DirectionUtility.ToVector3(outputDirection);
 
         float halfDistance = itemTravelDistance * 0.5f;
 
-        Vector3 startPosition = center;
+        Vector3 startPosition = center - inputVector * halfDistance;
+        Vector3 middlePosition = center;
         Vector3 endPosition = center + outputVector * halfDistance;
 
         float t = Mathf.Clamp01(moveTimer / secondsPerTile);
 
-        currentItem.transform.position = Vector3.Lerp(startPosition, endPosition, t);
+        if (t < 0.5f)
+        {
+            currentItem.transform.position = Vector3.Lerp(startPosition, middlePosition, t * 2f);
+        }
+        else
+        {
+            currentItem.transform.position = Vector3.Lerp(middlePosition, endPosition, (t - 0.5f) * 2f);
+        }
+    }
+
+    private void UpdateBufferedItemPosition(int inputIndex)
+    {
+        if (inputIndex < 0 || inputIndex >= inputBuffers.Length)
+        {
+            return;
+        }
+
+        if (!inputBuffers[inputIndex].HasItem)
+        {
+            return;
+        }
+
+        Vector3 center = GetCellCenterWorld();
+        Direction inputDirection = inputBuffers[inputIndex].IncomingMoveDirection;
+        Vector3 inputVector = DirectionUtility.ToVector3(inputDirection);
+
+        float halfDistance = itemTravelDistance * 0.5f;
+        inputBuffers[inputIndex].Item.transform.position = center - inputVector * halfDistance;
     }
 
     public int CollectCurrentItemToInventory(PlayerInventory inventory)
     {
-        if (currentItem == null)
-        {
-            return 0;
-        }
-
         if (inventory == null)
         {
             return 0;
         }
 
-        ItemType itemType = currentItem.ItemType;
+        int collectedCount = 0;
 
-        inventory.AddItem(itemType, 1);
+        if (currentItem != null)
+        {
+            ItemType itemType = currentItem.ItemType;
 
-        Destroy(currentItem.gameObject);
-        currentItem = null;
-        moveTimer = 0f;
+            inventory.AddItem(itemType, 1);
 
-        return 1;
+            Destroy(currentItem.gameObject);
+            currentItem = null;
+            moveTimer = 0f;
+            collectedCount++;
+        }
+
+        for (int i = 0; i < inputBuffers.Length; i++)
+        {
+            if (!inputBuffers[i].HasItem)
+            {
+                continue;
+            }
+
+            ItemType itemType = inputBuffers[i].Item.ItemType;
+
+            inventory.AddItem(itemType, 1);
+
+            Destroy(inputBuffers[i].Item.gameObject);
+            inputBuffers[i] = default;
+            collectedCount++;
+        }
+
+        return collectedCount;
     }
 
     private Vector3 GetCellCenterWorld()
