@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7c246f568f232e4e97c5b42d8edd149, type: 3}
   m_Name: IronIngot
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemType: 4
   itemId: iron_ingot
   itemName: "\uCCA0 \uC8FC\uAD34"
   icon: {fileID: -4608762948287075579, guid: 3a16febe046b7f14b99ef82d337163ab, type: 3}

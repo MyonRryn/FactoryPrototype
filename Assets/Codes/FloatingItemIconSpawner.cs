@@ -71,6 +71,16 @@ public class FloatingItemIconSpawner : MonoBehaviour
             }
         }
 
+        if (ItemDatabase.Instance != null)
+        {
+            Sprite databaseIcon = ItemDatabase.Instance.GetIcon(itemType);
+
+            if (databaseIcon != null)
+            {
+                return databaseIcon;
+            }
+        }
+
         return defaultIconSprite;
     }
 }

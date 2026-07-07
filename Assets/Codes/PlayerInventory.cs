@@ -1,15 +1,19 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerInventory : MonoBehaviour
 {
-    [SerializeField] private FloatingItemIconSpawner floatingItemIconSpawner; 
+    [SerializeField] private FloatingItemIconSpawner floatingItemIconSpawner;
 
     private Dictionary<ItemType, int> items = new Dictionary<ItemType, int>();
 
+    public IReadOnlyDictionary<ItemType, int> Items => items;
+
+    public event Action OnInventoryChanged;
+
     public void AddItem(ItemType itemType, int amount)
     {
-
         if (amount <= 0)
         {
             return;
@@ -23,11 +27,13 @@ public class PlayerInventory : MonoBehaviour
         items[itemType] += amount;
 
         Debug.Log(itemType + " +" + amount + " / 현재 보유: " + items[itemType]);
-        
+
         if (floatingItemIconSpawner != null && amount > 0)
         {
             floatingItemIconSpawner.Spawn(itemType);
         }
+
+        OnInventoryChanged?.Invoke();
     }
 
     public bool HasItem(ItemType itemType, int amount)
@@ -50,8 +56,14 @@ public class PlayerInventory : MonoBehaviour
 
         items[itemType] -= amount;
 
-        Debug.Log(itemType + " -" + amount + " / 현재 보유: " + items[itemType]);
+        if (items[itemType] <= 0)
+        {
+            items.Remove(itemType);
+        }
 
+        Debug.Log(itemType + " -" + amount + " / 현재 보유: " + GetItemCount(itemType));
+
+        OnInventoryChanged?.Invoke();
         return true;
     }
 
@@ -65,6 +77,15 @@ public class PlayerInventory : MonoBehaviour
         return items[itemType];
     }
 
+    public List<KeyValuePair<ItemType, int>> GetSortedItems()
+    {
+        List<KeyValuePair<ItemType, int>> sortedItems = new List<KeyValuePair<ItemType, int>>(items);
+
+        sortedItems.Sort((a, b) => a.Key.CompareTo(b.Key));
+
+        return sortedItems;
+    }
+
     public void PrintInventory()
     {
         Debug.Log("=== 인벤토리 ===");
@@ -75,9 +96,11 @@ public class PlayerInventory : MonoBehaviour
             return;
         }
 
-        foreach (KeyValuePair<ItemType, int> item in items)
+        List<KeyValuePair<ItemType, int>> sortedItems = GetSortedItems();
+
+        for (int i = 0; i < sortedItems.Count; i++)
         {
-            Debug.Log(item.Key + ": " + item.Value);
+            Debug.Log(sortedItems[i].Key + ": " + sortedItems[i].Value);
         }
     }
 }

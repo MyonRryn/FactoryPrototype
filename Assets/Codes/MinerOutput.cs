@@ -254,6 +254,16 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
             }
         }
 
+        if (ItemDatabase.Instance != null)
+        {
+            Sprite databaseIcon = ItemDatabase.Instance.GetIcon(itemType);
+
+            if (databaseIcon != null)
+            {
+                return databaseIcon;
+            }
+        }
+
         return fallbackOutputItemIcon;
     }
 

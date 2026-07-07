@@ -11,6 +11,9 @@ public class SimpleMining : MonoBehaviour
     [SerializeField] private int miningAmount = 1;
     [SerializeField] private float miningCooldown = 0.5f;
 
+    [Header("Debug")]
+    [SerializeField] private KeyCode printInventoryKey = KeyCode.None;
+
     private PlayerInventory inventory;
     private PlayerMovement playerMovement;
 
@@ -29,7 +32,7 @@ public class SimpleMining : MonoBehaviour
             TryMineWithCooldown();
         }
 
-        if (Input.GetKeyDown(KeyCode.I))
+        if (printInventoryKey != KeyCode.None && Input.GetKeyDown(printInventoryKey))
         {
             if (inventory != null)
             {
