@@ -41,6 +41,9 @@ public class BuildingPlacer : MonoBehaviour
     [Tooltip("4번 키로 설치할 건물 레시피 인덱스")]
     [SerializeField] private int splitterBuildRecipeIndex = 3;
 
+    [Tooltip("5번 키로 설치할 건물 레시피 인덱스")]
+    [SerializeField] private int storageBuildRecipeIndex = 4;
+
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
 
@@ -456,6 +459,11 @@ public class BuildingPlacer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha4))
         {
             ToggleBuildMode(splitterBuildRecipeIndex);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Alpha5))
+        {
+            ToggleBuildMode(storageBuildRecipeIndex);
         }
 
         if (Input.GetKeyDown(KeyCode.F))
@@ -1421,6 +1429,23 @@ public class BuildingPlacer : MonoBehaviour
                 Debug.Log("분배기 안 아이템 회수: " + collectedAmount + "개");
             }
         }
+
+        BuildingInventory buildingInventory = buildingInstance.GetComponent<BuildingInventory>();
+
+        if (buildingInventory != null)
+        {
+            int collectedAmount =
+                buildingInventory.CollectAllTo(playerInventory);
+
+            if (collectedAmount > 0)
+            {
+                Debug.Log(
+                    "저장소 안 아이템 회수: " +
+                    collectedAmount +
+                    "개"
+                );
+            }
+}
     }
 
     private void RefundBuildingCost(BuildingInstance buildingInstance)
@@ -1526,6 +1551,14 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < splitterBuildings.Length; i++)
         {
             splitterBuildings[i].enabled = false;
+        }
+
+        StorageInputReceiver[] storageInputReceivers =
+            ghost.GetComponentsInChildren<StorageInputReceiver>(true);
+
+        for (int i = 0; i < storageInputReceivers.Length; i++)
+        {
+            storageInputReceivers[i].enabled = false;
         }
 
         ConveyorTransport[] conveyorTransports = ghost.GetComponentsInChildren<ConveyorTransport>(true);
