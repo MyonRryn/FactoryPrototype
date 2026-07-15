@@ -103,8 +103,23 @@ public class BuildingInventory : MonoBehaviour
 
     public bool CanAddItem(ItemType itemType)
     {
+        return CanAddItem(itemType, 1);
+    }
+
+    /// <summary>
+    /// 지정한 수량 전체를 저장할 수 있는지 확인해.
+    /// 실제 인벤토리 내용은 변경하지 않아.
+    /// </summary>
+    public bool CanAddItem(ItemType itemType, int amount)
+    {
+        if (amount <= 0)
+        {
+            return true;
+        }
+
         EnsureSlots();
 
+        int remainingAmount = amount;
         int maxStack = GetMaxStack(itemType);
 
         for (int i = 0; i < slots.Count; i++)
@@ -113,17 +128,171 @@ public class BuildingInventory : MonoBehaviour
 
             if (slot.IsEmpty)
             {
-                return true;
+                remainingAmount -= maxStack;
+            }
+            else if (slot.ItemType == itemType)
+            {
+                remainingAmount -= Mathf.Max(0, maxStack - slot.Amount);
             }
 
-            if (slot.ItemType == itemType &&
-                slot.Amount < maxStack)
+            if (remainingAmount <= 0)
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 여러 종류의 아이템을 한 번에 모두 저장할 수 있는지 확인해.
+    /// 제작 결과물이 여러 종류인 레시피의 출력 공간 검사에 사용해.
+    /// </summary>
+    public bool CanAddItems(
+        IReadOnlyDictionary<ItemType, int> itemAmounts
+    )
+    {
+        if (itemAmounts == null || itemAmounts.Count == 0)
+        {
+            return true;
+        }
+
+        EnsureSlots();
+
+        int emptySlotCount = 0;
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (slots[i].IsEmpty)
+            {
+                emptySlotCount++;
+            }
+        }
+
+        int requiredEmptySlots = 0;
+
+        foreach (KeyValuePair<ItemType, int> itemAmount in itemAmounts)
+        {
+            int remainingAmount = Mathf.Max(0, itemAmount.Value);
+
+            if (remainingAmount <= 0)
+            {
+                continue;
+            }
+
+            int maxStack = GetMaxStack(itemAmount.Key);
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                InventorySlotData slot = slots[i];
+
+                if (slot.IsEmpty || slot.ItemType != itemAmount.Key)
+                {
+                    continue;
+                }
+
+                remainingAmount -=
+                    Mathf.Max(0, maxStack - slot.Amount);
+
+                if (remainingAmount <= 0)
+                {
+                    break;
+                }
+            }
+
+            if (remainingAmount > 0)
+            {
+                requiredEmptySlots +=
+                    Mathf.CeilToInt((float)remainingAmount / maxStack);
+            }
+
+            if (requiredEmptySlots > emptySlotCount)
+            {
+                return false;
+            }
+        }
+
+        return requiredEmptySlots <= emptySlotCount;
+    }
+
+    public int GetItemCount(ItemType itemType)
+    {
+        EnsureSlots();
+
+        int totalAmount = 0;
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            InventorySlotData slot = slots[i];
+
+            if (slot.IsEmpty || slot.ItemType != itemType)
+            {
+                continue;
+            }
+
+            totalAmount += slot.Amount;
+        }
+
+        return totalAmount;
+    }
+
+    public bool HasItem(ItemType itemType, int amount)
+    {
+        if (amount <= 0)
+        {
+            return true;
+        }
+
+        return GetItemCount(itemType) >= amount;
+    }
+
+    /// <summary>
+    /// 지정한 수량을 여러 슬롯에서 나누어 제거해.
+    /// 수량이 부족하면 아무것도 제거하지 않고 false를 반환해.
+    /// </summary>
+    public bool RemoveItem(ItemType itemType, int amount)
+    {
+        if (amount <= 0)
+        {
+            return true;
+        }
+
+        EnsureSlots();
+
+        if (!HasItem(itemType, amount))
+        {
+            return false;
+        }
+
+        int remainingAmount = amount;
+
+        for (int i = 0; i < slots.Count; i++)
+        {
+            if (remainingAmount <= 0)
+            {
+                break;
+            }
+
+            InventorySlotData slot = slots[i];
+
+            if (slot.IsEmpty || slot.ItemType != itemType)
+            {
+                continue;
+            }
+
+            int removeAmount = Mathf.Min(slot.Amount, remainingAmount);
+
+            slot.AddAmount(-removeAmount);
+            remainingAmount -= removeAmount;
+
+            if (slot.Amount <= 0)
+            {
+                slot.Clear();
+            }
+        }
+
+        OnInventoryChanged?.Invoke();
+        return true;
     }
 
     /// <summary>

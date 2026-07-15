@@ -7489,19 +7489,26 @@ MonoBehaviour:
     prefab: {fileID: 138678815292618831, guid: 97157847f0f676747ac6306551023f77, type: 3}
     costItemType: 0
     costAmount: 2
-    footprintSize: {x: 2, y: 1}
+    footprintSize: {x: 1, y: 1}
     requireResourceOnAnchor: 0
   - buildingName: Storage
     prefab: {fileID: 8212285052874463210, guid: c4ea6f20a590bb3408eea7afaa88189f, type: 3}
     costItemType: 0
     costAmount: 10
-    footprintSize: {x: 1, y: 1}
+    footprintSize: {x: 2, y: 1}
+    requireResourceOnAnchor: 0
+  - buildingName: Smelter
+    prefab: {fileID: 4480362299305050218, guid: f556c487b82d5a243ba712ddd3763849, type: 3}
+    costItemType: 0
+    costAmount: 5
+    footprintSize: {x: 2, y: 1}
     requireResourceOnAnchor: 0
   minerBuildRecipeIndex: 0
   conveyorBuildRecipeIndex: 1
   mergerBuildRecipeIndex: 2
   splitterBuildRecipeIndex: 3
   storageBuildRecipeIndex: 4
+  smelterBuildRecipeIndex: 5
   requireGroundTile: 0
   dismantleRefundRate: 1
   dismantleHoverColor: {r: 1, g: 0.627451, b: 0.25, a: 0.75}
