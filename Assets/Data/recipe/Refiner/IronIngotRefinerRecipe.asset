@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: IronIngotRefinerRecipe
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: iron_ingot_recipe
-  recipeName: "\uCCA0 \uC8FC\uAD34"
+  recipeName: "\uCCD8_\uC8FC\uAD34_\uC81C\uB828\uAE30"
   machineType: 2
   craftTime: 2
   inputs:
