@@ -23,7 +23,9 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
     private float moveTimer;
 
     private int nextOutputIndex = 0;
+    private int plannedOutputIndex = -1;
     private Direction plannedOutputDirection = Direction.Right;
+    private bool hasPlannedOutput;
 
     public Direction MainOutputDirection => mainOutputDirection;
 
@@ -49,11 +51,25 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
             return;
         }
 
+        // 연결된 출력이 하나도 없을 때는 아이템을 중앙에 대기시킨다.
+        // 이후 출력 벨트가 연결되면 그때 경로를 정하고 이동을 시작한다.
+        if (!hasPlannedOutput)
+        {
+            if (!TryPlanNextConnectedOutput())
+            {
+                moveTimer = 0f;
+                UpdateItemPosition();
+                return;
+            }
+
+            moveTimer = 0f;
+        }
+
         moveTimer += Time.deltaTime;
 
         if (moveTimer >= secondsPerTile)
         {
-            TrySendToAnyOutput();
+            TrySendToPlannedOutput();
         }
 
         UpdateItemPosition();
@@ -65,7 +81,7 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
         hasInitializedCell = true;
 
         mainOutputDirection = newMainOutputDirection;
-        plannedOutputDirection = mainOutputDirection;
+        ResetPlannedOutput();
 
         Register();
         TryApplyOutputLocks();
@@ -74,7 +90,13 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
     public void SetDirection(Direction newMainOutputDirection)
     {
         mainOutputDirection = newMainOutputDirection;
-        plannedOutputDirection = mainOutputDirection;
+        ResetPlannedOutput();
+
+        if (currentItem != null)
+        {
+            TryPlanNextConnectedOutput();
+            moveTimer = 0f;
+        }
 
         TryApplyOutputLocks();
     }
@@ -118,33 +140,127 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
         currentItem = item;
         currentItem.transform.SetParent(transform, true);
 
-        plannedOutputDirection = GetOutputDirectionByIndex(nextOutputIndex);
+        // 실제로 연결된 출력만 대상으로 이번 아이템의 경로를 미리 확정한다.
+        // 연결되지 않은 방향을 예정 경로로 잡았다가 전송 순간에 방향이 바뀌는 현상을 막는다.
+        ResetPlannedOutput();
+        TryPlanNextConnectedOutput();
 
-        moveTimer = Mathf.Clamp(initialTimer, 0f, secondsPerTile);
+        moveTimer = hasPlannedOutput
+            ? Mathf.Clamp(initialTimer, 0f, secondsPerTile)
+            : 0f;
         UpdateItemPosition();
 
         return true;
     }
 
-    private void TrySendToAnyOutput()
+    private void TrySendToPlannedOutput()
     {
+        if (!hasPlannedOutput || plannedOutputIndex < 0)
+        {
+            moveTimer = 0f;
+            return;
+        }
+
+        Vector3Int targetCell = cell + DirectionUtility.ToVector3Int(plannedOutputDirection);
+
+        // 이동 중 출력 벨트가 철거됐다면 중앙으로 돌아가 다음 연결 출력을 다시 찾는다.
+        if (!LogisticsRegistry.TryGetReceiver(targetCell, out _))
+        {
+            ResetPlannedOutput();
+            moveTimer = 0f;
+            TryPlanNextConnectedOutput();
+            return;
+        }
+
         float overflowTime = Mathf.Max(0f, moveTimer - secondsPerTile);
 
+        if (TrySendToDirection(plannedOutputDirection, overflowTime))
+        {
+            nextOutputIndex = (plannedOutputIndex + 1) % 3;
+
+            currentItem = null;
+            moveTimer = 0f;
+            ResetPlannedOutput();
+            return;
+        }
+
+        // 선택된 출력이 잠겨 있으면 그 방향 끝에서 기다린다.
+        // 다른 방향으로 즉시 재탐색하지 않아 시각적인 순간 이동이 발생하지 않는다.
+        moveTimer = secondsPerTile;
+    }
+
+    private bool TryPlanNextConnectedOutput()
+    {
         for (int i = 0; i < 3; i++)
         {
             int outputIndex = (nextOutputIndex + i) % 3;
             Direction outputDirection = GetOutputDirectionByIndex(outputIndex);
+            Vector3Int targetCell = cell + DirectionUtility.ToVector3Int(outputDirection);
 
-            if (TrySendToDirection(outputDirection, overflowTime))
+            if (!LogisticsRegistry.TryGetReceiver(
+                targetCell,
+                out IBeltReceiver receiver
+            ))
             {
-                nextOutputIndex = (outputIndex + 1) % 3;
-                currentItem = null;
-                moveTimer = 0f;
-                return;
+                continue;
+            }
+
+            // 컨베이어가 이미 아이템을 품고 있거나, 이 방향에서 받을 수 없다면
+            // 현재 분배 후보에서 건너뛴다.
+            // 다른 물류 건물은 기존 수신 로직을 유지하고 실제 전송 때 판정한다.
+            if (!IsOutputImmediatelyAvailable(receiver, outputDirection))
+            {
+                continue;
+            }
+
+            plannedOutputIndex = outputIndex;
+            plannedOutputDirection = outputDirection;
+            hasPlannedOutput = true;
+            return true;
+        }
+
+        ResetPlannedOutput();
+        return false;
+    }
+
+    private bool IsOutputImmediatelyAvailable(
+        IBeltReceiver receiver,
+        Direction outputDirection
+    )
+    {
+        if (receiver == null)
+        {
+            return false;
+        }
+
+        // 이번 버그의 핵심인 '첫 출력 컨베이어가 이미 차 있는가'만
+        // 분배기 내부에서 직접 검사한다.
+        // 공용 물류 인터페이스를 건드리지 않아 채굴기 등 다른 출력 경로에 영향을 주지 않는다.
+        if (receiver is ConveyorTransport directConveyor)
+        {
+            return !directConveyor.HasItem() &&
+                directConveyor.CanReceiveFrom(outputDirection);
+        }
+
+        if (receiver is Component component)
+        {
+            ConveyorTransport conveyor = component.GetComponent<ConveyorTransport>();
+
+            if (conveyor != null)
+            {
+                return !conveyor.HasItem() &&
+                    conveyor.CanReceiveFrom(outputDirection);
             }
         }
 
-        moveTimer = secondsPerTile;
+        return true;
+    }
+
+    private void ResetPlannedOutput()
+    {
+        plannedOutputIndex = -1;
+        plannedOutputDirection = mainOutputDirection;
+        hasPlannedOutput = false;
     }
 
     private bool TrySendToDirection(Direction outputDirection, float overflowTime)
@@ -207,6 +323,13 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
         }
 
         Vector3 center = GetCellCenterWorld();
+
+        if (!hasPlannedOutput)
+        {
+            currentItem.transform.position = center;
+            return;
+        }
+
         Vector3 outputVector = DirectionUtility.ToVector3(plannedOutputDirection);
 
         float halfDistance = itemTravelDistance * 0.5f;
@@ -238,6 +361,7 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
         Destroy(currentItem.gameObject);
         currentItem = null;
         moveTimer = 0f;
+        ResetPlannedOutput();
 
         return 1;
     }
