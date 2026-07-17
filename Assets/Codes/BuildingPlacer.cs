@@ -47,6 +47,9 @@ public class BuildingPlacer : MonoBehaviour
     [Tooltip("6번 키로 설치할 건물 레시피 인덱스")]
     [SerializeField] private int smelterBuildRecipeIndex = 5;
 
+    [Tooltip("7번 키로 설치할 건물 레시피 인덱스")]
+    [SerializeField] private int constructorBuildRecipeIndex = 6;
+
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
 
@@ -472,6 +475,11 @@ public class BuildingPlacer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha6))
         {
             ToggleBuildMode(smelterBuildRecipeIndex);
+        }
+
+        if (Input.GetKeyDown(KeyCode.Alpha7))
+        {
+            ToggleBuildMode(constructorBuildRecipeIndex);
         }
 
         if (Input.GetKeyDown(KeyCode.F))
@@ -976,6 +984,7 @@ public class BuildingPlacer : MonoBehaviour
         SetupConveyorIfNeeded(building, anchorCell, rotationIndex);
         SetupMergerAndSplitterIfNeeded(building, anchorCell, rotationIndex);
         SetupSmelterIfNeeded(building, anchorCell, footprintCells, rotationIndex);
+        SetupConstructorIfNeeded(building, anchorCell, footprintCells, rotationIndex);
 
         BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
 
@@ -1118,6 +1127,28 @@ public class BuildingPlacer : MonoBehaviour
             anchorCell,
             new List<Vector3Int>(footprintCells),
             outputDirection
+        );
+    }
+
+    private void SetupConstructorIfNeeded(
+        GameObject building,
+        Vector3Int anchorCell,
+        List<Vector3Int> footprintCells,
+        int rotationIndex
+    )
+    {
+        ConstructorBuilding constructorBuilding =
+            building.GetComponent<ConstructorBuilding>();
+
+        if (constructorBuilding == null)
+        {
+            return;
+        }
+
+        constructorBuilding.Initialize(
+            anchorCell,
+            new List<Vector3Int>(footprintCells),
+            rotationIndex
         );
     }
 
@@ -1478,9 +1509,25 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
+        ConstructorBuilding constructorBuilding =
+            buildingInstance.GetComponent<ConstructorBuilding>();
+
+        if (constructorBuilding != null)
+        {
+            int collectedAmount =
+                constructorBuilding.CollectAllToInventory(playerInventory);
+
+            if (collectedAmount > 0)
+            {
+                Debug.Log("제작기 안 아이템 회수: " + collectedAmount + "개");
+            }
+        }
+
         BuildingInventory buildingInventory = buildingInstance.GetComponent<BuildingInventory>();
 
-        if (buildingInventory != null && smelterBuilding == null)
+        if (buildingInventory != null &&
+            smelterBuilding == null &&
+            constructorBuilding == null)
         {
             int collectedAmount =
                 buildingInventory.CollectAllTo(playerInventory);
@@ -1607,6 +1654,14 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < smelterBuildings.Length; i++)
         {
             smelterBuildings[i].enabled = false;
+        }
+
+        ConstructorBuilding[] constructorBuildings =
+            ghost.GetComponentsInChildren<ConstructorBuilding>(true);
+
+        for (int i = 0; i < constructorBuildings.Length; i++)
+        {
+            constructorBuildings[i].enabled = false;
         }
 
         StorageInputReceiver[] storageInputReceivers =

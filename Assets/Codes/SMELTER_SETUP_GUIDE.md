@@ -172,3 +172,11 @@ R키로 회전하면 입력과 출력 방향도 함께 회전해.
 `Footprint Size`가 `1 x 1`이면 2칸짜리 그림의 중심이 한 칸 중심에 놓여 정확히 반 칸 왼쪽으로 튀어나와 보여.
 
 Footprint가 이미 `2, 1`인데도 밀려 있다면 코드가 아니라 프리팹 또는 스프라이트 피벗 문제야. 이때 루트 위치를 억지로 옮기지 말고, `Visual` 자식의 Local Position과 Sprite Editor의 Pivot을 중앙으로 맞추는 편이 입력 칸·충돌·해체 판정을 어긋나지 않게 해.
+
+## 입력 아이템 필터
+
+입력 벨트의 아이템은 현재 연결된 레시피의 `Inputs` 목록에 포함된 경우에만 들어가.
+목록에 없는 아이템은 수신 함수가 `false`를 반환하므로 파괴되거나 저장되지 않고 벨트 끝에 그대로 남아.
+
+`InputBuffer`에는 `BuildingInventory`만 붙이고, 모든 아이템을 받는 `StorageInputReceiver`는 붙이지 마.
+`StorageInputReceiver`가 같은 입력 칸에 등록되면 제작 건물의 레시피 필터를 우회할 수 있어.

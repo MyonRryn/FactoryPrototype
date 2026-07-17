@@ -57,7 +57,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 628365693370473973}
-  - component: {fileID: 1408735144303906145}
   - component: {fileID: 626168701766370178}
   m_Layer: 0
   m_Name: InputPoint
@@ -81,22 +80,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 6972455802538188140}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1408735144303906145
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3210660519000520180}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 19b661af6488d564683e183b30ddcc1b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::StorageInputReceiver
-  grid: {fileID: 0}
-  buildingInventory: {fileID: 626168701766370178}
-  useTransformDirection: 1
-  fixedInputMoveDirection: 1
 --- !u!114 &626168701766370178
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -143,7 +126,7 @@ Transform:
   m_GameObject: {fileID: 4480362299305050218}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.62662, y: -0.74701, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

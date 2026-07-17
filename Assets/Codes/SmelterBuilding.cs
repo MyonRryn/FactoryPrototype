@@ -151,8 +151,16 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return false;
         }
 
-        if (!IsRecipeInput(item.ItemType))
+        if (!CanAcceptInput(item.ItemType))
         {
+            if (showDebugLog)
+            {
+                Debug.Log(
+                    $"{name}: {item.ItemType}은(는) " +
+                    $"{recipe.recipeName} 레시피의 입력 재료가 아니어서 받지 않아."
+                );
+            }
+
             return false;
         }
 
@@ -317,29 +325,13 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         return outputInventory.CanAddItems(requiredSpace);
     }
 
-    private bool IsRecipeInput(ItemType itemType)
+    /// <summary>
+    /// 현재 연결된 레시피가 해당 아이템을 입력 재료로 사용하는지 확인해.
+    /// false를 반환하면 컨베이어 아이템은 제거되지 않고 벨트 위에 남아.
+    /// </summary>
+    public bool CanAcceptInput(ItemType itemType)
     {
-        if (!IsValidRecipe())
-        {
-            return false;
-        }
-
-        for (int i = 0; i < recipe.inputs.Count; i++)
-        {
-            ItemAmount input = recipe.inputs[i];
-
-            if (!IsUsableItemAmount(input))
-            {
-                continue;
-            }
-
-            if (input.item.itemType == itemType)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return IsValidRecipe() && recipe.AcceptsInput(itemType);
     }
 
     private bool IsValidRecipe()

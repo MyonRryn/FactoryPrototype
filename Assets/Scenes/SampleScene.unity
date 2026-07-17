@@ -7503,12 +7503,19 @@ MonoBehaviour:
     costAmount: 5
     footprintSize: {x: 2, y: 1}
     requireResourceOnAnchor: 0
+  - buildingName: Constructor
+    prefab: {fileID: 544652562874898986, guid: e2aa1ba3bc9d05e44821ddee8fe37ae7, type: 3}
+    costItemType: 0
+    costAmount: 5
+    footprintSize: {x: 2, y: 2}
+    requireResourceOnAnchor: 0
   minerBuildRecipeIndex: 0
   conveyorBuildRecipeIndex: 1
   mergerBuildRecipeIndex: 2
   splitterBuildRecipeIndex: 3
   storageBuildRecipeIndex: 4
   smelterBuildRecipeIndex: 5
+  constructorBuildRecipeIndex: 6
   requireGroundTile: 0
   dismantleRefundRate: 1
   dismantleHoverColor: {r: 1, g: 0.627451, b: 0.25, a: 0.75}

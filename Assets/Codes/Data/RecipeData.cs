@@ -15,6 +15,37 @@ public class RecipeData : ScriptableObject
     public List<ItemAmount> outputs = new List<ItemAmount>();
 
     public int unlockTier = 0;
+
+    /// <summary>
+    /// 이 레시피가 해당 아이템을 입력 재료로 사용하는지 확인해.
+    /// null 항목이나 수량이 0 이하인 항목은 입력 재료로 취급하지 않아.
+    /// </summary>
+    public bool AcceptsInput(ItemType itemType)
+    {
+        if (inputs == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < inputs.Count; i++)
+        {
+            ItemAmount input = inputs[i];
+
+            if (input == null ||
+                input.item == null ||
+                input.amount <= 0)
+            {
+                continue;
+            }
+
+            if (input.item.itemType == itemType)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
 public enum MachineType
