@@ -55,5 +55,6 @@ public enum MachineType
     Refiner, //제련기
     Constructor, //제작기
     Assembler, //조합기
-    Refinery //정제기
+    Refinery, //정제기
+    Workbench //허브 작업대 - 기존 enum 직렬화 보존을 위해 마지막에 추가
 }

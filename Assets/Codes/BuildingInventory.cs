@@ -101,6 +101,44 @@ public class BuildingInventory : MonoBehaviour
         return remainingAmount;
     }
 
+    /// <summary>
+    /// 특정 슬롯에서 최대 amount만큼 제거하고 실제 제거량을 반환해.
+    /// 상자 UI처럼 슬롯 단위 이동이 필요할 때 사용해.
+    /// </summary>
+    public int RemoveFromSlot(int slotIndex, int amount)
+    {
+        if (amount <= 0)
+        {
+            return 0;
+        }
+
+        EnsureSlots();
+
+        if (slotIndex < 0 || slotIndex >= slots.Count)
+        {
+            return 0;
+        }
+
+        InventorySlotData slot = slots[slotIndex];
+
+        if (slot == null || slot.IsEmpty)
+        {
+            return 0;
+        }
+
+        int removedAmount = Mathf.Min(slot.Amount, amount);
+
+        slot.AddAmount(-removedAmount);
+
+        if (slot.Amount <= 0)
+        {
+            slot.Clear();
+        }
+
+        OnInventoryChanged?.Invoke();
+        return removedAmount;
+    }
+
     public bool CanAddItem(ItemType itemType)
     {
         return CanAddItem(itemType, 1);

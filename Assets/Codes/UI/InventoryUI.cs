@@ -17,6 +17,8 @@ public class InventoryUI : MonoBehaviour
 
     private readonly List<InventorySlotUI> slotUIs = new List<InventorySlotUI>();
 
+    public bool IsOpen => root != null && root.activeSelf;
+
     private void Awake()
     {
         ResolvePlayerInventory();
@@ -50,10 +52,23 @@ public class InventoryUI : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(toggleKey))
+        if (!Input.GetKeyDown(toggleKey))
+        {
+            return;
+        }
+
+        if (root != null && root.activeSelf)
         {
             Toggle();
+            return;
         }
+
+        if (GameUIState.IsModalOpen)
+        {
+            return;
+        }
+
+        Toggle();
     }
 
     private void ResolvePlayerInventory()
@@ -141,6 +156,14 @@ public class InventoryUI : MonoBehaviour
                 remainingAmount -= stackAmount;
                 slotIndex++;
             }
+        }
+    }
+
+    public void Close()
+    {
+        if (root != null)
+        {
+            root.SetActive(false);
         }
     }
 

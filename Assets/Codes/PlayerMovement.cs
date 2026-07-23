@@ -94,6 +94,12 @@ public class PlayerMovement : MonoBehaviour
     {
         moveInput = Vector2.zero;
 
+        if (GameUIState.IsModalOpen)
+        {
+            UpdateAnimation();
+            return;
+        }
+
         if (Input.GetKey(KeyCode.W))
             moveInput.y += 1f;
 

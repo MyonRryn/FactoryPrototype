@@ -50,6 +50,9 @@ public class BuildingPlacer : MonoBehaviour
     [Tooltip("7번 키로 설치할 건물 레시피 인덱스")]
     [SerializeField] private int constructorBuildRecipeIndex = 6;
 
+    [Tooltip("8번 키로 설치할 허브 레시피 인덱스")]
+    [SerializeField] private int hubBuildRecipeIndex = 7;
+
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
 
@@ -76,6 +79,9 @@ public class BuildingPlacer : MonoBehaviour
     [SerializeField] private ModeBorderUI modeBorderUI;
 
     private readonly Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
+
+    // 허브는 전체 공정에 하나만 존재할 수 있어.
+    private BuildingInstance placedHubInstance;
 
     private bool isBuildMode = false;
     private bool isDismantleMode = false;
@@ -117,6 +123,11 @@ public class BuildingPlacer : MonoBehaviour
 
     private void Update()
     {
+        if (GameUIState.IsModalOpen)
+        {
+            return;
+        }
+
         HandleModeHotkeys();
 
         if (isBuildMode)
@@ -482,6 +493,11 @@ public class BuildingPlacer : MonoBehaviour
             ToggleBuildMode(constructorBuildRecipeIndex);
         }
 
+        if (Input.GetKeyDown(KeyCode.Alpha8))
+        {
+            ToggleBuildMode(hubBuildRecipeIndex);
+        }
+
         if (Input.GetKeyDown(KeyCode.F))
         {
             ToggleDismantleMode();
@@ -534,6 +550,13 @@ public class BuildingPlacer : MonoBehaviour
         if (recipe.requireResourceOnAnchor && resourceMap == null)
         {
             Debug.LogWarning("이 건물은 자원 노드가 필요한데 ResourceMap이 연결되어 있지 않아.");
+            return;
+        }
+
+        if (IsHubRecipe(recipe) && HasPlacedHub())
+        {
+            Debug.Log("허브는 전체 공정에 하나만 설치할 수 있어. 기존 허브를 해체한 뒤 다시 설치해.");
+            AudioManager.Play(SoundType.BuildFail);
             return;
         }
 
@@ -631,7 +654,10 @@ public class BuildingPlacer : MonoBehaviour
 
     private void HandleBuildMode()
     {
-        if (Input.GetKeyDown(KeyCode.R))
+        BuildingRecipe recipe = GetSelectedRecipe();
+
+        // 허브는 방향이 고정되어 있어서 R 입력을 무시해.
+        if (Input.GetKeyDown(KeyCode.R) && !IsHubRecipe(recipe))
         {
             RotatePlacementClockwise();
         }
@@ -697,11 +723,15 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        int appliedRotationIndex = IsHubRecipe(recipe)
+            ? 0
+            : placementRotationIndex;
+
         currentAnchorCell = GetMouseCellPosition();
         currentFootprint = GetBuildingFootprint(
             currentAnchorCell,
             recipe.footprintSize,
-            placementRotationIndex
+            appliedRotationIndex
         );
 
         Vector3 centerPosition = GetFootprintCenterWorld(currentFootprint);
@@ -719,11 +749,11 @@ public class BuildingPlacer : MonoBehaviour
             ghostObject.transform.rotation = Quaternion.Euler(
                 0f,
                 0f,
-                placementRotationIndex * 90f
+                appliedRotationIndex * 90f
             );
         }
 
-        ApplyGhostDirectionIfNeeded(ghostObject, placementRotationIndex);
+        ApplyGhostDirectionIfNeeded(ghostObject, appliedRotationIndex);
 
         currentPlacementValid = CanPlaceBuildingAt(
             recipe,
@@ -758,6 +788,40 @@ public class BuildingPlacer : MonoBehaviour
             recipe.prefab.GetComponent<ConveyorTransport>() != null;
     }
 
+    private bool IsHubRecipe(BuildingRecipe recipe)
+    {
+        if (recipe == null || recipe.prefab == null)
+        {
+            return false;
+        }
+
+        return recipe.prefab.GetComponentInChildren<HubBuilding>(true) != null;
+    }
+
+    private bool HasPlacedHub()
+    {
+        if (placedHubInstance != null)
+        {
+            return true;
+        }
+
+        if (buildingParent == null)
+        {
+            return false;
+        }
+
+        HubBuilding existingHub =
+            buildingParent.GetComponentInChildren<HubBuilding>(true);
+
+        if (existingHub == null)
+        {
+            return false;
+        }
+
+        placedHubInstance = existingHub.GetComponent<BuildingInstance>();
+        return placedHubInstance != null;
+    }
+
     private void TryConfirmBuildingPlacement()
     {
         if (!isBuildMode)
@@ -788,11 +852,15 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        int appliedRotationIndex = IsHubRecipe(recipe)
+            ? 0
+            : placementRotationIndex;
+
         PlaceBuilding(
             recipe,
             currentAnchorCell,
             currentFootprint,
-            placementRotationIndex
+            appliedRotationIndex
         );
 
         AudioManager.Play(SoundType.BuildPlace);
@@ -804,6 +872,16 @@ public class BuildingPlacer : MonoBehaviour
     {
         if (recipe == null)
         {
+            return false;
+        }
+
+        if (IsHubRecipe(recipe) && HasPlacedHub())
+        {
+            if (showLog)
+            {
+                Debug.Log("허브는 전체 공정에 하나만 설치할 수 있어.");
+            }
+
             return false;
         }
 
@@ -969,22 +1047,26 @@ public class BuildingPlacer : MonoBehaviour
         int rotationIndex
     )
     {
+        int appliedRotationIndex = IsHubRecipe(recipe)
+            ? 0
+            : rotationIndex;
+
         Vector3 placePosition = GetFootprintCenterWorld(footprintCells);
 
-        Quaternion rotation = IsConveyorRecipe(recipe)
+        Quaternion rotation = IsConveyorRecipe(recipe) || IsHubRecipe(recipe)
             ? Quaternion.identity
-            : Quaternion.Euler(0f, 0f, rotationIndex * 90f);
+            : Quaternion.Euler(0f, 0f, appliedRotationIndex * 90f);
 
         GameObject building = Instantiate(recipe.prefab, placePosition, rotation, buildingParent);
         building.name = recipe.buildingName + " " + anchorCell;
 
         SetupPlacedBuildingCollision(building);
 
-        SetupMinerIfNeeded(building, anchorCell, footprintCells, rotationIndex);
-        SetupConveyorIfNeeded(building, anchorCell, rotationIndex);
-        SetupMergerAndSplitterIfNeeded(building, anchorCell, rotationIndex);
-        SetupSmelterIfNeeded(building, anchorCell, footprintCells, rotationIndex);
-        SetupConstructorIfNeeded(building, anchorCell, footprintCells, rotationIndex);
+        SetupMinerIfNeeded(building, anchorCell, footprintCells, appliedRotationIndex);
+        SetupConveyorIfNeeded(building, anchorCell, appliedRotationIndex);
+        SetupMergerAndSplitterIfNeeded(building, anchorCell, appliedRotationIndex);
+        SetupSmelterIfNeeded(building, anchorCell, footprintCells, appliedRotationIndex);
+        SetupConstructorIfNeeded(building, anchorCell, footprintCells, appliedRotationIndex);
 
         BuildingInstance buildingInstance = building.GetComponent<BuildingInstance>();
 
@@ -998,12 +1080,17 @@ public class BuildingPlacer : MonoBehaviour
             new List<Vector3Int>(footprintCells),
             recipe.costItemType,
             recipe.costAmount,
-            rotationIndex
+            appliedRotationIndex
         );
 
         for (int i = 0; i < footprintCells.Count; i++)
         {
             placedBuildings.Add(footprintCells[i], buildingInstance);
+        }
+
+        if (IsHubRecipe(recipe))
+        {
+            placedHubInstance = buildingInstance;
         }
 
         if (IsConveyorRecipe(recipe))
@@ -1275,6 +1362,11 @@ public class BuildingPlacer : MonoBehaviour
             return false;
         }
 
+        if (building.GetComponent<PlayerPassableBuilding>() != null)
+        {
+            return true;
+        }
+
         if (building.GetComponent<ConveyorBuilding>() != null)
         {
             return true;
@@ -1302,12 +1394,39 @@ public class BuildingPlacer : MonoBehaviour
     {
         Vector3Int cellPosition = GetMouseCellPosition();
 
-        if (!placedBuildings.ContainsKey(cellPosition))
+        if (!placedBuildings.TryGetValue(
+            cellPosition,
+            out BuildingInstance clickedBuilding
+        ))
         {
             return;
         }
 
-        TryCollectFromBuildingByDoubleClick(cellPosition);
+        MonoBehaviour[] behaviours =
+            clickedBuilding.GetComponentsInChildren<MonoBehaviour>(true);
+
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            if (!(behaviours[i] is IBuildingCellInteractable interactable))
+            {
+                continue;
+            }
+
+            if (interactable.TryInteractAtCell(
+                cellPosition,
+                playerInventory
+            ))
+            {
+                lastClickedBuilding = null;
+                lastClickTime = -999f;
+                return;
+            }
+        }
+
+        if (clickedBuilding.GetComponent<MinerBuilding>() != null)
+        {
+            TryCollectFromBuildingByDoubleClick(cellPosition);
+        }
     }
 
     private void TryCollectFromBuildingByDoubleClick(Vector3Int cellPosition)
@@ -1427,6 +1546,12 @@ public class BuildingPlacer : MonoBehaviour
 
         CollectStoredItemsBeforeDismantle(buildingInstance);
         RefundBuildingCost(buildingInstance);
+
+        if (buildingInstance == placedHubInstance ||
+            buildingInstance.GetComponent<HubBuilding>() != null)
+        {
+            placedHubInstance = null;
+        }
 
         for (int i = 0; i < buildingInstance.OccupiedCells.Count; i++)
         {
