@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c246f568f232e4e97c5b42d8edd149, type: 3}
+  m_Name: copper_plate
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: copper_plate
+  legacyType: 
+  itemName: "\uAD6C\uB9AC\uD310"
+  icon: {fileID: 5385007468911380808, guid: d23544af9d8b36e41bfad310ffe50b58, type: 3}
+  worldSprite: {fileID: 5385007468911380808, guid: d23544af9d8b36e41bfad310ffe50b58, type: 3}
+  category: 2
+  tier: 0
+  maxStack: 200
+  description: 

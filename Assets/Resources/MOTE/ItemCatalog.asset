@@ -13,11 +13,16 @@ MonoBehaviour:
   m_Name: ItemCatalog
   m_EditorClassIdentifier: Assembly-CSharp::ItemCatalog
   items:
+  - {fileID: 11400000, guid: 24b8d7e8a3c33d046a727990c5b79ad7, type: 2}
   - {fileID: 11400000, guid: 9ec02265342dafb499bbc1f663c09796, type: 2}
   - {fileID: 11400000, guid: 1ba846ab40af4d74c9128b9a2c139775, type: 2}
   - {fileID: 11400000, guid: 10ccdb3bef9a267448bf76b0fcd3180e, type: 2}
+  - {fileID: 11400000, guid: 01b8ff5457463b94b86c7b2c785ae1cb, type: 2}
+  - {fileID: 11400000, guid: 3e2d1403e2a3dcc498fac01fe402bc02, type: 2}
   - {fileID: 11400000, guid: dbd6e3ba5648d104bb15e61d3c75922e, type: 2}
   - {fileID: 11400000, guid: 758ad7afa3a9c8441938257a69cde9a6, type: 2}
   - {fileID: 11400000, guid: c0ebadae5fbe10f42860fb7499a1c83d, type: 2}
   - {fileID: 11400000, guid: cd0340d5c7dd5d64d9cb6a588ead0e22, type: 2}
   - {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
+  - {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
+  - {fileID: 11400000, guid: 0f4d4bc43c89b0640b087a817c731a20, type: 2}

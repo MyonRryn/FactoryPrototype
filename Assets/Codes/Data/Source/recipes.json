@@ -48,6 +48,66 @@
       "outputs": [
         { "itemId": "iron_plate", "amount": 1 }
       ]
+    },
+    {
+      "id": "iron_rod",
+      "name": "철봉",
+      "machineId": "constructor",
+      "duration": 2.0,
+      "inputs": [
+        { "itemId": "iron_ingot", "amount": 1 }
+      ],
+      "outputs": [
+        { "itemId": "iron_plate", "amount": 1 }
+      ]
+    },
+    {
+      "id": "screws",
+      "name": "나사",
+      "machineId": "constructor",
+      "duration": 4.0,
+      "inputs": [
+        { "itemId": "iron_rod", "amount": 1 }
+      ],
+      "outputs": [
+        { "itemId": "screws", "amount": 3 }
+      ]
+    },
+    {
+      "id": "copper_wire",
+      "name": "구리 전선",
+      "machineId": "constructor",
+      "duration": 2.0,
+      "inputs": [
+        { "itemId": "copper_ingot", "amount": 1 }
+      ],
+      "outputs": [
+        { "itemId": "copper_wire", "amount": 2 }
+      ]
+    },
+    {
+      "id": "cable",
+      "name": "전선 케이블",
+      "machineId": "constructor",
+      "duration": 2.0,
+      "inputs": [
+        { "itemId": "copper_wire", "amount": 2 }
+      ],
+      "outputs": [
+        { "itemId": "cable", "amount": 2 }
+      ]
+    },
+    {
+      "id": "copper_plate",
+      "name": "구리판",
+      "machineId": "constructor",
+      "duration": 4.0,
+      "inputs": [
+        { "itemId": "copper_ingot", "amount": 2 }
+      ],
+      "outputs": [
+        { "itemId": "copper_plate", "amount": 1 }
+      ]
     }
   ]
 }

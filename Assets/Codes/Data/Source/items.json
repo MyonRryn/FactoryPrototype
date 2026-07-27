@@ -72,6 +72,46 @@
       "maxStack": 200,
       "iconId": "item_ironplate",
       "worldSpriteId": "item_ironplate"
+    },
+    {
+      "id": "iron_rod",
+      "name": "철봉",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "item_ironrod",
+      "worldSpriteId": "item_ironrod"
+    },
+    {
+      "id": "screws",
+      "name": "나사",
+      "category": "component",
+      "maxStack": 300,
+      "iconId": "item_screws",
+      "worldSpriteId": "item_screws"
+    },
+    {
+      "id": "copper_wire",
+      "name": "구리 전선",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "item_copperwire",
+      "worldSpriteId": "item_copperwire"
+    },
+    {
+      "id": "cable",
+      "name": "전선 케이블",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "item_cable",
+      "worldSpriteId": "item_cable"
+    },
+    {
+      "id": "copper_plate",
+      "name": "구리판",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "item_copperplate",
+      "worldSpriteId": "item_copperplate"
     }
   ]
 }
