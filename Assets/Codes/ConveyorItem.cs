@@ -2,12 +2,12 @@ using UnityEngine;
 
 public class ConveyorItem : MonoBehaviour
 {
-    [SerializeField] private ItemType itemType;
+    [SerializeField] private ItemData item;
 
-    public ItemType ItemType => itemType;
+    public ItemData Item => item;
 
-    public void Initialize(ItemType type)
+    public void Initialize(ItemData newItem)
     {
-        itemType = type;
+        item = newItem;
     }
 }

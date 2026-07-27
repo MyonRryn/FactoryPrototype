@@ -79,7 +79,7 @@ public class SimpleMining : MonoBehaviour
             playerCell,
             miningRange,
             out Vector3Int resourceCell,
-            out ItemType resourceType
+            out ItemData resourceType
         );
 
         if (!foundResource)

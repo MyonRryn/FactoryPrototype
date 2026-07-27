@@ -12,11 +12,11 @@ public class PlayerInventoryGridUI : MonoBehaviour
         new List<InventorySlotButtonUI>();
 
     private PlayerInventory inventory;
-    private Action<ItemType, int> stackClicked;
+    private Action<ItemData, int> stackClicked;
 
     public void Bind(
         PlayerInventory playerInventory,
-        Action<ItemType, int> onStackClicked = null
+        Action<ItemData, int> onStackClicked = null
     )
     {
         Unsubscribe();
@@ -55,14 +55,14 @@ public class PlayerInventoryGridUI : MonoBehaviour
             return;
         }
 
-        List<KeyValuePair<ItemType, int>> sortedItems =
+        List<KeyValuePair<ItemData, int>> sortedItems =
             inventory.GetSortedItems();
 
         int slotIndex = 0;
 
         for (int i = 0; i < sortedItems.Count; i++)
         {
-            ItemType itemType = sortedItems[i].Key;
+            ItemData itemType = sortedItems[i].Key;
             int remainingAmount = sortedItems[i].Value;
             int maxStack = GetMaxStack(itemType);
 
@@ -81,7 +81,7 @@ public class PlayerInventoryGridUI : MonoBehaviour
                 int stackAmount =
                     Mathf.Min(maxStack, remainingAmount);
 
-                ItemType capturedType = itemType;
+                ItemData capturedType = itemType;
                 int capturedAmount = stackAmount;
 
                 Action clickAction = null;
@@ -150,17 +150,9 @@ public class PlayerInventoryGridUI : MonoBehaviour
         }
     }
 
-    private static int GetMaxStack(ItemType itemType)
+    private static int GetMaxStack(ItemData itemType)
     {
-        if (ItemDatabase.Instance != null)
-        {
-            return Mathf.Max(
-                1,
-                ItemDatabase.Instance.GetMaxStack(itemType)
-            );
-        }
-
-        return 999;
+        return itemType != null ? itemType.MaxStack : 1;
     }
 
     private void OnDestroy()

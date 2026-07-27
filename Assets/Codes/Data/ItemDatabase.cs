@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,11 +6,16 @@ public class ItemDatabase : MonoBehaviour
 {
     public static ItemDatabase Instance { get; private set; }
 
-    [Header("Item Data")]
-    [SerializeField] private List<ItemData> items = new List<ItemData>();
+    [Header("Compiled Item Data")]
+    [SerializeField] private ItemCatalog catalog;
+    [SerializeField] private List<ItemData> fallbackItems = new List<ItemData>();
     [SerializeField] private Sprite defaultIcon;
 
-    private Dictionary<ItemType, ItemData> itemMap = new Dictionary<ItemType, ItemData>();
+    private readonly Dictionary<string, ItemData> itemsById =
+        new Dictionary<string, ItemData>(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, ItemData> itemsByLegacyType =
+        new Dictionary<string, ItemData>(StringComparer.Ordinal);
 
     private void Awake()
     {
@@ -20,83 +26,118 @@ public class ItemDatabase : MonoBehaviour
         }
 
         Instance = this;
-        BuildMap();
+        ResolveCatalog();
+        BuildMaps();
     }
 
     private void OnValidate()
     {
         if (!Application.isPlaying)
         {
-            BuildMap();
+            ResolveCatalog();
+            BuildMaps();
         }
     }
 
-    private void BuildMap()
+    private void ResolveCatalog()
     {
-        itemMap.Clear();
-
-        for (int i = 0; i < items.Count; i++)
+        if (catalog == null)
         {
-            ItemData itemData = items[i];
+            catalog = Resources.Load<ItemCatalog>("MOTE/ItemCatalog");
+        }
+    }
 
-            if (itemData == null)
+    private void BuildMaps()
+    {
+        itemsById.Clear();
+        itemsByLegacyType.Clear();
+
+        IReadOnlyList<ItemData> sourceItems =
+            catalog != null ? catalog.Items : fallbackItems;
+
+        if (sourceItems == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < sourceItems.Count; i++)
+        {
+            ItemData item = sourceItems[i];
+
+            if (item == null)
             {
                 continue;
             }
 
-            if (itemMap.ContainsKey(itemData.itemType))
+            if (string.IsNullOrWhiteSpace(item.ItemId))
             {
-                Debug.LogWarning("중복된 ItemType이 ItemDatabase에 등록되어 있어: " + itemData.itemType);
+                Debug.LogWarning($"ItemDatabase에 ID가 없는 ItemData가 있어: {item.name}");
                 continue;
             }
 
-            itemMap.Add(itemData.itemType, itemData);
+            if (itemsById.ContainsKey(item.ItemId))
+            {
+                Debug.LogWarning($"중복된 itemId가 ItemDatabase에 등록되어 있어: {item.ItemId}");
+                continue;
+            }
+
+            itemsById.Add(item.ItemId, item);
+
+            if (!string.IsNullOrWhiteSpace(item.LegacyType))
+            {
+                if (itemsByLegacyType.ContainsKey(item.LegacyType))
+                {
+                    Debug.LogWarning($"중복된 legacyType이 ItemDatabase에 등록되어 있어: {item.LegacyType}");
+                }
+                else
+                {
+                    itemsByLegacyType.Add(item.LegacyType, item);
+                }
+            }
         }
     }
 
-    public ItemData GetItemData(ItemType itemType)
+    public ItemData GetItemData(string itemId)
     {
-        if (itemMap.TryGetValue(itemType, out ItemData itemData))
+        if (string.IsNullOrWhiteSpace(itemId))
         {
-            return itemData;
+            return null;
         }
 
-        return null;
+        itemsById.TryGetValue(itemId, out ItemData item);
+        return item;
     }
 
-    public string GetItemName(ItemType itemType)
+    public ItemData GetItemDataByLegacyType(string legacyType)
     {
-        ItemData itemData = GetItemData(itemType);
-
-        if (itemData == null)
+        if (string.IsNullOrWhiteSpace(legacyType))
         {
-            return itemType.ToString();
+            return null;
         }
 
-        return itemData.DisplayName;
+        itemsByLegacyType.TryGetValue(legacyType, out ItemData item);
+        return item;
     }
 
-    public Sprite GetIcon(ItemType itemType)
+    public string GetItemName(ItemData item)
     {
-        ItemData itemData = GetItemData(itemType);
-
-        if (itemData != null && itemData.icon != null)
-        {
-            return itemData.icon;
-        }
-
-        return defaultIcon;
+        return item != null ? item.DisplayName : "알 수 없는 아이템";
     }
 
-    public int GetMaxStack(ItemType itemType)
+    public Sprite GetIcon(ItemData item)
     {
-        ItemData itemData = GetItemData(itemType);
+        return item != null && item.Icon != null ? item.Icon : defaultIcon;
+    }
 
-        if (itemData == null)
-        {
-            return 999;
-        }
+    public Sprite GetWorldSprite(ItemData item)
+    {
+        return item != null && item.WorldSprite != null
+            ? item.WorldSprite
+            : defaultIcon;
+    }
 
-        return Mathf.Max(1, itemData.maxStack);
+    public int GetMaxStack(ItemData item)
+    {
+        return item != null ? item.MaxStack : 1;
     }
 }

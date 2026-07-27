@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using UnityEngine.Serialization;
 
 public class BuildingPlacer : MonoBehaviour
 {
@@ -11,8 +12,13 @@ public class BuildingPlacer : MonoBehaviour
         public GameObject prefab;
 
         [Header("Cost")]
-        public ItemType costItemType = ItemType.IronOre;
+        public ItemData costItem;
+
+        [FormerlySerializedAs("costItemType")]
+        [SerializeField, HideInInspector] private ItemType legacyCostItemType = ItemType.IronOre;
+
         public int costAmount = 5;
+        public ItemData CostItem => LegacyItemReference.Resolve(costItem, legacyCostItemType);
 
         [Header("Placement")]
         public Vector2Int footprintSize = new Vector2Int(2, 1);
@@ -918,14 +924,27 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (recipe.costAmount > 0 && !playerInventory.HasItem(recipe.costItemType, recipe.costAmount))
+        if (recipe.costAmount > 0)
         {
-            if (showLog)
+            if (recipe.CostItem == null)
             {
-                Debug.Log("설치 비용 부족: " + recipe.costItemType + " " + recipe.costAmount + "개 필요");
+                if (showLog)
+                {
+                    Debug.LogWarning($"{recipe.buildingName}의 설치 비용 ItemData가 연결되어 있지 않아.");
+                }
+
+                return false;
             }
 
-            return false;
+            if (!playerInventory.HasItem(recipe.CostItem, recipe.costAmount))
+            {
+                if (showLog)
+                {
+                    Debug.Log("설치 비용 부족: " + recipe.CostItem + " " + recipe.costAmount + "개 필요");
+                }
+
+                return false;
+            }
         }
 
         if (requireGroundTile && groundTilemap == null)
@@ -973,7 +992,13 @@ public class BuildingPlacer : MonoBehaviour
             return true;
         }
 
-        return playerInventory.RemoveItem(recipe.costItemType, recipe.costAmount);
+        if (recipe.CostItem == null)
+        {
+            Debug.LogWarning($"{recipe.buildingName}의 설치 비용 ItemData가 연결되어 있지 않아.");
+            return false;
+        }
+
+        return playerInventory.RemoveItem(recipe.CostItem, recipe.costAmount);
     }
 
     private List<Vector3Int> GetBuildingFootprint(Vector3Int anchorCell, Vector2Int footprintSize, int rotationIndex)
@@ -1078,7 +1103,7 @@ public class BuildingPlacer : MonoBehaviour
         buildingInstance.Initialize(
             anchorCell,
             new List<Vector3Int>(footprintCells),
-            recipe.costItemType,
+            recipe.CostItem,
             recipe.costAmount,
             appliedRotationIndex
         );
@@ -1116,7 +1141,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (!resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
+        if (!resourceMap.TryGetResourceType(anchorCell, out ItemData resourceType))
         {
             return;
         }
@@ -1675,6 +1700,12 @@ public class BuildingPlacer : MonoBehaviour
         if (refundAmount <= 0)
         {
             Debug.Log("회수된 자원 없음");
+            return;
+        }
+
+        if (buildingInstance.CostItemType == null)
+        {
+            Debug.LogWarning("해체 비용 아이템 참조가 없어서 환급하지 못했어.");
             return;
         }
 

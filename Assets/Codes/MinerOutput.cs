@@ -1,13 +1,23 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class MinerOutput : MonoBehaviour, IOutputPortProvider
 {
     [System.Serializable]
     private class ItemIconEntry
     {
-        public ItemType itemType;
+        public ItemData item;
+
+        [FormerlySerializedAs("itemType")]
+        [SerializeField, HideInInspector] private ItemType legacyItemType;
+
         public Sprite icon;
+
+        public ItemData ResolveItem()
+        {
+            return LegacyItemReference.Resolve(item, legacyItemType);
+        }
     }
 
     [Header("References")]
@@ -19,7 +29,10 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     [SerializeField] private ItemOnBelt itemOnBeltPrefab;
 
     [Header("Output Item")]
-    [SerializeField] private ItemType outputItemType = ItemType.IronOre;
+    [SerializeField] private ItemData outputItem;
+
+    [FormerlySerializedAs("outputItemType")]
+    [SerializeField, HideInInspector] private ItemType legacyOutputItemType = ItemType.IronOre;
     [SerializeField] private Sprite fallbackOutputItemIcon;
     [SerializeField] private List<ItemIconEntry> itemIcons = new List<ItemIconEntry>();
 
@@ -36,6 +49,8 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     private bool hasCalculatedOutputCell = false;
     private Vector3Int calculatedOutputCell;
     private Direction outputDirection = Direction.Right;
+
+    private ItemData OutputItem => LegacyItemReference.Resolve(outputItem, legacyOutputItemType);
 
     private void Awake()
     {
@@ -57,20 +72,20 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
         TickOutput();
     }
 
-    public void SetOutputItemType(ItemType itemType)
+    public void SetOutputItemType(ItemData itemType)
     {
-        outputItemType = itemType;
+        outputItem = itemType;
     }
 
     public void InitializeOutput(
         Vector3Int anchorCell,
         List<Vector3Int> occupiedCells,
         Direction newOutputDirection,
-        ItemType newOutputItemType
+        ItemData newOutputItemType
     )
     {
         outputDirection = newOutputDirection;
-        outputItemType = newOutputItemType;
+        outputItem = newOutputItemType;
 
         calculatedOutputCell = CalculateOutputCell(anchorCell, occupiedCells, outputDirection);
         hasCalculatedOutputCell = true;
@@ -79,7 +94,7 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
 
         if (showDebugLog)
         {
-            Debug.Log($"{name} 출력 초기화: {outputItemType}, 방향 {outputDirection}, 출력 칸 {calculatedOutputCell}");
+            Debug.Log($"{name} 출력 초기화: {OutputItem}, 방향 {outputDirection}, 출력 칸 {calculatedOutputCell}");
         }
     }
 
@@ -133,6 +148,11 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
 
     private void TickOutput()
     {
+        if (OutputItem == null)
+        {
+            return;
+        }
+
         if (TryPlaceItemOnOutputBelt())
         {
             return;
@@ -178,7 +198,14 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
         ConveyorOutputLockUtility.TryApplyOutputLockToReceiver(receiver, outputDirection);
 
         ItemOnBelt item = Instantiate(itemOnBeltPrefab);
-        item.Initialize(outputItemType, GetIconForItemType(outputItemType));
+        ItemData itemData = OutputItem;
+
+        if (itemData == null)
+        {
+            return false;
+        }
+
+        item.Initialize(itemData, GetIconForItemType(itemData));
 
         bool received = false;
 
@@ -239,7 +266,7 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
         return grid.WorldToCell(transform.position) + DirectionUtility.ToVector3Int(outputDirection);
     }
 
-    private Sprite GetIconForItemType(ItemType itemType)
+    private Sprite GetIconForItemType(ItemData itemType)
     {
         for (int i = 0; i < itemIcons.Count; i++)
         {
@@ -248,7 +275,7 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
                 continue;
             }
 
-            if (itemIcons[i].itemType == itemType)
+            if (ItemDataIdentity.Same(itemIcons[i].ResolveItem(), itemType))
             {
                 return itemIcons[i].icon;
             }
@@ -256,7 +283,7 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
 
         if (ItemDatabase.Instance != null)
         {
-            Sprite databaseIcon = ItemDatabase.Instance.GetIcon(itemType);
+            Sprite databaseIcon = ItemDatabase.Instance.GetWorldSprite(itemType);
 
             if (databaseIcon != null)
             {

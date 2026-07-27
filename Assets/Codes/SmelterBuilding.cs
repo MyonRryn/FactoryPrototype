@@ -151,12 +151,12 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return false;
         }
 
-        if (!CanAcceptInput(item.ItemType))
+        if (!CanAcceptInput(item.Item))
         {
             if (showDebugLog)
             {
                 Debug.Log(
-                    $"{name}: {item.ItemType}은(는) " +
+                    $"{name}: {item.Item}은(는) " +
                     $"{recipe.recipeName} 레시피의 입력 재료가 아니어서 받지 않아."
                 );
             }
@@ -164,7 +164,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return false;
         }
 
-        int remainingAmount = inputInventory.AddItem(item.ItemType, 1);
+        int remainingAmount = inputInventory.AddItem(item.Item, 1);
 
         if (remainingAmount > 0)
         {
@@ -217,10 +217,10 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
 
     private void CompleteCraft()
     {
-        Dictionary<ItemType, int> requiredInputs =
+        Dictionary<ItemData, int> requiredInputs =
             BuildItemAmountMap(recipe.inputs);
 
-        foreach (KeyValuePair<ItemType, int> input in requiredInputs)
+        foreach (KeyValuePair<ItemData, int> input in requiredInputs)
         {
             inputInventory.RemoveItem(
                 input.Key,
@@ -228,10 +228,10 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             );
         }
 
-        Dictionary<ItemType, int> producedOutputs =
+        Dictionary<ItemData, int> producedOutputs =
             BuildItemAmountMap(recipe.outputs);
 
-        foreach (KeyValuePair<ItemType, int> output in producedOutputs)
+        foreach (KeyValuePair<ItemData, int> output in producedOutputs)
         {
             int remainingAmount = outputInventory.AddItem(
                 output.Key,
@@ -285,7 +285,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return false;
         }
 
-        Dictionary<ItemType, int> requiredInputs =
+        Dictionary<ItemData, int> requiredInputs =
             BuildItemAmountMap(recipe.inputs);
 
         if (requiredInputs.Count == 0)
@@ -293,7 +293,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return false;
         }
 
-        foreach (KeyValuePair<ItemType, int> input in requiredInputs)
+        foreach (KeyValuePair<ItemData, int> input in requiredInputs)
         {
             if (!inputInventory.HasItem(
                 input.Key,
@@ -314,7 +314,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return false;
         }
 
-        Dictionary<ItemType, int> requiredSpace =
+        Dictionary<ItemData, int> requiredSpace =
             BuildItemAmountMap(recipe.outputs);
 
         if (requiredSpace.Count == 0)
@@ -329,7 +329,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
     /// 현재 연결된 레시피가 해당 아이템을 입력 재료로 사용하는지 확인해.
     /// false를 반환하면 컨베이어 아이템은 제거되지 않고 벨트 위에 남아.
     /// </summary>
-    public bool CanAcceptInput(ItemType itemType)
+    public bool CanAcceptInput(ItemData itemType)
     {
         return IsValidRecipe() && recipe.AcceptsInput(itemType);
     }
@@ -349,12 +349,12 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             itemAmount.amount > 0;
     }
 
-    private Dictionary<ItemType, int> BuildItemAmountMap(
+    private Dictionary<ItemData, int> BuildItemAmountMap(
         List<ItemAmount> itemAmounts
     )
     {
-        Dictionary<ItemType, int> result =
-            new Dictionary<ItemType, int>();
+        Dictionary<ItemData, int> result =
+            new Dictionary<ItemData, int>(ItemDataComparer.Instance);
 
         if (itemAmounts == null)
         {
@@ -370,7 +370,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
                 continue;
             }
 
-            ItemType itemType = itemAmount.item.itemType;
+            ItemData itemType = itemAmount.item;
 
             if (!result.ContainsKey(itemType))
             {
@@ -393,7 +393,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             return;
         }
 
-        if (!TryGetNextOutputItem(out ItemType itemType))
+        if (!TryGetNextOutputItem(out ItemData itemType))
         {
             return;
         }
@@ -443,7 +443,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         }
     }
 
-    private bool TryGetNextOutputItem(out ItemType itemType)
+    private bool TryGetNextOutputItem(out ItemData itemType)
     {
         itemType = default;
 
@@ -461,7 +461,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
                 continue;
             }
 
-            ItemType candidate = output.item.itemType;
+            ItemData candidate = output.item;
 
             if (outputInventory.GetItemCount(candidate) <= 0)
             {
@@ -609,14 +609,21 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         );
     }
 
-    private Sprite GetIcon(ItemType itemType)
+    private Sprite GetIcon(ItemData itemType)
     {
-        if (ItemDatabase.Instance == null)
+        if (itemType == null)
         {
             return null;
         }
 
-        return ItemDatabase.Instance.GetIcon(itemType);
+        if (itemType.WorldSprite != null)
+        {
+            return itemType.WorldSprite;
+        }
+
+        return ItemDatabase.Instance != null
+            ? ItemDatabase.Instance.GetWorldSprite(itemType)
+            : null;
     }
 
     private void SetActiveVisual(bool active)

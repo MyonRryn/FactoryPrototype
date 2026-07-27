@@ -16,7 +16,7 @@ public class WorkbenchIngredientRowUI : MonoBehaviour
     {
         if (iconImage != null)
         {
-            Sprite icon = item != null ? item.icon : null;
+            Sprite icon = item != null ? item.Icon : null;
             iconImage.sprite = icon;
             iconImage.gameObject.SetActive(icon != null);
         }

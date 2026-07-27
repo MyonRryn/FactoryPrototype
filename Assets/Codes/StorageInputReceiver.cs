@@ -103,7 +103,7 @@ public class StorageInputReceiver :
         }
 
         int remainingAmount =
-            buildingInventory.AddItem(item.ItemType, 1);
+            buildingInventory.AddItem(item.Item, 1);
 
         // 저장할 공간이 없으면 아이템을 건드리지 않아.
         // ConveyorTransport가 false를 받고 벨트 위에 유지해.

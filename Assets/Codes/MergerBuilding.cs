@@ -339,7 +339,7 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
 
         if (currentItem != null)
         {
-            ItemType itemType = currentItem.ItemType;
+            ItemData itemType = currentItem.Item;
 
             inventory.AddItem(itemType, 1);
 
@@ -356,7 +356,7 @@ public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortPr
                 continue;
             }
 
-            ItemType itemType = inputBuffers[i].Item.ItemType;
+            ItemData itemType = inputBuffers[i].Item.Item;
 
             inventory.AddItem(itemType, 1);
 

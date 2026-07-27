@@ -1,0 +1,49 @@
+using System;
+
+[Serializable]
+public class ItemJsonFile
+{
+    public int schemaVersion;
+    public ItemJsonData[] items;
+}
+
+[Serializable]
+public class ItemJsonData
+{
+    public string id;
+    public string legacyType;
+    public string name;
+    public string category;
+    public int maxStack = 200;
+    public string iconId;
+    public string worldSpriteId;
+    public int tier;
+    public string description;
+}
+
+[Serializable]
+public class RecipeJsonFile
+{
+    public int schemaVersion;
+    public RecipeJsonData[] recipes;
+}
+
+[Serializable]
+public class RecipeJsonData
+{
+    public string id;
+    public string name;
+    public string machineId;
+    public float duration = 1f;
+    public RecipeItemJsonData[] inputs;
+    public RecipeItemJsonData[] outputs;
+    public int unlockTier;
+    public bool disabled;
+}
+
+[Serializable]
+public class RecipeItemJsonData
+{
+    public string itemId;
+    public int amount = 1;
+}

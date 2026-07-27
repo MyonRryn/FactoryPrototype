@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "recipes": [
+    {
+      "id": "iron_ingot",
+      "name": "철 주괴",
+      "machineId": "refiner",
+      "duration": 2.0,
+      "inputs": [
+        { "itemId": "iron_ore", "amount": 1 }
+      ],
+      "outputs": [
+        { "itemId": "iron_ingot", "amount": 1 }
+      ]
+    },
+    {
+      "id": "golden_ingot",
+      "name": "금 주괴",
+      "machineId": "refiner",
+      "duration": 2.0,
+      "inputs": [
+        { "itemId": "golden_ore", "amount": 1 }
+      ],
+      "outputs": [
+        { "itemId": "golden_ingot", "amount": 1 }
+      ]
+    },
+    {
+      "id": "copper_ingot",
+      "name": "구리 주괴",
+      "machineId": "refiner",
+      "duration": 2.0,
+      "inputs": [
+        { "itemId": "copper_ore", "amount": 1 }
+      ],
+      "outputs": [
+        { "itemId": "copper_ingot", "amount": 1 }
+      ]
+    },
+    {
+      "id": "iron_plate",
+      "name": "철판",
+      "machineId": "constructor",
+      "duration": 4.0,
+      "inputs": [
+        { "itemId": "iron_ingot", "amount": 2 }
+      ],
+      "outputs": [
+        { "itemId": "iron_plate", "amount": 1 }
+      ]
+    }
+  ]
+}

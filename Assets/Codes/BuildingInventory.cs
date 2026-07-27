@@ -24,11 +24,11 @@ public class BuildingInventory : MonoBehaviour
     /// 아이템을 가능한 만큼 넣고,
     /// 저장하지 못한 남은 수량을 반환해.
     /// </summary>
-    public int AddItem(ItemType itemType, int amount)
+    public int AddItem(ItemData itemType, int amount)
     {
-        if (amount <= 0)
+        if (itemType == null || amount <= 0)
         {
-            return 0;
+            return amount > 0 ? amount : 0;
         }
 
         EnsureSlots();
@@ -52,7 +52,7 @@ public class BuildingInventory : MonoBehaviour
                 continue;
             }
 
-            if (slot.ItemType != itemType)
+            if (!ItemDataIdentity.Same(slot.Item, itemType))
             {
                 continue;
             }
@@ -139,7 +139,7 @@ public class BuildingInventory : MonoBehaviour
         return removedAmount;
     }
 
-    public bool CanAddItem(ItemType itemType)
+    public bool CanAddItem(ItemData itemType)
     {
         return CanAddItem(itemType, 1);
     }
@@ -148,11 +148,16 @@ public class BuildingInventory : MonoBehaviour
     /// 지정한 수량 전체를 저장할 수 있는지 확인해.
     /// 실제 인벤토리 내용은 변경하지 않아.
     /// </summary>
-    public bool CanAddItem(ItemType itemType, int amount)
+    public bool CanAddItem(ItemData itemType, int amount)
     {
         if (amount <= 0)
         {
             return true;
+        }
+
+        if (itemType == null)
+        {
+            return false;
         }
 
         EnsureSlots();
@@ -168,7 +173,7 @@ public class BuildingInventory : MonoBehaviour
             {
                 remainingAmount -= maxStack;
             }
-            else if (slot.ItemType == itemType)
+            else if (ItemDataIdentity.Same(slot.Item, itemType))
             {
                 remainingAmount -= Mathf.Max(0, maxStack - slot.Amount);
             }
@@ -187,7 +192,7 @@ public class BuildingInventory : MonoBehaviour
     /// 제작 결과물이 여러 종류인 레시피의 출력 공간 검사에 사용해.
     /// </summary>
     public bool CanAddItems(
-        IReadOnlyDictionary<ItemType, int> itemAmounts
+        IReadOnlyDictionary<ItemData, int> itemAmounts
     )
     {
         if (itemAmounts == null || itemAmounts.Count == 0)
@@ -209,7 +214,7 @@ public class BuildingInventory : MonoBehaviour
 
         int requiredEmptySlots = 0;
 
-        foreach (KeyValuePair<ItemType, int> itemAmount in itemAmounts)
+        foreach (KeyValuePair<ItemData, int> itemAmount in itemAmounts)
         {
             int remainingAmount = Mathf.Max(0, itemAmount.Value);
 
@@ -224,7 +229,7 @@ public class BuildingInventory : MonoBehaviour
             {
                 InventorySlotData slot = slots[i];
 
-                if (slot.IsEmpty || slot.ItemType != itemAmount.Key)
+                if (slot.IsEmpty || !ItemDataIdentity.Same(slot.Item, itemAmount.Key))
                 {
                     continue;
                 }
@@ -253,8 +258,13 @@ public class BuildingInventory : MonoBehaviour
         return requiredEmptySlots <= emptySlotCount;
     }
 
-    public int GetItemCount(ItemType itemType)
+    public int GetItemCount(ItemData itemType)
     {
+        if (itemType == null)
+        {
+            return 0;
+        }
+
         EnsureSlots();
 
         int totalAmount = 0;
@@ -263,7 +273,7 @@ public class BuildingInventory : MonoBehaviour
         {
             InventorySlotData slot = slots[i];
 
-            if (slot.IsEmpty || slot.ItemType != itemType)
+            if (slot.IsEmpty || !ItemDataIdentity.Same(slot.Item, itemType))
             {
                 continue;
             }
@@ -274,7 +284,7 @@ public class BuildingInventory : MonoBehaviour
         return totalAmount;
     }
 
-    public bool HasItem(ItemType itemType, int amount)
+    public bool HasItem(ItemData itemType, int amount)
     {
         if (amount <= 0)
         {
@@ -288,11 +298,16 @@ public class BuildingInventory : MonoBehaviour
     /// 지정한 수량을 여러 슬롯에서 나누어 제거해.
     /// 수량이 부족하면 아무것도 제거하지 않고 false를 반환해.
     /// </summary>
-    public bool RemoveItem(ItemType itemType, int amount)
+    public bool RemoveItem(ItemData itemType, int amount)
     {
         if (amount <= 0)
         {
             return true;
+        }
+
+        if (itemType == null)
+        {
+            return false;
         }
 
         EnsureSlots();
@@ -313,7 +328,7 @@ public class BuildingInventory : MonoBehaviour
 
             InventorySlotData slot = slots[i];
 
-            if (slot.IsEmpty || slot.ItemType != itemType)
+            if (slot.IsEmpty || !ItemDataIdentity.Same(slot.Item, itemType))
             {
                 continue;
             }
@@ -346,8 +361,8 @@ public class BuildingInventory : MonoBehaviour
 
         EnsureSlots();
 
-        Dictionary<ItemType, int> collectedItems =
-            new Dictionary<ItemType, int>();
+        Dictionary<ItemData, int> collectedItems =
+            new Dictionary<ItemData, int>(ItemDataComparer.Instance);
 
         int totalAmount = 0;
 
@@ -360,18 +375,18 @@ public class BuildingInventory : MonoBehaviour
                 continue;
             }
 
-            if (!collectedItems.ContainsKey(slot.ItemType))
+            if (!collectedItems.ContainsKey(slot.Item))
             {
-                collectedItems.Add(slot.ItemType, 0);
+                collectedItems.Add(slot.Item, 0);
             }
 
-            collectedItems[slot.ItemType] += slot.Amount;
+            collectedItems[slot.Item] += slot.Amount;
             totalAmount += slot.Amount;
 
             slot.Clear();
         }
 
-        foreach (KeyValuePair<ItemType, int> item in collectedItems)
+        foreach (KeyValuePair<ItemData, int> item in collectedItems)
         {
             inventory.AddItem(item.Key, item.Value);
         }
@@ -404,7 +419,7 @@ public class BuildingInventory : MonoBehaviour
             hasItem = true;
 
             Debug.Log(
-                $"슬롯 {i}: {slot.ItemType} x{slot.Amount}"
+                $"슬롯 {i}: {slot.Item} x{slot.Amount}"
             );
         }
 
@@ -414,18 +429,14 @@ public class BuildingInventory : MonoBehaviour
         }
     }
 
-    private int GetMaxStack(ItemType itemType)
+    private int GetMaxStack(ItemData itemType)
     {
-        if (ItemDatabase.Instance != null)
+        if (itemType != null)
         {
-            return Mathf.Max(
-                1,
-                ItemDatabase.Instance.GetMaxStack(itemType)
-            );
+            return itemType.MaxStack;
         }
 
-        // ItemDatabase가 아직 초기화되지 않은 경우의 예비값이야.
-        return 999;
+        return 1;
     }
 
     private void EnsureSlots()

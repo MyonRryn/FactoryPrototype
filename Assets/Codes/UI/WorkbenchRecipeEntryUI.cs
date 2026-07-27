@@ -67,6 +67,6 @@ public class WorkbenchRecipeEntryUI : MonoBehaviour
             return null;
         }
 
-        return recipeData.outputs[0].item.icon;
+        return recipeData.outputs[0].item.Icon;
     }
 }

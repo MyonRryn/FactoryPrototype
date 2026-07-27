@@ -354,7 +354,7 @@ public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPort
             return 0;
         }
 
-        ItemType itemType = currentItem.ItemType;
+        ItemData itemType = currentItem.Item;
 
         inventory.AddItem(itemType, 1);
 

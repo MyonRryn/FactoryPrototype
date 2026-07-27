@@ -3,7 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class ItemOnBelt : MonoBehaviour
 {
-    public ItemType ItemType { get; private set; }
+    public ItemData Item { get; private set; }
 
     private SpriteRenderer spriteRenderer;
 
@@ -12,18 +12,25 @@ public class ItemOnBelt : MonoBehaviour
         spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
-    public void Initialize(ItemType itemType, Sprite icon)
+    public void Initialize(ItemData item, Sprite sprite = null)
     {
-        ItemType = itemType;
+        Item = item;
 
         if (spriteRenderer == null)
         {
             spriteRenderer = GetComponent<SpriteRenderer>();
         }
 
-        if (icon != null)
+        Sprite resolvedSprite = sprite;
+
+        if (resolvedSprite == null && item != null)
         {
-            spriteRenderer.sprite = icon;
+            resolvedSprite = item.WorldSprite;
+        }
+
+        if (resolvedSprite != null)
+        {
+            spriteRenderer.sprite = resolvedSprite;
         }
     }
 }

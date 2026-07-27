@@ -123,23 +123,16 @@ public class InventoryUI : MonoBehaviour
             return;
         }
 
-        List<KeyValuePair<ItemType, int>> sortedItems = playerInventory.GetSortedItems();
+        List<KeyValuePair<ItemData, int>> sortedItems = playerInventory.GetSortedItems();
 
         int slotIndex = 0;
 
         for (int i = 0; i < sortedItems.Count; i++)
         {
-            ItemType itemType = sortedItems[i].Key;
+            ItemData itemType = sortedItems[i].Key;
             int remainingAmount = sortedItems[i].Value;
 
-            int maxStack = 999;
-
-            if (ItemDatabase.Instance != null)
-            {
-                maxStack = ItemDatabase.Instance.GetMaxStack(itemType);
-            }
-
-            maxStack = Mathf.Max(1, maxStack);
+            int maxStack = itemType != null ? itemType.MaxStack : 1;
 
             while (remainingAmount > 0)
             {

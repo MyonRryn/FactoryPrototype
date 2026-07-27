@@ -1,20 +1,30 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 public class FloatingItemIconSpawner : MonoBehaviour
 {
     [System.Serializable]
     private class ItemIconEntry
     {
-        public ItemType itemType;
+        public ItemData item;
+
+        [FormerlySerializedAs("itemType")]
+        [SerializeField, HideInInspector] private ItemType legacyItemType;
+
         public Sprite iconSprite;
+
+        public ItemData ResolveItem()
+        {
+            return LegacyItemReference.Resolve(item, legacyItemType);
+        }
     }
 
     [Header("References")]
     [SerializeField] private FloatingItemIcon floatingIconPrefab;
     [SerializeField] private Transform spawnTarget;
 
-    [Header("Icon Data")]
+    [Header("Optional Icon Overrides")]
     [SerializeField] private List<ItemIconEntry> itemIcons = new List<ItemIconEntry>();
     [SerializeField] private Sprite defaultIconSprite;
 
@@ -22,8 +32,13 @@ public class FloatingItemIconSpawner : MonoBehaviour
     [SerializeField] private Vector3 spawnOffset = new Vector3(0f, 0.8f, 0f);
     [SerializeField] private float randomXRange = 0.15f;
 
-    public void Spawn(ItemType itemType)
+    public void Spawn(ItemData item)
     {
+        if (item == null)
+        {
+            return;
+        }
+
         if (floatingIconPrefab == null)
         {
             Debug.LogWarning("Floating Icon Prefab이 연결되어 있지 않아.");
@@ -36,11 +51,11 @@ public class FloatingItemIconSpawner : MonoBehaviour
             return;
         }
 
-        Sprite iconSprite = GetIconSprite(itemType);
+        Sprite iconSprite = GetIconSprite(item);
 
         if (iconSprite == null)
         {
-            Debug.LogWarning(itemType + " 아이콘 Sprite가 없어.");
+            Debug.LogWarning(item + " 아이콘 Sprite가 없어.");
             return;
         }
 
@@ -61,24 +76,26 @@ public class FloatingItemIconSpawner : MonoBehaviour
         icon.Initialize(iconSprite);
     }
 
-    private Sprite GetIconSprite(ItemType itemType)
+    private Sprite GetIconSprite(ItemData item)
     {
         for (int i = 0; i < itemIcons.Count; i++)
         {
-            if (itemIcons[i].itemType == itemType)
+            ItemIconEntry entry = itemIcons[i];
+
+            if (entry != null && ItemDataIdentity.Same(entry.ResolveItem(), item) && entry.iconSprite != null)
             {
-                return itemIcons[i].iconSprite;
+                return entry.iconSprite;
             }
+        }
+
+        if (item.Icon != null)
+        {
+            return item.Icon;
         }
 
         if (ItemDatabase.Instance != null)
         {
-            Sprite databaseIcon = ItemDatabase.Instance.GetIcon(itemType);
-
-            if (databaseIcon != null)
-            {
-                return databaseIcon;
-            }
+            return ItemDatabase.Instance.GetIcon(item);
         }
 
         return defaultIconSprite;

@@ -35,15 +35,15 @@ public class InventorySlotButtonUI : MonoBehaviour
     }
 
     public void SetItem(
-        ItemType itemType,
+        ItemData itemType,
         int amount,
         Action onClick = null
     )
     {
         clickAction = onClick;
 
-        Sprite iconSprite = null;
-        string itemName = itemType.ToString();
+        Sprite iconSprite = itemType != null ? itemType.Icon : null;
+        string itemName = itemType != null ? itemType.DisplayName : "알 수 없는 아이템";
 
         if (ItemDatabase.Instance != null)
         {

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "iron_ore",
+      "legacyType": "IronOre",
+      "name": "철 광석",
+      "category": "ore",
+      "maxStack": 200,
+      "iconId": "ironore",
+      "worldSpriteId": "ironore"
+    },
+    {
+      "id": "golden_ore",
+      "legacyType": "GoldOre",
+      "name": "금 광석",
+      "category": "ore",
+      "maxStack": 200,
+      "iconId": "goldenore",
+      "worldSpriteId": "goldenore"
+    },
+    {
+      "id": "copper_ore",
+      "legacyType": "CopperOre",
+      "name": "구리 광석",
+      "category": "ore",
+      "maxStack": 200,
+      "iconId": "copperore",
+      "worldSpriteId": "copperore"
+    },
+    {
+      "id": "coal",
+      "legacyType": "Coal",
+      "name": "석탄",
+      "category": "ore",
+      "maxStack": 200,
+      "iconId": "coal",
+      "worldSpriteId": "coal"
+    },
+    {
+      "id": "iron_ingot",
+      "legacyType": "IronIngot",
+      "name": "철 주괴",
+      "category": "ingot",
+      "maxStack": 200,
+      "iconId": "ironingot",
+      "worldSpriteId": "ironingot"
+    },
+    {
+      "id": "golden_ingot",
+      "legacyType": "GoldIngot",
+      "name": "금 주괴",
+      "category": "ingot",
+      "maxStack": 200,
+      "iconId": "goldeningot",
+      "worldSpriteId": "goldeningot"
+    },
+    {
+      "id": "copper_ingot",
+      "legacyType": "CopperIngot",
+      "name": "구리 주괴",
+      "category": "ingot",
+      "maxStack": 200,
+      "iconId": "copperingot",
+      "worldSpriteId": "copperingot"
+    },
+    {
+      "id": "iron_plate",
+      "legacyType": "IronPlate",
+      "name": "철판",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "ironplate",
+      "worldSpriteId": "ironplate"
+    }
+  ]
+}

@@ -4,26 +4,32 @@ using UnityEngine;
 [Serializable]
 public class InventorySlotData
 {
-    [SerializeField] private ItemType itemType;
+    [SerializeField] private ItemData item;
     [SerializeField, Min(0)] private int amount;
 
-    public ItemType ItemType => itemType;
+    public ItemData Item => item;
     public int Amount => amount;
-    public bool IsEmpty => amount <= 0;
+    public bool IsEmpty => item == null || amount <= 0;
 
-    public void Set(ItemType newItemType, int newAmount)
+    public void Set(ItemData newItem, int newAmount)
     {
-        itemType = newItemType;
-        amount = Mathf.Max(0, newAmount);
+        item = newAmount > 0 ? newItem : null;
+        amount = newItem != null ? Mathf.Max(0, newAmount) : 0;
     }
 
     public void AddAmount(int value)
     {
         amount = Mathf.Max(0, amount + value);
+
+        if (amount <= 0)
+        {
+            Clear();
+        }
     }
 
     public void Clear()
     {
+        item = null;
         amount = 0;
     }
 }
