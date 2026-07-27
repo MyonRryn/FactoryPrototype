@@ -7,16 +7,16 @@ public class PlayerInventory : MonoBehaviour
     [SerializeField]
     private FloatingItemIconSpawner floatingItemIconSpawner;
 
-    private readonly Dictionary<ItemData, int> items =
-        new Dictionary<ItemData, int>(ItemDataComparer.Instance);
+    private readonly Dictionary<ItemType, int> items =
+        new Dictionary<ItemType, int>();
 
-    public IReadOnlyDictionary<ItemData, int> Items => items;
+    public IReadOnlyDictionary<ItemType, int> Items => items;
 
     public event Action OnInventoryChanged;
 
-    public void AddItem(ItemData itemType, int amount)
+    public void AddItem(ItemType itemType, int amount)
     {
-        if (itemType == null || amount <= 0)
+        if (amount <= 0)
         {
             return;
         }
@@ -27,7 +27,7 @@ public class PlayerInventory : MonoBehaviour
 
     public void AddItems(IReadOnlyList<ItemAmount> itemAmounts)
     {
-        Dictionary<ItemData, int> totals =
+        Dictionary<ItemType, int> totals =
             AggregateItemAmounts(itemAmounts);
 
         if (totals.Count == 0)
@@ -35,7 +35,7 @@ public class PlayerInventory : MonoBehaviour
             return;
         }
 
-        foreach (KeyValuePair<ItemData, int> item in totals)
+        foreach (KeyValuePair<ItemType, int> item in totals)
         {
             AddItemWithoutNotify(item.Key, item.Value, true);
         }
@@ -43,17 +43,17 @@ public class PlayerInventory : MonoBehaviour
         OnInventoryChanged?.Invoke();
     }
 
-    public bool HasItem(ItemData itemType, int amount)
+    public bool HasItem(ItemType itemType, int amount)
     {
         return GetItemCount(itemType) >= amount;
     }
 
     public bool HasItems(IReadOnlyList<ItemAmount> requirements)
     {
-        Dictionary<ItemData, int> totals =
+        Dictionary<ItemType, int> totals =
             AggregateItemAmounts(requirements);
 
-        foreach (KeyValuePair<ItemData, int> item in totals)
+        foreach (KeyValuePair<ItemType, int> item in totals)
         {
             if (!HasItem(item.Key, item.Value))
             {
@@ -64,7 +64,7 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    public bool RemoveItem(ItemData itemType, int amount)
+    public bool RemoveItem(ItemType itemType, int amount)
     {
         if (amount <= 0)
         {
@@ -90,7 +90,7 @@ public class PlayerInventory : MonoBehaviour
         IReadOnlyList<ItemAmount> requirements
     )
     {
-        Dictionary<ItemData, int> totals =
+        Dictionary<ItemType, int> totals =
             AggregateItemAmounts(requirements);
 
         if (!HasItemTotals(totals))
@@ -98,7 +98,7 @@ public class PlayerInventory : MonoBehaviour
             return false;
         }
 
-        foreach (KeyValuePair<ItemData, int> item in totals)
+        foreach (KeyValuePair<ItemType, int> item in totals)
         {
             RemoveItemWithoutNotify(item.Key, item.Value);
         }
@@ -120,7 +120,7 @@ public class PlayerInventory : MonoBehaviour
         IReadOnlyList<ItemAmount> gains
     )
     {
-        Dictionary<ItemData, int> costTotals =
+        Dictionary<ItemType, int> costTotals =
             AggregateItemAmounts(costs);
 
         if (!HasItemTotals(costTotals))
@@ -128,15 +128,15 @@ public class PlayerInventory : MonoBehaviour
             return false;
         }
 
-        Dictionary<ItemData, int> gainTotals =
+        Dictionary<ItemType, int> gainTotals =
             AggregateItemAmounts(gains);
 
-        foreach (KeyValuePair<ItemData, int> cost in costTotals)
+        foreach (KeyValuePair<ItemType, int> cost in costTotals)
         {
             RemoveItemWithoutNotify(cost.Key, cost.Value);
         }
 
-        foreach (KeyValuePair<ItemData, int> gain in gainTotals)
+        foreach (KeyValuePair<ItemType, int> gain in gainTotals)
         {
             AddItemWithoutNotify(gain.Key, gain.Value, true);
         }
@@ -149,9 +149,9 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    public int GetItemCount(ItemData itemType)
+    public int GetItemCount(ItemType itemType)
     {
-        if (itemType == null || !items.TryGetValue(itemType, out int amount))
+        if (!items.TryGetValue(itemType, out int amount))
         {
             return 0;
         }
@@ -159,16 +159,12 @@ public class PlayerInventory : MonoBehaviour
         return amount;
     }
 
-    public List<KeyValuePair<ItemData, int>> GetSortedItems()
+    public List<KeyValuePair<ItemType, int>> GetSortedItems()
     {
-        List<KeyValuePair<ItemData, int>> sortedItems =
-            new List<KeyValuePair<ItemData, int>>(items);
+        List<KeyValuePair<ItemType, int>> sortedItems =
+            new List<KeyValuePair<ItemType, int>>(items);
 
-        sortedItems.Sort((a, b) => string.Compare(
-            a.Key != null ? a.Key.ItemId : string.Empty,
-            b.Key != null ? b.Key.ItemId : string.Empty,
-            StringComparison.Ordinal
-        ));
+        sortedItems.Sort((a, b) => a.Key.CompareTo(b.Key));
 
         return sortedItems;
     }
@@ -183,7 +179,7 @@ public class PlayerInventory : MonoBehaviour
             return;
         }
 
-        List<KeyValuePair<ItemData, int>> sortedItems =
+        List<KeyValuePair<ItemType, int>> sortedItems =
             GetSortedItems();
 
         for (int i = 0; i < sortedItems.Count; i++)
@@ -196,12 +192,12 @@ public class PlayerInventory : MonoBehaviour
     }
 
     private void AddItemWithoutNotify(
-        ItemData itemType,
+        ItemType itemType,
         int amount,
         bool showFloatingIcon
     )
     {
-        if (itemType == null || amount <= 0)
+        if (amount <= 0)
         {
             return;
         }
@@ -226,7 +222,7 @@ public class PlayerInventory : MonoBehaviour
     }
 
     private void RemoveItemWithoutNotify(
-        ItemData itemType,
+        ItemType itemType,
         int amount
     )
     {
@@ -249,7 +245,7 @@ public class PlayerInventory : MonoBehaviour
     }
 
     private bool HasItemTotals(
-        IReadOnlyDictionary<ItemData, int> totals
+        IReadOnlyDictionary<ItemType, int> totals
     )
     {
         if (totals == null)
@@ -257,7 +253,7 @@ public class PlayerInventory : MonoBehaviour
             return true;
         }
 
-        foreach (KeyValuePair<ItemData, int> item in totals)
+        foreach (KeyValuePair<ItemType, int> item in totals)
         {
             if (!HasItem(item.Key, item.Value))
             {
@@ -268,12 +264,12 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    private static Dictionary<ItemData, int> AggregateItemAmounts(
+    private static Dictionary<ItemType, int> AggregateItemAmounts(
         IReadOnlyList<ItemAmount> itemAmounts
     )
     {
-        Dictionary<ItemData, int> totals =
-            new Dictionary<ItemData, int>(ItemDataComparer.Instance);
+        Dictionary<ItemType, int> totals =
+            new Dictionary<ItemType, int>();
 
         if (itemAmounts == null)
         {
@@ -291,7 +287,7 @@ public class PlayerInventory : MonoBehaviour
                 continue;
             }
 
-            ItemData itemType = itemAmount.item;
+            ItemType itemType = itemAmount.item.itemType;
 
             if (!totals.ContainsKey(itemType))
             {

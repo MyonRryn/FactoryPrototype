@@ -277,7 +277,7 @@ public class WorkbenchUIController : MonoBehaviour
 
                 int currentAmount = playerInventory != null
                     ? playerInventory.GetItemCount(
-                        input.item
+                        input.item.itemType
                     )
                     : 0;
 
@@ -391,7 +391,7 @@ public class WorkbenchUIController : MonoBehaviour
 
             if (output != null && output.item != null)
             {
-                return output.item.Icon;
+                return output.item.icon;
             }
         }
 

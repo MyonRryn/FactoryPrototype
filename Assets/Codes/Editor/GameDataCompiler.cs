@@ -461,12 +461,29 @@ public static class GameDataCompiler
     {
         string normalized = NormalizeEnumToken(value);
 
-        if (normalized == "part")
+        switch (normalized)
         {
-            normalized = "component";
-        }
+            case "ore":
+                category = ItemCategory.Ore;
+                return true;
 
-        return Enum.TryParse(normalized, true, out category);
+            case "ingot":
+                category = ItemCategory.Ingot;
+                return true;
+
+            case "part":
+            case "component":
+                category = ItemCategory.Part;
+                return true;
+
+            case "alien":
+                category = ItemCategory.Alien;
+                return true;
+
+            default:
+                category = default;
+                return false;
+        }
     }
 
     private static bool TryParseMachineType(string value, out MachineType machineType)

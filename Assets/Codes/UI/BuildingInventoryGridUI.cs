@@ -11,11 +11,11 @@ public class BuildingInventoryGridUI : MonoBehaviour
         new List<InventorySlotButtonUI>();
 
     private BuildingInventory inventory;
-    private Action<int, ItemData, int> slotClicked;
+    private Action<int, ItemType, int> slotClicked;
 
     public void Bind(
         BuildingInventory buildingInventory,
-        Action<int, ItemData, int> onSlotClicked = null
+        Action<int, ItemType, int> onSlotClicked = null
     )
     {
         Unsubscribe();
@@ -68,7 +68,7 @@ public class BuildingInventoryGridUI : MonoBehaviour
             }
 
             int capturedIndex = i;
-            ItemData capturedType = slot.Item;
+            ItemType capturedType = slot.ItemType;
             int capturedAmount = slot.Amount;
 
             Action clickAction = null;
@@ -84,7 +84,7 @@ public class BuildingInventoryGridUI : MonoBehaviour
             }
 
             slotUIs[i].SetItem(
-                slot.Item,
+                slot.ItemType,
                 slot.Amount,
                 clickAction
             );

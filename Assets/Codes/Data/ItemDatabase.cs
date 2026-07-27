@@ -6,16 +6,19 @@ public class ItemDatabase : MonoBehaviour
 {
     public static ItemDatabase Instance { get; private set; }
 
-    [Header("Compiled Item Data")]
-    [SerializeField] private ItemCatalog catalog;
-    [SerializeField] private List<ItemData> fallbackItems = new List<ItemData>();
+    [Header("Item Data")]
+    [Tooltip("수동 등록 항목이 있으면 컴파일된 ItemCatalog와 함께 병합해.")]
+    [SerializeField] private List<ItemData> items = new List<ItemData>();
     [SerializeField] private Sprite defaultIcon;
 
-    private readonly Dictionary<string, ItemData> itemsById =
+    private readonly Dictionary<ItemType, ItemData> itemMap =
+        new Dictionary<ItemType, ItemData>();
+
+    private readonly Dictionary<string, ItemData> itemIdMap =
         new Dictionary<string, ItemData>(StringComparer.Ordinal);
 
-    private readonly Dictionary<string, ItemData> itemsByLegacyType =
-        new Dictionary<string, ItemData>(StringComparer.Ordinal);
+    private readonly Dictionary<string, ItemData> legacyTypeMap =
+        new Dictionary<string, ItemData>(StringComparer.OrdinalIgnoreCase);
 
     private void Awake()
     {
@@ -26,75 +29,85 @@ public class ItemDatabase : MonoBehaviour
         }
 
         Instance = this;
-        ResolveCatalog();
-        BuildMaps();
+        BuildMap();
     }
 
     private void OnValidate()
     {
         if (!Application.isPlaying)
         {
-            ResolveCatalog();
-            BuildMaps();
+            BuildMap();
         }
     }
 
-    private void ResolveCatalog()
+    private void BuildMap()
     {
-        if (catalog == null)
+        itemMap.Clear();
+        itemIdMap.Clear();
+        legacyTypeMap.Clear();
+
+        // 기존에 Inspector에서 직접 등록한 에셋을 먼저 반영해.
+        AddItems(items, false);
+
+        // JSON 컴파일러가 만든 카탈로그를 최종 기준으로 덮어써.
+        ItemCatalog catalog = Resources.Load<ItemCatalog>("MOTE/ItemCatalog");
+
+        if (catalog != null)
         {
-            catalog = Resources.Load<ItemCatalog>("MOTE/ItemCatalog");
+            AddItems(catalog.Items, true);
         }
     }
 
-    private void BuildMaps()
+    private void AddItems(IReadOnlyList<ItemData> source, bool overwrite)
     {
-        itemsById.Clear();
-        itemsByLegacyType.Clear();
-
-        IReadOnlyList<ItemData> sourceItems =
-            catalog != null ? catalog.Items : fallbackItems;
-
-        if (sourceItems == null)
+        if (source == null)
         {
             return;
         }
 
-        for (int i = 0; i < sourceItems.Count; i++)
+        for (int i = 0; i < source.Count; i++)
         {
-            ItemData item = sourceItems[i];
+            ItemData itemData = source[i];
 
-            if (item == null)
+            if (itemData == null)
             {
                 continue;
             }
 
-            if (string.IsNullOrWhiteSpace(item.ItemId))
+            if (!string.IsNullOrWhiteSpace(itemData.ItemId))
             {
-                Debug.LogWarning($"ItemDatabase에 ID가 없는 ItemData가 있어: {item.name}");
-                continue;
+                AddOrSet(itemIdMap, itemData.ItemId, itemData, overwrite);
             }
 
-            if (itemsById.ContainsKey(item.ItemId))
+            if (!string.IsNullOrWhiteSpace(itemData.LegacyType))
             {
-                Debug.LogWarning($"중복된 itemId가 ItemDatabase에 등록되어 있어: {item.ItemId}");
-                continue;
+                AddOrSet(legacyTypeMap, itemData.LegacyType, itemData, overwrite);
             }
 
-            itemsById.Add(item.ItemId, item);
-
-            if (!string.IsNullOrWhiteSpace(item.LegacyType))
+            if (itemData.TryGetLegacyItemType(out ItemType legacyItemType))
             {
-                if (itemsByLegacyType.ContainsKey(item.LegacyType))
-                {
-                    Debug.LogWarning($"중복된 legacyType이 ItemDatabase에 등록되어 있어: {item.LegacyType}");
-                }
-                else
-                {
-                    itemsByLegacyType.Add(item.LegacyType, item);
-                }
+                AddOrSet(itemMap, legacyItemType, itemData, overwrite);
             }
         }
+    }
+
+    private static void AddOrSet<TKey>(
+        Dictionary<TKey, ItemData> map,
+        TKey key,
+        ItemData value,
+        bool overwrite
+    )
+    {
+        if (overwrite || !map.ContainsKey(key))
+        {
+            map[key] = value;
+        }
+    }
+
+    public ItemData GetItemData(ItemType itemType)
+    {
+        itemMap.TryGetValue(itemType, out ItemData itemData);
+        return itemData;
     }
 
     public ItemData GetItemData(string itemId)
@@ -104,8 +117,8 @@ public class ItemDatabase : MonoBehaviour
             return null;
         }
 
-        itemsById.TryGetValue(itemId, out ItemData item);
-        return item;
+        itemIdMap.TryGetValue(itemId.Trim(), out ItemData itemData);
+        return itemData;
     }
 
     public ItemData GetItemDataByLegacyType(string legacyType)
@@ -115,29 +128,31 @@ public class ItemDatabase : MonoBehaviour
             return null;
         }
 
-        itemsByLegacyType.TryGetValue(legacyType, out ItemData item);
-        return item;
+        legacyTypeMap.TryGetValue(legacyType.Trim(), out ItemData itemData);
+        return itemData;
     }
 
-    public string GetItemName(ItemData item)
+    public string GetItemName(ItemType itemType)
     {
-        return item != null ? item.DisplayName : "알 수 없는 아이템";
+        ItemData itemData = GetItemData(itemType);
+        return itemData != null ? itemData.DisplayName : itemType.ToString();
     }
 
-    public Sprite GetIcon(ItemData item)
+    public Sprite GetIcon(ItemType itemType)
     {
-        return item != null && item.Icon != null ? item.Icon : defaultIcon;
+        ItemData itemData = GetItemData(itemType);
+
+        if (itemData != null && itemData.Icon != null)
+        {
+            return itemData.Icon;
+        }
+
+        return defaultIcon;
     }
 
-    public Sprite GetWorldSprite(ItemData item)
+    public int GetMaxStack(ItemType itemType)
     {
-        return item != null && item.WorldSprite != null
-            ? item.WorldSprite
-            : defaultIcon;
-    }
-
-    public int GetMaxStack(ItemData item)
-    {
-        return item != null ? item.MaxStack : 1;
+        ItemData itemData = GetItemData(itemType);
+        return itemData != null ? itemData.MaxStack : 999;
     }
 }

@@ -191,12 +191,12 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return false;
         }
 
-        if (!CanAcceptInput(item.Item))
+        if (!CanAcceptInput(item.ItemType))
         {
             if (showDebugLog)
             {
                 Debug.Log(
-                    $"{name}: {item.Item}은(는) " +
+                    $"{name}: {item.ItemType}은(는) " +
                     $"{recipe.recipeName} 레시피의 입력 재료가 아니어서 받지 않아."
                 );
             }
@@ -204,7 +204,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return false;
         }
 
-        int remainingAmount = inputInventory.AddItem(item.Item, 1);
+        int remainingAmount = inputInventory.AddItem(item.ItemType, 1);
 
         if (remainingAmount > 0)
         {
@@ -238,7 +238,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return;
         }
 
-        if (!TryGetPrimaryInputType(out ItemData inputType))
+        if (!TryGetPrimaryInputType(out ItemType inputType))
         {
             RefundConsumedInputsToBuffer();
             return;
@@ -339,7 +339,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return;
         }
 
-        if (!TryGetPrimaryOutputType(out ItemData outputType))
+        if (!TryGetPrimaryOutputType(out ItemType outputType))
         {
             return;
         }
@@ -355,10 +355,10 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             ChangeInternalItemToOutput();
         }
 
-        Dictionary<ItemData, int> outputs =
+        Dictionary<ItemType, int> outputs =
             BuildItemAmountMap(recipe.outputs);
 
-        foreach (KeyValuePair<ItemData, int> output in outputs)
+        foreach (KeyValuePair<ItemType, int> output in outputs)
         {
             int remainingAmount = outputInventory.AddItem(
                 output.Key,
@@ -398,7 +398,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return;
         }
 
-        if (!TryGetNextOutputItem(out ItemData outputType))
+        if (!TryGetNextOutputItem(out ItemType outputType))
         {
             ClearInternalItem();
             return;
@@ -460,7 +460,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         hasChangedToOutput = false;
     }
 
-    private void EnsureOutputItemVisual(ItemData outputType)
+    private void EnsureOutputItemVisual(ItemType outputType)
     {
         if (internalItem == null)
         {
@@ -469,7 +469,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return;
         }
 
-        if (!ItemDataIdentity.Same(internalItem.Item, outputType))
+        if (internalItem.ItemType != outputType)
         {
             internalItem.Initialize(outputType, GetIcon(outputType));
         }
@@ -480,7 +480,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     }
 
     private ItemOnBelt CreateInternalItem(
-        ItemData itemType,
+        ItemType itemType,
         Vector3 worldPosition
     )
     {
@@ -554,7 +554,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return false;
         }
 
-        Dictionary<ItemData, int> inputs =
+        Dictionary<ItemType, int> inputs =
             BuildItemAmountMap(recipe.inputs);
 
         if (inputs.Count == 0)
@@ -562,7 +562,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return false;
         }
 
-        foreach (KeyValuePair<ItemData, int> input in inputs)
+        foreach (KeyValuePair<ItemType, int> input in inputs)
         {
             if (!inputInventory.HasItem(input.Key, input.Value))
             {
@@ -575,13 +575,13 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
 
     private bool ConsumeRequiredInputs()
     {
-        Dictionary<ItemData, int> inputs =
+        Dictionary<ItemType, int> inputs =
             BuildItemAmountMap(recipe.inputs);
 
-        Dictionary<ItemData, int> removedInputs =
-            new Dictionary<ItemData, int>(ItemDataComparer.Instance);
+        Dictionary<ItemType, int> removedInputs =
+            new Dictionary<ItemType, int>();
 
-        foreach (KeyValuePair<ItemData, int> input in inputs)
+        foreach (KeyValuePair<ItemType, int> input in inputs)
         {
             if (inputInventory.RemoveItem(input.Key, input.Value))
             {
@@ -595,7 +595,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
 
             // 앞에서 이미 빠진 재료가 있다면 전부 되돌려서
             // 부분 소비 상태가 남지 않게 해.
-            foreach (KeyValuePair<ItemData, int> removed in removedInputs)
+            foreach (KeyValuePair<ItemType, int> removed in removedInputs)
             {
                 inputInventory.AddItem(removed.Key, removed.Value);
             }
@@ -613,10 +613,10 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return;
         }
 
-        Dictionary<ItemData, int> inputs =
+        Dictionary<ItemType, int> inputs =
             BuildItemAmountMap(recipe.inputs);
 
-        foreach (KeyValuePair<ItemData, int> input in inputs)
+        foreach (KeyValuePair<ItemType, int> input in inputs)
         {
             int remaining = inputInventory.AddItem(input.Key, input.Value);
 
@@ -650,7 +650,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             return false;
         }
 
-        Dictionary<ItemData, int> outputs =
+        Dictionary<ItemType, int> outputs =
             BuildItemAmountMap(recipe.outputs);
 
         if (outputs.Count == 0)
@@ -671,7 +671,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         return TryGetNextOutputItem(out _);
     }
 
-    private bool TryGetNextOutputItem(out ItemData itemType)
+    private bool TryGetNextOutputItem(out ItemType itemType)
     {
         itemType = default;
 
@@ -689,7 +689,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
                 continue;
             }
 
-            ItemData candidate = output.item;
+            ItemType candidate = output.item.itemType;
 
             if (outputInventory.GetItemCount(candidate) <= 0)
             {
@@ -703,19 +703,19 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         return false;
     }
 
-    private bool TryGetPrimaryInputType(out ItemData itemType)
+    private bool TryGetPrimaryInputType(out ItemType itemType)
     {
         return TryGetFirstUsableType(recipe.inputs, out itemType);
     }
 
-    private bool TryGetPrimaryOutputType(out ItemData itemType)
+    private bool TryGetPrimaryOutputType(out ItemType itemType)
     {
         return TryGetFirstUsableType(recipe.outputs, out itemType);
     }
 
     private bool TryGetFirstUsableType(
         List<ItemAmount> itemAmounts,
-        out ItemData itemType
+        out ItemType itemType
     )
     {
         itemType = default;
@@ -732,7 +732,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
                 continue;
             }
 
-            itemType = itemAmounts[i].item;
+            itemType = itemAmounts[i].item.itemType;
             return true;
         }
 
@@ -743,7 +743,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     /// 현재 연결된 레시피가 해당 아이템을 입력 재료로 사용하는지 확인해.
     /// false를 반환하면 컨베이어 아이템은 제거되지 않고 벨트 위에 남아.
     /// </summary>
-    public bool CanAcceptInput(ItemData itemType)
+    public bool CanAcceptInput(ItemType itemType)
     {
         return IsValidRecipe() && recipe.AcceptsInput(itemType);
     }
@@ -763,12 +763,12 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             itemAmount.amount > 0;
     }
 
-    private Dictionary<ItemData, int> BuildItemAmountMap(
+    private Dictionary<ItemType, int> BuildItemAmountMap(
         List<ItemAmount> itemAmounts
     )
     {
-        Dictionary<ItemData, int> result =
-            new Dictionary<ItemData, int>(ItemDataComparer.Instance);
+        Dictionary<ItemType, int> result =
+            new Dictionary<ItemType, int>();
 
         if (itemAmounts == null)
         {
@@ -784,7 +784,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
                 continue;
             }
 
-            ItemData itemType = itemAmount.item;
+            ItemType itemType = itemAmount.item.itemType;
 
             if (!result.ContainsKey(itemType))
             {
@@ -812,10 +812,10 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         // 해체할 때 그 재료도 다시 돌려줘.
         if (isCrafting && IsValidRecipe())
         {
-            Dictionary<ItemData, int> consumedInputs =
+            Dictionary<ItemType, int> consumedInputs =
                 BuildItemAmountMap(recipe.inputs);
 
-            foreach (KeyValuePair<ItemData, int> input in consumedInputs)
+            foreach (KeyValuePair<ItemType, int> input in consumedInputs)
             {
                 playerInventory.AddItem(input.Key, input.Value);
                 collectedAmount += input.Value;
@@ -1036,21 +1036,14 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         );
     }
 
-    private Sprite GetIcon(ItemData itemType)
+    private Sprite GetIcon(ItemType itemType)
     {
-        if (itemType == null)
+        if (ItemDatabase.Instance == null)
         {
             return null;
         }
 
-        if (itemType.WorldSprite != null)
-        {
-            return itemType.WorldSprite;
-        }
-
-        return ItemDatabase.Instance != null
-            ? ItemDatabase.Instance.GetWorldSprite(itemType)
-            : null;
+        return ItemDatabase.Instance.GetIcon(itemType);
     }
 
     private void ClearInternalItem()

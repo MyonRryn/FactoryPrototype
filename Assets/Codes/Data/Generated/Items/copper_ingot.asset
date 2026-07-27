@@ -15,6 +15,7 @@ MonoBehaviour:
   itemId: copper_ingot
   legacyType: CopperIngot
   itemName: "\uAD6C\uB9AC \uC8FC\uAD34"
+  legacySerializedItemType: 5
   icon: {fileID: 6741135714403567552, guid: 06d0663f11ef24d4bb618763ba868565, type: 3}
   worldSprite: {fileID: 6741135714403567552, guid: 06d0663f11ef24d4bb618763ba868565, type: 3}
   category: 1

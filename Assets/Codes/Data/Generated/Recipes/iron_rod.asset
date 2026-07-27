@@ -20,6 +20,6 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: c0ebadae5fbe10f42860fb7499a1c83d, type: 2}
     amount: 1
   outputs:
-  - item: {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
+  - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
     amount: 1
   unlockTier: 0

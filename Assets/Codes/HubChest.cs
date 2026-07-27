@@ -1,18 +1,18 @@
 using UnityEngine;
 
-public class HubChest : MonoBehaviour, IHubInteractable
+public class HubChest : ProximityInteractableBehaviour, IHubInteractable
 {
     [SerializeField] private BuildingInventory chestInventory;
     [SerializeField] private ChestUIController chestUI;
 
-    public string InteractionName => "상자";
+    public override string InteractionName => "상자";
 
     private void Awake()
     {
         ResolveReferences();
     }
 
-    public void Interact(PlayerInventory playerInventory)
+    public override void Interact(PlayerInventory playerInventory)
     {
         ResolveReferences();
 

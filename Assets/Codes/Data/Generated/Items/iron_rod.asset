@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: iron_rod
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: iron_rod
-  legacyType: 
+  legacyType: IronRod
   itemName: "\uCCA0\uBD09"
+  legacySerializedItemType: 8
   icon: {fileID: 3445731381831665075, guid: b1a044b5981db9040bf77f87630607a1, type: 3}
   worldSprite: {fileID: 3445731381831665075, guid: b1a044b5981db9040bf77f87630607a1, type: 3}
   category: 2

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: cable
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: cable
-  legacyType: 
+  legacyType: Cable
   itemName: "\uC804\uC120 \uCF00\uC774\uBE14"
+  legacySerializedItemType: 11
   icon: {fileID: -1064732795094043814, guid: 8d8d6212da410694194644f131c30eef, type: 3}
   worldSprite: {fileID: -1064732795094043814, guid: 8d8d6212da410694194644f131c30eef, type: 3}
   category: 2

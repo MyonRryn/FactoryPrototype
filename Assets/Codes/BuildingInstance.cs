@@ -5,13 +5,13 @@ public class BuildingInstance : MonoBehaviour
 {
     public Vector3Int CellPosition { get; private set; }
     public IReadOnlyList<Vector3Int> OccupiedCells => occupiedCells;
-    public ItemData CostItemType { get; private set; }
+    public ItemType CostItemType { get; private set; }
     public int CostAmount { get; private set; }
     public int RotationIndex { get; private set; }
 
     private List<Vector3Int> occupiedCells = new List<Vector3Int>();
 
-    public void Initialize(Vector3Int cellPosition, ItemData costItemType, int costAmount)
+    public void Initialize(Vector3Int cellPosition, ItemType costItemType, int costAmount)
     {
         List<Vector3Int> cells = new List<Vector3Int>();
         cells.Add(cellPosition);
@@ -22,7 +22,7 @@ public class BuildingInstance : MonoBehaviour
     public void Initialize(
         Vector3Int cellPosition,
         List<Vector3Int> occupiedCells,
-        ItemData costItemType,
+        ItemType costItemType,
         int costAmount,
         int rotationIndex
     )

@@ -15,6 +15,7 @@ MonoBehaviour:
   itemId: coal
   legacyType: Coal
   itemName: "\uC11D\uD0C4"
+  legacySerializedItemType: 1
   icon: {fileID: 2179892525671600248, guid: 70b2d5abcdc1ec74a8fb3840b73a6d1a, type: 3}
   worldSprite: {fileID: 2179892525671600248, guid: 70b2d5abcdc1ec74a8fb3840b73a6d1a, type: 3}
   category: 0

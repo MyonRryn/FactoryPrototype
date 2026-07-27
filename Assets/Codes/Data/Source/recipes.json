@@ -7,10 +7,16 @@
       "machineId": "refiner",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "iron_ore", "amount": 1 }
+        {
+          "itemId": "iron_ore",
+          "amount": 1
+        }
       ],
       "outputs": [
-        { "itemId": "iron_ingot", "amount": 1 }
+        {
+          "itemId": "iron_ingot",
+          "amount": 1
+        }
       ]
     },
     {
@@ -19,10 +25,16 @@
       "machineId": "refiner",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "gold_ore", "amount": 1 }
+        {
+          "itemId": "gold_ore",
+          "amount": 1
+        }
       ],
       "outputs": [
-        { "itemId": "gold_ingot", "amount": 1 }
+        {
+          "itemId": "gold_ingot",
+          "amount": 1
+        }
       ]
     },
     {
@@ -31,10 +43,16 @@
       "machineId": "refiner",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "copper_ore", "amount": 1 }
+        {
+          "itemId": "copper_ore",
+          "amount": 1
+        }
       ],
       "outputs": [
-        { "itemId": "copper_ingot", "amount": 1 }
+        {
+          "itemId": "copper_ingot",
+          "amount": 1
+        }
       ]
     },
     {
@@ -43,10 +61,16 @@
       "machineId": "constructor",
       "duration": 4.0,
       "inputs": [
-        { "itemId": "iron_ingot", "amount": 2 }
+        {
+          "itemId": "iron_ingot",
+          "amount": 2
+        }
       ],
       "outputs": [
-        { "itemId": "iron_plate", "amount": 1 }
+        {
+          "itemId": "iron_plate",
+          "amount": 1
+        }
       ]
     },
     {
@@ -55,10 +79,16 @@
       "machineId": "constructor",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "iron_ingot", "amount": 1 }
+        {
+          "itemId": "iron_ingot",
+          "amount": 1
+        }
       ],
       "outputs": [
-        { "itemId": "iron_plate", "amount": 1 }
+        {
+          "itemId": "iron_rod",
+          "amount": 1
+        }
       ]
     },
     {
@@ -67,10 +97,16 @@
       "machineId": "constructor",
       "duration": 4.0,
       "inputs": [
-        { "itemId": "iron_rod", "amount": 1 }
+        {
+          "itemId": "iron_rod",
+          "amount": 1
+        }
       ],
       "outputs": [
-        { "itemId": "screws", "amount": 3 }
+        {
+          "itemId": "screws",
+          "amount": 3
+        }
       ]
     },
     {
@@ -79,10 +115,16 @@
       "machineId": "constructor",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "copper_ingot", "amount": 1 }
+        {
+          "itemId": "copper_ingot",
+          "amount": 1
+        }
       ],
       "outputs": [
-        { "itemId": "copper_wire", "amount": 2 }
+        {
+          "itemId": "copper_wire",
+          "amount": 2
+        }
       ]
     },
     {
@@ -91,10 +133,16 @@
       "machineId": "constructor",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "copper_wire", "amount": 2 }
+        {
+          "itemId": "copper_wire",
+          "amount": 2
+        }
       ],
       "outputs": [
-        { "itemId": "cable", "amount": 2 }
+        {
+          "itemId": "cable",
+          "amount": 2
+        }
       ]
     },
     {
@@ -103,10 +151,16 @@
       "machineId": "constructor",
       "duration": 4.0,
       "inputs": [
-        { "itemId": "copper_ingot", "amount": 2 }
+        {
+          "itemId": "copper_ingot",
+          "amount": 2
+        }
       ],
       "outputs": [
-        { "itemId": "copper_plate", "amount": 1 }
+        {
+          "itemId": "copper_plate",
+          "amount": 1
+        }
       ]
     }
   ]

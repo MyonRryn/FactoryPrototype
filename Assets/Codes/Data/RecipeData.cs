@@ -6,15 +6,22 @@ public class RecipeData : ScriptableObject
 {
     public string recipeId;
     public string recipeName;
+
     public MachineType machineType;
+
     public float craftTime = 1f;
+
     public List<ItemAmount> inputs = new List<ItemAmount>();
     public List<ItemAmount> outputs = new List<ItemAmount>();
+
     public int unlockTier;
 
-    public bool AcceptsInput(ItemData item)
+    /// <summary>
+    /// 이 레시피가 해당 아이템을 입력 재료로 사용하는지 확인해.
+    /// </summary>
+    public bool AcceptsInput(ItemType itemType)
     {
-        if (item == null || inputs == null)
+        if (inputs == null)
         {
             return false;
         }
@@ -23,12 +30,15 @@ public class RecipeData : ScriptableObject
         {
             ItemAmount input = inputs[i];
 
-            if (input == null || input.item == null || input.amount <= 0)
+            if (input == null ||
+                input.item == null ||
+                input.amount <= 0)
             {
                 continue;
             }
 
-            if (ItemDataIdentity.Same(input.item, item))
+            if (input.item.TryGetLegacyItemType(out ItemType inputType) &&
+                inputType == itemType)
             {
                 return true;
             }
@@ -36,24 +46,29 @@ public class RecipeData : ScriptableObject
 
         return false;
     }
+
 #if UNITY_EDITOR
     public void ApplyCompiledData(
-        string newRecipeId,
-        string newRecipeName,
-        MachineType newMachineType,
-        float newCraftTime,
-        List<ItemAmount> newInputs,
-        List<ItemAmount> newOutputs,
-        int newUnlockTier
+        string compiledRecipeId,
+        string compiledRecipeName,
+        MachineType compiledMachineType,
+        float compiledCraftTime,
+        List<ItemAmount> compiledInputs,
+        List<ItemAmount> compiledOutputs,
+        int compiledUnlockTier
     )
     {
-        recipeId = newRecipeId;
-        recipeName = newRecipeName;
-        machineType = newMachineType;
-        craftTime = Mathf.Max(0.01f, newCraftTime);
-        inputs = newInputs ?? new List<ItemAmount>();
-        outputs = newOutputs ?? new List<ItemAmount>();
-        unlockTier = Mathf.Max(0, newUnlockTier);
+        recipeId = compiledRecipeId == null ? string.Empty : compiledRecipeId.Trim();
+        recipeName = compiledRecipeName == null ? string.Empty : compiledRecipeName.Trim();
+        machineType = compiledMachineType;
+        craftTime = Mathf.Max(0.01f, compiledCraftTime);
+        inputs = compiledInputs != null
+            ? new List<ItemAmount>(compiledInputs)
+            : new List<ItemAmount>();
+        outputs = compiledOutputs != null
+            ? new List<ItemAmount>(compiledOutputs)
+            : new List<ItemAmount>();
+        unlockTier = Mathf.Max(0, compiledUnlockTier);
     }
 #endif
 }

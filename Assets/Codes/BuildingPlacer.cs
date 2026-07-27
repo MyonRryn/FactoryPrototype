@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using UnityEngine.Serialization;
 
 public class BuildingPlacer : MonoBehaviour
 {
@@ -12,13 +11,8 @@ public class BuildingPlacer : MonoBehaviour
         public GameObject prefab;
 
         [Header("Cost")]
-        public ItemData costItem;
-
-        [FormerlySerializedAs("costItemType")]
-        [SerializeField, HideInInspector] private ItemType legacyCostItemType = ItemType.IronOre;
-
+        public ItemType costItemType = ItemType.IronOre;
         public int costAmount = 5;
-        public ItemData CostItem => LegacyItemReference.Resolve(costItem, legacyCostItemType);
 
         [Header("Placement")]
         public Vector2Int footprintSize = new Vector2Int(2, 1);
@@ -81,6 +75,11 @@ public class BuildingPlacer : MonoBehaviour
     [SerializeField] private Vector2 defaultBuildingColliderSize = new Vector2(2f, 1f);
     [SerializeField] private Vector2 defaultBuildingColliderOffset = Vector2.zero;
 
+    [Header("Hub Part Collision")]
+    [Tooltip("작업대·상자·로봇 좌석에 Collider2D가 없을 때 자동 생성할 크기야.")]
+    [SerializeField] private Vector2 defaultHubPartColliderSize = new Vector2(0.9f, 0.9f);
+    [SerializeField] private Vector2 defaultHubPartColliderOffset = Vector2.zero;
+
     [Header("Mode Border UI")]
     [SerializeField] private ModeBorderUI modeBorderUI;
 
@@ -125,6 +124,11 @@ public class BuildingPlacer : MonoBehaviour
             this.visualKind = visualKind;
             this.turnDirection = turnDirection;
         }
+    }
+
+    public bool IsCellOccupied(Vector3Int cellPosition)
+    {
+        return placedBuildings.ContainsKey(cellPosition);
     }
 
     private void Update()
@@ -924,27 +928,14 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (recipe.costAmount > 0)
+        if (recipe.costAmount > 0 && !playerInventory.HasItem(recipe.costItemType, recipe.costAmount))
         {
-            if (recipe.CostItem == null)
+            if (showLog)
             {
-                if (showLog)
-                {
-                    Debug.LogWarning($"{recipe.buildingName}의 설치 비용 ItemData가 연결되어 있지 않아.");
-                }
-
-                return false;
+                Debug.Log("설치 비용 부족: " + recipe.costItemType + " " + recipe.costAmount + "개 필요");
             }
 
-            if (!playerInventory.HasItem(recipe.CostItem, recipe.costAmount))
-            {
-                if (showLog)
-                {
-                    Debug.Log("설치 비용 부족: " + recipe.CostItem + " " + recipe.costAmount + "개 필요");
-                }
-
-                return false;
-            }
+            return false;
         }
 
         if (requireGroundTile && groundTilemap == null)
@@ -992,13 +983,7 @@ public class BuildingPlacer : MonoBehaviour
             return true;
         }
 
-        if (recipe.CostItem == null)
-        {
-            Debug.LogWarning($"{recipe.buildingName}의 설치 비용 ItemData가 연결되어 있지 않아.");
-            return false;
-        }
-
-        return playerInventory.RemoveItem(recipe.CostItem, recipe.costAmount);
+        return playerInventory.RemoveItem(recipe.costItemType, recipe.costAmount);
     }
 
     private List<Vector3Int> GetBuildingFootprint(Vector3Int anchorCell, Vector2Int footprintSize, int rotationIndex)
@@ -1103,7 +1088,7 @@ public class BuildingPlacer : MonoBehaviour
         buildingInstance.Initialize(
             anchorCell,
             new List<Vector3Int>(footprintCells),
-            recipe.CostItem,
+            recipe.costItemType,
             recipe.costAmount,
             appliedRotationIndex
         );
@@ -1141,7 +1126,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (!resourceMap.TryGetResourceType(anchorCell, out ItemData resourceType))
+        if (!resourceMap.TryGetResourceType(anchorCell, out ItemType resourceType))
         {
             return;
         }
@@ -1341,15 +1326,24 @@ public class BuildingPlacer : MonoBehaviour
 
     private void SetupPlacedBuildingCollision(GameObject building)
     {
-        if (!enablePlacedBuildingCollision)
+        if (!enablePlacedBuildingCollision || building == null)
         {
             return;
         }
 
-        // 컨베이어 / 병합기 / 분배기는 플레이어를 막지 않게 함
+        // 허브는 바닥 전체는 통과할 수 있지만,
+        // 작업대·상자·로봇 좌석은 플레이어를 막아야 해.
+        if (building.GetComponentInChildren<HubBuilding>(true) != null)
+        {
+            SetupHubPartCollision(building);
+            return;
+        }
+
+        // 컨베이어 / 병합기 / 분배기 등은 플레이어를 막지 않게 함
         if (IsPassableLogisticsBuilding(building))
         {
-            Collider2D[] passableColliders = building.GetComponentsInChildren<Collider2D>(true);
+            Collider2D[] passableColliders =
+                building.GetComponentsInChildren<Collider2D>(true);
 
             for (int i = 0; i < passableColliders.Length; i++)
             {
@@ -1371,6 +1365,75 @@ public class BuildingPlacer : MonoBehaviour
             colliders = building.GetComponentsInChildren<Collider2D>(true);
 
             Debug.Log("설치된 건물에 Collider2D가 없어서 BoxCollider2D를 자동으로 추가했어.");
+        }
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            colliders[i].enabled = true;
+            colliders[i].isTrigger = false;
+        }
+    }
+
+    private void SetupHubPartCollision(GameObject hubObject)
+    {
+        Collider2D[] allHubColliders =
+            hubObject.GetComponentsInChildren<Collider2D>(true);
+
+        // 허브 바닥이나 루트에 붙은 큰 콜라이더는 모두 끄고,
+        // 아래 세 기능물의 콜라이더만 다시 켜.
+        for (int i = 0; i < allHubColliders.Length; i++)
+        {
+            allHubColliders[i].enabled = false;
+        }
+
+        HubRobotSeat[] robotSeats =
+            hubObject.GetComponentsInChildren<HubRobotSeat>(true);
+        HubWorkbench[] workbenches =
+            hubObject.GetComponentsInChildren<HubWorkbench>(true);
+        HubChest[] chests =
+            hubObject.GetComponentsInChildren<HubChest>(true);
+
+        for (int i = 0; i < robotSeats.Length; i++)
+        {
+            EnableHubPartColliders(robotSeats[i]);
+        }
+
+        for (int i = 0; i < workbenches.Length; i++)
+        {
+            EnableHubPartColliders(workbenches[i]);
+        }
+
+        for (int i = 0; i < chests.Length; i++)
+        {
+            EnableHubPartColliders(chests[i]);
+        }
+    }
+
+    private void EnableHubPartColliders(MonoBehaviour hubPart)
+    {
+        if (hubPart == null)
+        {
+            return;
+        }
+
+        Collider2D[] colliders =
+            hubPart.GetComponentsInChildren<Collider2D>(true);
+
+        if (colliders.Length == 0 && addColliderIfMissing)
+        {
+            BoxCollider2D collider =
+                hubPart.gameObject.AddComponent<BoxCollider2D>();
+
+            collider.size = defaultHubPartColliderSize;
+            collider.offset = defaultHubPartColliderOffset;
+            collider.isTrigger = false;
+
+            colliders = new Collider2D[] { collider };
+
+            Debug.Log(
+                hubPart.name +
+                "에 Collider2D가 없어서 허브 기능물용 BoxCollider2D를 자동으로 추가했어."
+            );
         }
 
         for (int i = 0; i < colliders.Length; i++)
@@ -1427,27 +1490,8 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        MonoBehaviour[] behaviours =
-            clickedBuilding.GetComponentsInChildren<MonoBehaviour>(true);
-
-        for (int i = 0; i < behaviours.Length; i++)
-        {
-            if (!(behaviours[i] is IBuildingCellInteractable interactable))
-            {
-                continue;
-            }
-
-            if (interactable.TryInteractAtCell(
-                cellPosition,
-                playerInventory
-            ))
-            {
-                lastClickedBuilding = null;
-                lastClickTime = -999f;
-                return;
-            }
-        }
-
+        // 작업대와 상자는 PlayerInteractionController가 E 입력으로 처리해.
+        // 마우스 상호작용은 기존 채굴기 더블클릭 회수만 남겨둬.
         if (clickedBuilding.GetComponent<MinerBuilding>() != null)
         {
             TryCollectFromBuildingByDoubleClick(cellPosition);
@@ -1703,12 +1747,6 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (buildingInstance.CostItemType == null)
-        {
-            Debug.LogWarning("해체 비용 아이템 참조가 없어서 환급하지 못했어.");
-            return;
-        }
-
         playerInventory.AddItem(buildingInstance.CostItemType, refundAmount);
 
         Debug.Log("해체 회수: " + buildingInstance.CostItemType + " +" + refundAmount);
@@ -1818,6 +1856,14 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < constructorBuildings.Length; i++)
         {
             constructorBuildings[i].enabled = false;
+        }
+
+        ProximityInteractableBehaviour[] proximityInteractables =
+            ghost.GetComponentsInChildren<ProximityInteractableBehaviour>(true);
+
+        for (int i = 0; i < proximityInteractables.Length; i++)
+        {
+            proximityInteractables[i].enabled = false;
         }
 
         StorageInputReceiver[] storageInputReceivers =

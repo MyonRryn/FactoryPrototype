@@ -273,14 +273,14 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
         return currentItem != null;
     }
 
-    public ItemData GetCurrentItemType()
+    public ItemType GetCurrentItemType()
     {
         if (currentItem == null)
         {
             return default;
         }
 
-        return currentItem.Item;
+        return currentItem.ItemType;
     }
 
     public int CollectCurrentItemToInventory(PlayerInventory inventory)
@@ -295,7 +295,7 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
             return 0;
         }
 
-        ItemData itemType = currentItem.Item;
+        ItemType itemType = currentItem.ItemType;
 
         inventory.AddItem(itemType, 1);
 

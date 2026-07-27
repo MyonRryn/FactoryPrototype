@@ -1,24 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 public class ResourceMap : MonoBehaviour
 {
     [System.Serializable]
     private class ResourceSpawnEntry
     {
-        public ItemData item;
-
-        [FormerlySerializedAs("resourceType")]
-        [SerializeField, HideInInspector] private ItemType legacyResourceType = ItemType.IronOre;
-
+        public ItemType resourceType;
         public GameObject nodePrefab;
         public int count = 10;
-
-        public ItemData ResolveItem()
-        {
-            return LegacyItemReference.Resolve(item, legacyResourceType);
-        }
     }
 
     [Header("References")]
@@ -32,19 +22,22 @@ public class ResourceMap : MonoBehaviour
     [Header("Resource Settings")]
     [SerializeField] private List<ResourceSpawnEntry> resourcesToSpawn = new List<ResourceSpawnEntry>();
 
-    private readonly Dictionary<Vector3Int, ItemData> resourcesByCell =
-        new Dictionary<Vector3Int, ItemData>();
+    private Dictionary<Vector3Int, ItemType> resourcesByCell = new Dictionary<Vector3Int, ItemType>();
+    private Dictionary<Vector3Int, Transform> resourceTransformsByCell = new Dictionary<Vector3Int, Transform>();
 
     private void Start()
     {
         GenerateResources();
     }
 
-    public bool HasResource(Vector3Int cellPosition, ItemData item)
+    public bool HasResource(Vector3Int cellPosition, ItemType resourceType)
     {
-        return item != null &&
-            resourcesByCell.TryGetValue(cellPosition, out ItemData storedItem) &&
-            ItemDataIdentity.Same(storedItem, item);
+        if (!resourcesByCell.ContainsKey(cellPosition))
+        {
+            return false;
+        }
+
+        return resourcesByCell[cellPosition] == resourceType;
     }
 
     public bool HasAnyResource(Vector3Int cellPosition)
@@ -52,24 +45,24 @@ public class ResourceMap : MonoBehaviour
         return resourcesByCell.ContainsKey(cellPosition);
     }
 
-    public bool TryGetResourceType(Vector3Int cellPosition, out ItemData item)
+    public bool TryGetResourceType(Vector3Int cellPosition, out ItemType resourceType)
     {
-        return resourcesByCell.TryGetValue(cellPosition, out item);
+        if (resourcesByCell.TryGetValue(cellPosition, out resourceType))
+        {
+            return true;
+        }
+
+        resourceType = default;
+        return false;
     }
 
     public bool TryFindNearbyResourceCell(
         Vector3Int centerCell,
         int range,
-        ItemData item,
+        ItemType resourceType,
         out Vector3Int foundCell
     )
     {
-        if (item == null)
-        {
-            foundCell = Vector3Int.zero;
-            return false;
-        }
-
         for (int x = -range; x <= range; x++)
         {
             for (int y = -range; y <= range; y++)
@@ -80,7 +73,7 @@ public class ResourceMap : MonoBehaviour
                     centerCell.z
                 );
 
-                if (HasResource(checkCell, item))
+                if (HasResource(checkCell, resourceType))
                 {
                     foundCell = checkCell;
                     return true;
@@ -96,22 +89,49 @@ public class ResourceMap : MonoBehaviour
         Vector3Int centerCell,
         int range,
         out Vector3Int foundCell,
-        out ItemData foundItem
+        out ItemType foundResourceType
+    )
+    {
+        return TryFindClosestResourceCell(
+            centerCell,
+            range,
+            null,
+            out foundCell,
+            out foundResourceType
+        );
+    }
+
+    /// <summary>
+    /// 추가 조건을 통과하는 자원 중 가장 가까운 셀을 찾아.
+    /// 예를 들어 건물이 점유한 셀을 제외할 때 사용할 수 있어.
+    /// </summary>
+    public bool TryFindClosestResourceCell(
+        Vector3Int centerCell,
+        int range,
+        System.Predicate<Vector3Int> cellFilter,
+        out Vector3Int foundCell,
+        out ItemType foundResourceType
     )
     {
         foundCell = Vector3Int.zero;
-        foundItem = null;
+        foundResourceType = default;
 
         bool hasFoundResource = false;
         int bestDistanceSqr = int.MaxValue;
 
-        foreach (KeyValuePair<Vector3Int, ItemData> resource in resourcesByCell)
+        foreach (KeyValuePair<Vector3Int, ItemType> resource in resourcesByCell)
         {
             Vector3Int resourceCell = resource.Key;
+
             int dx = resourceCell.x - centerCell.x;
             int dy = resourceCell.y - centerCell.y;
 
             if (Mathf.Abs(dx) > range || Mathf.Abs(dy) > range)
+            {
+                continue;
+            }
+
+            if (cellFilter != null && !cellFilter(resourceCell))
             {
                 continue;
             }
@@ -123,11 +143,50 @@ public class ResourceMap : MonoBehaviour
                 hasFoundResource = true;
                 bestDistanceSqr = distanceSqr;
                 foundCell = resourceCell;
-                foundItem = resource.Value;
+                foundResourceType = resource.Value;
             }
         }
 
         return hasFoundResource;
+    }
+
+    public bool TryGetResourcePromptWorldPosition(
+        Vector3Int cellPosition,
+        out Vector3 worldPosition
+    )
+    {
+        if (resourceTransformsByCell.TryGetValue(
+            cellPosition,
+            out Transform resourceTransform
+        ) && resourceTransform != null)
+        {
+            SpriteRenderer spriteRenderer =
+                resourceTransform.GetComponentInChildren<SpriteRenderer>();
+
+            if (spriteRenderer != null)
+            {
+                Bounds bounds = spriteRenderer.bounds;
+                worldPosition = new Vector3(
+                    bounds.center.x,
+                    bounds.max.y + 0.15f,
+                    resourceTransform.position.z
+                );
+
+                return true;
+            }
+
+            worldPosition = resourceTransform.position + Vector3.up * 0.65f;
+            return true;
+        }
+
+        if (grid != null && resourcesByCell.ContainsKey(cellPosition))
+        {
+            worldPosition = grid.GetCellCenterWorld(cellPosition) + Vector3.up * 0.65f;
+            return true;
+        }
+
+        worldPosition = Vector3.zero;
+        return false;
     }
 
     private void GenerateResources()
@@ -137,8 +196,6 @@ public class ResourceMap : MonoBehaviour
             Debug.LogWarning("ResourceMap에 Grid가 연결되어 있지 않아.");
             return;
         }
-
-        resourcesByCell.Clear();
 
         for (int i = 0; i < resourcesToSpawn.Count; i++)
         {
@@ -153,28 +210,20 @@ public class ResourceMap : MonoBehaviour
             return;
         }
 
-        ItemData item = entry.ResolveItem();
-
-        if (item == null)
-        {
-            Debug.LogWarning("ResourceMap 항목에 ItemData가 연결되어 있지 않아.");
-            return;
-        }
-
         if (entry.nodePrefab == null)
         {
-            Debug.LogWarning(item + " 노드 프리팹이 연결되어 있지 않아.");
+            Debug.LogWarning(entry.resourceType + " 노드 프리팹이 연결되어 있지 않아.");
             return;
         }
 
         int width = maxCell.x - minCell.x + 1;
         int height = maxCell.y - minCell.y + 1;
         int maxPossibleCount = width * height;
-        int targetCount = Mathf.Min(Mathf.Max(0, entry.count), maxPossibleCount);
+        int targetCount = Mathf.Min(entry.count, maxPossibleCount);
 
         int createdCount = 0;
         int attemptCount = 0;
-        int maxAttempts = Mathf.Max(1, targetCount * 30);
+        int maxAttempts = targetCount * 30;
 
         while (createdCount < targetCount && attemptCount < maxAttempts)
         {
@@ -182,6 +231,7 @@ public class ResourceMap : MonoBehaviour
 
             int x = Random.Range(minCell.x, maxCell.x + 1);
             int y = Random.Range(minCell.y, maxCell.y + 1);
+
             Vector3Int cellPosition = new Vector3Int(x, y, 0);
 
             if (resourcesByCell.ContainsKey(cellPosition))
@@ -189,20 +239,17 @@ public class ResourceMap : MonoBehaviour
                 continue;
             }
 
-            CreateResourceNode(cellPosition, item, entry.nodePrefab);
+            CreateResourceNode(cellPosition, entry.resourceType, entry.nodePrefab);
+
             createdCount++;
         }
 
-        Debug.Log(item + " 생성 완료: " + createdCount + "개");
+        Debug.Log(entry.resourceType + " 생성 완료: " + createdCount + "개");
     }
 
-    private void CreateResourceNode(
-        Vector3Int cellPosition,
-        ItemData item,
-        GameObject nodePrefab
-    )
+    private void CreateResourceNode(Vector3Int cellPosition, ItemType resourceType, GameObject nodePrefab)
     {
-        resourcesByCell.Add(cellPosition, item);
+        resourcesByCell.Add(cellPosition, resourceType);
 
         Vector3 worldPosition = grid.GetCellCenterWorld(cellPosition);
         worldPosition.z = 0f;
@@ -214,6 +261,7 @@ public class ResourceMap : MonoBehaviour
             resourceParent
         );
 
-        resourceNode.name = item.DisplayName + " Node " + cellPosition;
+        resourceNode.name = resourceType + " Node " + cellPosition;
+        resourceTransformsByCell[cellPosition] = resourceNode.transform;
     }
 }

@@ -9,10 +9,10 @@ public class InventorySlotUI : MonoBehaviour
     [SerializeField] private TMP_Text amountText;
     [SerializeField] private TMP_Text nameText;
 
-    public void SetItem(ItemData itemType, int amount)
+    public void SetItem(ItemType itemType, int amount)
     {
-        Sprite iconSprite = itemType != null ? itemType.Icon : null;
-        string itemName = itemType != null ? itemType.DisplayName : "알 수 없는 아이템";
+        Sprite iconSprite = null;
+        string itemName = itemType.ToString();
 
         if (ItemDatabase.Instance != null)
         {

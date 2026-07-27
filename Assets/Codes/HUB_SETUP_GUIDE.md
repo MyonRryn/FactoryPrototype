@@ -79,7 +79,7 @@ Target에는 GameObject가 아니라 해당 MonoBehaviour 컴포넌트를 드래
 - 최대 설치 수: 전체 공정에 `1개`
 - 재설치 조건: 기존 허브를 해체한 뒤 가능
 
-`PlayerPassableBuilding`이 붙은 건물은 5×3 설치 공간을 차지하지만, 플레이어용 Collider는 꺼져서 위를 걸을 수 있어.
+`PlayerPassableBuilding`이 붙은 허브는 5×3 설치 공간을 차지해. 허브 바닥의 Collider는 꺼지지만, `RobotSeat`, `Workbench`, `Chest` 아래의 Collider는 활성화되어 세 기능물은 통과할 수 없어.
 
 ---
 
@@ -226,3 +226,168 @@ Escape로 현재 모달 UI를 닫으면 다시 입력할 수 있어.
 
 `HoldCraftButtonUI`, 레시피 버튼, 인벤토리 슬롯 버튼은 Unity UI 포인터 이벤트를 사용해.
 씬에 `EventSystem`이 하나 있어야 해.
+
+
+---
+
+## 10. 허브 내부 충돌 설정
+
+허브는 **바닥만 통과 가능**하고 아래 세 기능물은 플레이어를 막아.
+
+```text
+Hub                         ← 바닥/루트 Collider는 비활성화
+├─ FloorVisual              ← 통과 가능
+├─ RobotSeat                ← 충돌함
+├─ Workbench                ← 충돌함
+└─ Chest                    ← 충돌함
+```
+
+설치될 때 `BuildingPlacer`가 다음 순서로 처리해.
+
+1. 허브 아래의 모든 `Collider2D`를 먼저 비활성화해.
+2. `HubRobotSeat`, `HubWorkbench`, `HubChest`가 붙은 오브젝트 아래의 Collider만 다시 활성화해.
+3. 해당 기능물에 Collider가 하나도 없다면 기본 `0.9 × 0.9` 크기의 `BoxCollider2D`를 자동 생성해.
+4. 기능물 Collider의 `Is Trigger`는 자동으로 꺼져.
+
+자동 생성 크기는 `BuildingPlacer / Hub Part Collision`에서 조절할 수 있어.
+
+- Default Hub Part Collider Size: 기본 `(0.9, 0.9)`
+- Default Hub Part Collider Offset: 기본 `(0, 0)`
+
+이미 각 기능물에 `BoxCollider2D`를 직접 넣었다면 그 크기와 Offset이 유지돼. 이미지보다 충돌 범위가 크거나 작다면 각 자식의 Collider를 직접 조절하는 편이 좋아.
+
+`PlayerMovement`에서 `Use Obstacle Layer Mask`를 켰다면 허브 기능물의 Layer가 `Obstacle Layer Mask`에 포함되어야 실제로 막혀.
+
+---
+
+## 11. 플레이어 근접 상호작용
+
+Player 오브젝트에 `PlayerInteractionController`를 추가해.
+
+```text
+Player
+├─ PlayerInventory
+├─ PlayerMovement
+├─ SimpleMining
+└─ PlayerInteractionController
+```
+
+`PlayerInteractionController`의 권장 설정은 다음과 같아.
+
+- Player Inventory: Player의 `PlayerInventory`
+- Simple Mining: Player의 `SimpleMining`
+- Interaction Prompt UI: 아래에서 만들 `InteractionPromptUI`
+- Interaction Key: `E`
+- Object Interaction Range: `1.5`
+
+참조를 비워두면 같은 Player나 씬에서 자동 탐색하지만, 인스펙터에 직접 연결하는 편이 안전해. PlayerInteractionController를 빠뜨린 경우에도 `SimpleMining / Auto Add Interaction Controller`가 켜져 있으면 실행 시 자동으로 추가돼.
+
+대상 우선순위는 다음과 같아.
+
+1. 작업대 또는 상자
+2. 채굴 가능한 광물
+
+그래서 작업대·상자와 광물이 동시에 범위 안에 있어도 E를 누르면 UI가 먼저 열려.
+
+- 작업대: E 한 번 → 작업대 UI 열기
+- 상자: E 한 번 → 상자 UI 열기
+- 광물: E를 누르고 있기 → 쿨타임마다 반복 채굴
+
+로봇 좌석은 현재 근접 상호작용 대상에 포함되지 않아. `HubRobotSeat`는 충돌만 하고, 로봇 시스템을 붙일 때 별도로 활성화하면 돼.
+
+### 작업대와 상자의 기준점
+
+`HubWorkbench`, `HubChest`에 다음 선택 필드가 새로 생겨.
+
+- Interaction Point: 플레이어와의 거리 계산 기준점
+- Prompt Anchor: E 안내 UI가 따라갈 위치
+- Automatic Prompt Padding: Prompt Anchor가 없을 때 스프라이트 위에 더할 높이
+
+둘 다 비워도 작동해.
+
+- 거리 기준: 해당 오브젝트의 Transform 위치
+- UI 기준: 자식 `SpriteRenderer`의 가장 위쪽
+
+위치를 직접 잡고 싶다면 각각 빈 자식을 만들어 연결해.
+
+```text
+Workbench
+├─ Visual
+├─ InteractionPoint
+└─ PromptAnchor             ← 이미지 위쪽에 배치
+```
+
+---
+
+## 12. E 안내 UI 만들기
+
+기존 `MainCanvas` 바로 아래에 패널 하나를 만들어.
+
+```text
+MainCanvas
+└─ InteractionPrompt
+   ├─ Image                 ← 선택 사항인 배경
+   └─ PromptText            ← TextMeshProUGUI
+```
+
+`InteractionPrompt` 루트에 다음 컴포넌트를 붙여.
+
+- `InteractionPromptUI`
+- `CanvasGroup`은 RequireComponent로 자동 추가돼
+
+`InteractionPromptUI` 필드를 연결해.
+
+| 필드 | 연결 대상 |
+|---|---|
+| Canvas | `MainCanvas` |
+| World Camera | 게임 카메라, 비우면 Main Camera 자동 탐색 |
+| Prompt Rect | `InteractionPrompt` 자신의 RectTransform |
+| Prompt Text | 자식 `PromptText` |
+| Screen Offset | 기본 `(0, 12)` |
+
+권장 RectTransform 설정은 다음과 같아.
+
+- Anchor: 화면 중앙
+- Pivot: `(0.5, 0.5)`
+- Raycast Target: 배경 Image와 Text 모두 해제
+
+오브젝트가 범위 안에 있을 때만 CanvasGroup Alpha가 1이 되고, 없으면 0으로 숨겨져.
+
+표시 문구는 다음처럼 나와.
+
+```text
+[E] 작업대
+[E] 상자
+[E] 길게 눌러 채굴
+```
+
+---
+
+## 13. 건물 아래 광물 채굴 차단
+
+`BuildingPlacer`는 설치된 건물의 모든 점유 셀을 기록해. `SimpleMining`은 가장 가까운 광물을 찾을 때 이 셀들을 제외해.
+
+따라서 다음 광물은 수동 채굴할 수 없어.
+
+- 채굴기 아래의 광물
+- 컨베이어나 저장소 등 일반 건물 아래의 광물
+- 허브의 5×3 바닥 아래에 있는 모든 광물
+- 허브의 작업대·상자·로봇 좌석 아래의 광물
+
+허브 바닥은 플레이어가 걸을 수 있지만 **설치 공간은 점유하고 있으므로 채굴은 차단돼.**
+
+Player의 `SimpleMining`에서 `Building Placer`에 씬의 `BuildingPlacer`를 연결해. 비워두면 자동 탐색해.
+
+---
+
+## 14. 최종 확인 순서
+
+1. 허브를 광물이 있는 곳에 설치해.
+2. 허브 바닥은 걸어 다닐 수 있는지 확인해.
+3. RobotSeat, Workbench, Chest에는 몸이 막히는지 확인해.
+4. 작업대 가까이 가면 `[E] 작업대`가 이미지 위에 뜨는지 확인해.
+5. E를 한 번 눌러 작업대 UI가 열리는지 확인해.
+6. 상자도 같은 방식으로 확인해.
+7. 건물 없는 광물 가까이에서는 `[E] 길게 눌러 채굴`이 뜨는지 확인해.
+8. E를 누르고 있을 때 기존 쿨타임으로 반복 채굴되는지 확인해.
+9. 허브 또는 다른 건물 아래의 광물에는 안내가 뜨지 않고 채굴도 되지 않는지 확인해.

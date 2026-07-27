@@ -15,6 +15,7 @@ MonoBehaviour:
   itemId: copper_ore
   legacyType: CopperOre
   itemName: "\uAD6C\uB9AC \uAD11\uC11D"
+  legacySerializedItemType: 3
   icon: {fileID: -5544269312343571133, guid: 04d2c826015dced4db8da53f5db3cef2, type: 3}
   worldSprite: {fileID: -5544269312343571133, guid: 04d2c826015dced4db8da53f5db3cef2, type: 3}
   category: 0

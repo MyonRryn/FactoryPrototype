@@ -1,94 +1,172 @@
 using UnityEngine;
 
+/// <summary>
+/// 실제 채굴 판정과 보상을 담당해.
+/// E 입력과 대상 선택은 PlayerInteractionController가 처리해.
+/// </summary>
 public class SimpleMining : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Grid grid;
     [SerializeField] private ResourceMap resourceMap;
+    [SerializeField] private BuildingPlacer buildingPlacer;
 
     [Header("Mining Settings")]
     [SerializeField] private int miningRange = 1;
     [SerializeField] private int miningAmount = 1;
     [SerializeField] private float miningCooldown = 0.5f;
 
+    [Header("Interaction Controller")]
+    [Tooltip("PlayerInteractionController가 없으면 실행 시 자동으로 추가해.")]
+    [SerializeField] private bool autoAddInteractionController = true;
+
     [Header("Debug")]
     [SerializeField] private KeyCode printInventoryKey = KeyCode.None;
 
     private PlayerInventory inventory;
     private PlayerMovement playerMovement;
+    private float nextMiningTime;
 
-    private float nextMiningTime = 0f;
+    public int MiningRange => miningRange;
+    public ResourceMap ResourceMap => resourceMap;
 
-    void Awake()
+    private void Awake()
     {
         inventory = GetComponent<PlayerInventory>();
         playerMovement = GetComponent<PlayerMovement>();
-    }
-
-    void Update()
-    {
-        if (Input.GetKey(KeyCode.E))
-        {
-            TryMineWithCooldown();
-        }
-
-        if (printInventoryKey != KeyCode.None && Input.GetKeyDown(printInventoryKey))
-        {
-            if (inventory != null)
-            {
-                inventory.PrintInventory();
-            }
-        }
-    }
-
-    private void TryMineWithCooldown()
-    {
-        if (Time.time < nextMiningTime)
-        {
-            return;
-        }
-
-        nextMiningTime = Time.time + miningCooldown;
-
-        TryMine();
-    }
-
-    private void TryMine()
-    {
-        if (grid == null)
-        {
-            Debug.LogWarning("SimpleMining에 Grid가 연결되어 있지 않아.");
-            return;
-        }
 
         if (resourceMap == null)
         {
+            resourceMap = FindFirstObjectByType<ResourceMap>();
+        }
+
+        if (buildingPlacer == null)
+        {
+            buildingPlacer = FindFirstObjectByType<BuildingPlacer>();
+        }
+
+        if (autoAddInteractionController &&
+            GetComponent<PlayerInteractionController>() == null)
+        {
+            gameObject.AddComponent<PlayerInteractionController>();
+        }
+    }
+
+    private void Update()
+    {
+        if (printInventoryKey != KeyCode.None &&
+            Input.GetKeyDown(printInventoryKey) &&
+            inventory != null)
+        {
+            inventory.PrintInventory();
+        }
+    }
+
+    public bool TryGetClosestMineableResource(
+        out Vector3Int resourceCell,
+        out ItemType resourceType
+    )
+    {
+        resourceCell = Vector3Int.zero;
+        resourceType = default;
+
+        if (grid == null || resourceMap == null)
+        {
+            return false;
+        }
+
+        Vector3Int playerCell = grid.WorldToCell(transform.position);
+
+        return resourceMap.TryFindClosestResourceCell(
+            playerCell,
+            miningRange,
+            IsCellMineable,
+            out resourceCell,
+            out resourceType
+        );
+    }
+
+    public bool IsCellMineable(Vector3Int resourceCell)
+    {
+        if (resourceMap == null || !resourceMap.HasAnyResource(resourceCell))
+        {
+            return false;
+        }
+
+        // 일반 건물뿐 아니라 허브 바닥도 5×3 점유 셀로 등록되므로
+        // 그 아래에 있는 광물은 수동 채굴할 수 없어.
+        if (buildingPlacer != null && buildingPlacer.IsCellOccupied(resourceCell))
+        {
+            return false;
+        }
+
+        if (grid == null)
+        {
+            return false;
+        }
+
+        Vector3Int playerCell = grid.WorldToCell(transform.position);
+        int dx = Mathf.Abs(resourceCell.x - playerCell.x);
+        int dy = Mathf.Abs(resourceCell.y - playerCell.y);
+
+        return dx <= miningRange && dy <= miningRange;
+    }
+
+    public bool TryMineCellWithCooldown(
+        Vector3Int resourceCell,
+        ItemType expectedResourceType
+    )
+    {
+        if (Time.time < nextMiningTime)
+        {
+            return false;
+        }
+
+        if (!TryMineCell(resourceCell, expectedResourceType))
+        {
+            return false;
+        }
+
+        nextMiningTime = Time.time + miningCooldown;
+        return true;
+    }
+
+    private bool TryMineCell(
+        Vector3Int resourceCell,
+        ItemType expectedResourceType
+    )
+    {
+        if (resourceMap == null)
+        {
             Debug.LogWarning("SimpleMining에 ResourceMap이 연결되어 있지 않아.");
-            return;
+            return false;
         }
 
         if (inventory == null)
         {
             Debug.LogWarning("PlayerInventory가 Player에 붙어있지 않아.");
-            return;
+            return false;
         }
 
-        Vector3Int playerCell = grid.WorldToCell(transform.position);
-
-        bool foundResource = resourceMap.TryFindClosestResourceCell(
-            playerCell,
-            miningRange,
-            out Vector3Int resourceCell,
-            out ItemData resourceType
-        );
-
-        if (!foundResource)
+        if (!IsCellMineable(resourceCell))
         {
-            Debug.Log("주변에 채굴 가능한 광석이 없어.");
-            return;
+            return false;
         }
 
-        inventory.AddItem(resourceType, miningAmount);
+        if (!resourceMap.TryGetResourceType(
+            resourceCell,
+            out ItemType currentResourceType
+        ))
+        {
+            return false;
+        }
+
+        if (currentResourceType != expectedResourceType)
+        {
+            return false;
+        }
+
+        inventory.AddItem(currentResourceType, miningAmount);
         AudioManager.Play(SoundType.PlayerMine);
 
         if (playerMovement != null)
@@ -96,6 +174,12 @@ public class SimpleMining : MonoBehaviour
             playerMovement.PlayMiningSprite();
         }
 
-        Debug.Log("수동 채굴 성공: " + resourceType + " +" + miningAmount + " / 위치: " + resourceCell);
+        Debug.Log(
+            "수동 채굴 성공: " + currentResourceType +
+            " +" + miningAmount +
+            " / 위치: " + resourceCell
+        );
+
+        return true;
     }
 }

@@ -1,0 +1,16 @@
+수정:
+- BuildingPlacer.cs
+- ResourceMap.cs
+- SimpleMining.cs
+- HubWorkbench.cs
+- HubChest.cs
+- HUB_SETUP_GUIDE.md
+
+추가:
+- IProximityInteractable.cs
+- ProximityInteractableBehaviour.cs
+- ProximityInteractableRegistry.cs
+- PlayerInteractionController.cs
+- UI/InteractionPromptUI.cs
+- INTERACTION_SETUP_GUIDE.md
+- FIX_NOTES.md

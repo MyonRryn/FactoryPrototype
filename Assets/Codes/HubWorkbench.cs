@@ -1,21 +1,22 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class HubWorkbench : MonoBehaviour, IHubInteractable
+public class HubWorkbench : ProximityInteractableBehaviour, IHubInteractable
 {
-    [Header("Recipes")]
-    [SerializeField] private RecipeCatalog recipeCatalog;
-    [SerializeField] private List<RecipeData> availableRecipes = new List<RecipeData>();
+    [SerializeField]
+    private List<RecipeData> availableRecipes =
+        new List<RecipeData>();
 
     [SerializeField] private WorkbenchUIController workbenchUI;
 
-    public string InteractionName => "작업대";
+    public override string InteractionName => "작업대";
 
-    public void Interact(PlayerInventory playerInventory)
+    public override void Interact(PlayerInventory playerInventory)
     {
         if (workbenchUI == null)
         {
-            workbenchUI = FindFirstObjectByType<WorkbenchUIController>();
+            workbenchUI =
+                FindFirstObjectByType<WorkbenchUIController>();
         }
 
         if (workbenchUI == null)
@@ -24,23 +25,6 @@ public class HubWorkbench : MonoBehaviour, IHubInteractable
             return;
         }
 
-        workbenchUI.Open(GetAvailableRecipes(), playerInventory);
-    }
-
-    private IReadOnlyList<RecipeData> GetAvailableRecipes()
-    {
-        if (availableRecipes != null && availableRecipes.Count > 0)
-        {
-            return availableRecipes;
-        }
-
-        if (recipeCatalog == null)
-        {
-            recipeCatalog = Resources.Load<RecipeCatalog>("MOTE/RecipeCatalog");
-        }
-
-        return recipeCatalog != null
-            ? recipeCatalog.Recipes
-            : availableRecipes;
+        workbenchUI.Open(availableRecipes, playerInventory);
     }
 }

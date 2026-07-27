@@ -15,6 +15,7 @@ MonoBehaviour:
   itemId: iron_ore
   legacyType: IronOre
   itemName: "\uCCA0 \uAD11\uC11D"
+  legacySerializedItemType: 0
   icon: {fileID: 743383133111374819, guid: 7f3f0f481f828e348be4cf09a85b03fb, type: 3}
   worldSprite: {fileID: 743383133111374819, guid: 7f3f0f481f828e348be4cf09a85b03fb, type: 3}
   category: 0

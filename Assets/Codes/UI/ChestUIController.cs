@@ -112,7 +112,7 @@ public class ChestUIController : MonoBehaviour
 
     private void MoveChestStackToPlayer(
         int slotIndex,
-        ItemData itemType,
+        ItemType itemType,
         int amount
     )
     {
@@ -135,7 +135,7 @@ public class ChestUIController : MonoBehaviour
     }
 
     private void MovePlayerStackToChest(
-        ItemData itemType,
+        ItemType itemType,
         int amount
     )
     {

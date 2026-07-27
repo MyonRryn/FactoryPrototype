@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 /// <summary>
@@ -9,17 +8,16 @@ public static class LegacyItemReference
 {
     public static ItemData Resolve(ItemData item, ItemType legacyType)
     {
+        // 새 방식으로 ItemData가 직접 연결돼 있다면 그대로 사용해.
         if (item != null)
         {
             return item;
         }
 
-        string legacyName = legacyType.ToString();
-
+        // 현재 ItemDatabase는 ItemType을 키로 사용하므로 기존 조회 함수를 그대로 사용해.
         if (ItemDatabase.Instance != null)
         {
-            ItemData databaseItem =
-                ItemDatabase.Instance.GetItemDataByLegacyType(legacyName);
+            ItemData databaseItem = ItemDatabase.Instance.GetItemData(legacyType);
 
             if (databaseItem != null)
             {
@@ -27,6 +25,7 @@ public static class LegacyItemReference
             }
         }
 
+        // 데이터베이스가 없거나 등록되지 않은 경우 Resources의 카탈로그에서 한 번 더 찾아.
         ItemCatalog catalog = Resources.Load<ItemCatalog>("MOTE/ItemCatalog");
 
         if (catalog == null || catalog.Items == null)
@@ -39,7 +38,8 @@ public static class LegacyItemReference
             ItemData candidate = catalog.Items[i];
 
             if (candidate != null &&
-                string.Equals(candidate.LegacyType, legacyName, StringComparison.Ordinal))
+                candidate.TryGetLegacyItemType(out ItemType candidateType) &&
+                candidateType == legacyType)
             {
                 return candidate;
             }

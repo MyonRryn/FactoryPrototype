@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: copper_wire
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: copper_wire
-  legacyType: 
+  legacyType: CopperWire
   itemName: "\uAD6C\uB9AC \uC804\uC120"
+  legacySerializedItemType: 10
   icon: {fileID: -4481378061510676250, guid: 232d2669afb1eeb41bac7606369b47da, type: 3}
   worldSprite: {fileID: -4481378061510676250, guid: 232d2669afb1eeb41bac7606369b47da, type: 3}
   category: 2
