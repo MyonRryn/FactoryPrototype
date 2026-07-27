@@ -14,15 +14,15 @@
       ]
     },
     {
-      "id": "golden_ingot",
+      "id": "gold_ingot",
       "name": "금 주괴",
       "machineId": "refiner",
       "duration": 2.0,
       "inputs": [
-        { "itemId": "golden_ore", "amount": 1 }
+        { "itemId": "gold_ore", "amount": 1 }
       ],
       "outputs": [
-        { "itemId": "golden_ingot", "amount": 1 }
+        { "itemId": "gold_ingot", "amount": 1 }
       ]
     },
     {

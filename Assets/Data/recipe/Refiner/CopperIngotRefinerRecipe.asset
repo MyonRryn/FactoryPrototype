@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: CopperIngotRefinerRecipe
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: copper_ingot_recipe
-  recipeName: "구리_주괴_제련기"
+  recipeName: "\uAD6C\uB9AC_\uC8FC\uAD34_\uC81C\uB828\uAE30"
   machineType: 2
   craftTime: 2
   inputs:
-  - item: {fileID: 11400000, guid: 3d7be682ab093e140ac4777f2b9cd4ba, type: 2}
+  - item: {fileID: 11400000, guid: 10ccdb3bef9a267448bf76b0fcd3180e, type: 2}
     amount: 1
   outputs:
-  - item: {fileID: 11400000, guid: b801cf4b484a6aa428bd95b6756261ff, type: 2}
+  - item: {fileID: 11400000, guid: 1ba846ab40af4d74c9128b9a2c139775, type: 2}
     amount: 1
   unlockTier: 0

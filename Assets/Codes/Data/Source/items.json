@@ -7,17 +7,17 @@
       "name": "철 광석",
       "category": "ore",
       "maxStack": 200,
-      "iconId": "ironore",
-      "worldSpriteId": "ironore"
+      "iconId": "item_ironore",
+      "worldSpriteId": "item_ironore"
     },
     {
-      "id": "golden_ore",
+      "id": "gold_ore",
       "legacyType": "GoldOre",
       "name": "금 광석",
       "category": "ore",
       "maxStack": 200,
-      "iconId": "goldenore",
-      "worldSpriteId": "goldenore"
+      "iconId": "item_goldore",
+      "worldSpriteId": "item_goldore"
     },
     {
       "id": "copper_ore",
@@ -25,8 +25,8 @@
       "name": "구리 광석",
       "category": "ore",
       "maxStack": 200,
-      "iconId": "copperore",
-      "worldSpriteId": "copperore"
+      "iconId": "item_copperore",
+      "worldSpriteId": "item_copperore"
     },
     {
       "id": "coal",
@@ -34,8 +34,8 @@
       "name": "석탄",
       "category": "ore",
       "maxStack": 200,
-      "iconId": "coal",
-      "worldSpriteId": "coal"
+      "iconId": "item_coal",
+      "worldSpriteId": "item_coal"
     },
     {
       "id": "iron_ingot",
@@ -43,17 +43,17 @@
       "name": "철 주괴",
       "category": "ingot",
       "maxStack": 200,
-      "iconId": "ironingot",
-      "worldSpriteId": "ironingot"
+      "iconId": "item_ironingot",
+      "worldSpriteId": "item_ironingot"
     },
     {
-      "id": "golden_ingot",
+      "id": "gold_ingot",
       "legacyType": "GoldIngot",
       "name": "금 주괴",
       "category": "ingot",
       "maxStack": 200,
-      "iconId": "goldeningot",
-      "worldSpriteId": "goldeningot"
+      "iconId": "item_goldingot",
+      "worldSpriteId": "item_goldingot"
     },
     {
       "id": "copper_ingot",
@@ -61,8 +61,8 @@
       "name": "구리 주괴",
       "category": "ingot",
       "maxStack": 200,
-      "iconId": "copperingot",
-      "worldSpriteId": "copperingot"
+      "iconId": "item_copperingot",
+      "worldSpriteId": "item_copperingot"
     },
     {
       "id": "iron_plate",
@@ -70,8 +70,8 @@
       "name": "철판",
       "category": "component",
       "maxStack": 200,
-      "iconId": "ironplate",
-      "worldSpriteId": "ironplate"
+      "iconId": "item_ironplate",
+      "worldSpriteId": "item_ironplate"
     }
   ]
 }

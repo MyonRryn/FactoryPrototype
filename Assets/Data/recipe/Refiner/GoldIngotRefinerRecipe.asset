@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: GoldIngotRefinerRecipe
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: gold_ingot_recipe
-  recipeName: "금_주괴_제련기"
+  recipeName: "\uAE08_\uC8FC\uAD34_\uC81C\uB828\uAE30"
   machineType: 2
   craftTime: 2
   inputs:
-  - item: {fileID: 11400000, guid: 1935054526d6a204c92ceb171cb4ee69, type: 2}
+  - item: {fileID: 11400000, guid: 758ad7afa3a9c8441938257a69cde9a6, type: 2}
     amount: 1
   outputs:
-  - item: {fileID: 11400000, guid: 0eac0415c8fcf6a46b50f86f1d85d128, type: 2}
+  - item: {fileID: 11400000, guid: dbd6e3ba5648d104bb15e61d3c75922e, type: 2}
     amount: 1
   unlockTier: 0

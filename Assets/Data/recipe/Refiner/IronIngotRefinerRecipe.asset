@@ -17,9 +17,9 @@ MonoBehaviour:
   machineType: 2
   craftTime: 2
   inputs:
-  - item: {fileID: 11400000, guid: 9245bfdfd2fc73748abc4aea5ebec067, type: 2}
+  - item: {fileID: 11400000, guid: cd0340d5c7dd5d64d9cb6a588ead0e22, type: 2}
     amount: 1
   outputs:
-  - item: {fileID: 11400000, guid: 42be6a6937c3e254090e4cb653dafb9e, type: 2}
+  - item: {fileID: 11400000, guid: c0ebadae5fbe10f42860fb7499a1c83d, type: 2}
     amount: 1
   unlockTier: 0
