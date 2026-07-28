@@ -4,7 +4,10 @@
     {
       "id": "iron_ingot",
       "name": "철 주괴",
-      "machineId": "refiner",
+      "machineId": [
+        "workbench",
+        "refiner"
+      ],
       "duration": 2.0,
       "inputs": [
         {
@@ -22,7 +25,10 @@
     {
       "id": "gold_ingot",
       "name": "금 주괴",
-      "machineId": "refiner",
+      "machineId": [
+        "workbench",
+        "refiner"
+      ],
       "duration": 2.0,
       "inputs": [
         {
@@ -40,7 +46,10 @@
     {
       "id": "copper_ingot",
       "name": "구리 주괴",
-      "machineId": "refiner",
+      "machineId": [
+        "workbench",
+        "refiner"
+      ],
       "duration": 2.0,
       "inputs": [
         {
@@ -58,7 +67,10 @@
     {
       "id": "iron_plate",
       "name": "철판",
-      "machineId": "constructor",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
       "duration": 4.0,
       "inputs": [
         {
@@ -76,7 +88,10 @@
     {
       "id": "iron_rod",
       "name": "철봉",
-      "machineId": "constructor",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
       "duration": 2.0,
       "inputs": [
         {
@@ -94,7 +109,10 @@
     {
       "id": "screws",
       "name": "나사",
-      "machineId": "constructor",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
       "duration": 4.0,
       "inputs": [
         {
@@ -112,7 +130,10 @@
     {
       "id": "copper_wire",
       "name": "구리 전선",
-      "machineId": "constructor",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
       "duration": 2.0,
       "inputs": [
         {
@@ -130,7 +151,10 @@
     {
       "id": "cable",
       "name": "전선 케이블",
-      "machineId": "constructor",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
       "duration": 2.0,
       "inputs": [
         {
@@ -148,7 +172,10 @@
     {
       "id": "copper_plate",
       "name": "구리판",
-      "machineId": "constructor",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
       "duration": 4.0,
       "inputs": [
         {

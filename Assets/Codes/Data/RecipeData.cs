@@ -7,7 +7,12 @@ public class RecipeData : ScriptableObject
     public string recipeId;
     public string recipeName;
 
+    [Tooltip("이전 단일 머신 데이터와의 호환용이야. 새 데이터는 machineTypes를 사용해.")]
+    [HideInInspector]
     public MachineType machineType;
+
+    [Tooltip("이 레시피를 사용할 수 있는 기계 종류들이야.")]
+    public List<MachineType> machineTypes = new List<MachineType>();
 
     public float craftTime = 1f;
 
@@ -15,6 +20,28 @@ public class RecipeData : ScriptableObject
     public List<ItemAmount> outputs = new List<ItemAmount>();
 
     public int unlockTier;
+
+    /// <summary>
+    /// 이 레시피를 지정한 기계에서 사용할 수 있는지 확인해.
+    /// 새 배열 데이터가 없으면 이전 단일 machineType 값을 대신 사용해.
+    /// </summary>
+    public bool CanCraftAt(MachineType targetMachineType)
+    {
+        if (machineTypes != null && machineTypes.Count > 0)
+        {
+            for (int i = 0; i < machineTypes.Count; i++)
+            {
+                if (machineTypes[i] == targetMachineType)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return machineType == targetMachineType;
+    }
 
     /// <summary>
     /// 이 레시피가 해당 아이템을 입력 재료로 사용하는지 확인해.
@@ -51,7 +78,7 @@ public class RecipeData : ScriptableObject
     public void ApplyCompiledData(
         string compiledRecipeId,
         string compiledRecipeName,
-        MachineType compiledMachineType,
+        List<MachineType> compiledMachineTypes,
         float compiledCraftTime,
         List<ItemAmount> compiledInputs,
         List<ItemAmount> compiledOutputs,
@@ -60,7 +87,16 @@ public class RecipeData : ScriptableObject
     {
         recipeId = compiledRecipeId == null ? string.Empty : compiledRecipeId.Trim();
         recipeName = compiledRecipeName == null ? string.Empty : compiledRecipeName.Trim();
-        machineType = compiledMachineType;
+        machineTypes = compiledMachineTypes != null
+            ? new List<MachineType>(compiledMachineTypes)
+            : new List<MachineType>();
+
+        // 이전 코드나 기존 에셋이 단일 machineType을 읽더라도
+        // 첫 번째 사용 가능 기계를 대표값으로 제공해.
+        machineType = machineTypes.Count > 0
+            ? machineTypes[0]
+            : MachineType.Manual;
+
         craftTime = Mathf.Max(0.01f, compiledCraftTime);
         inputs = compiledInputs != null
             ? new List<ItemAmount>(compiledInputs)
@@ -69,6 +105,30 @@ public class RecipeData : ScriptableObject
             ? new List<ItemAmount>(compiledOutputs)
             : new List<ItemAmount>();
         unlockTier = Mathf.Max(0, compiledUnlockTier);
+    }
+
+    /// <summary>
+    /// 이전 단일 머신 방식의 에디터 호출을 깨뜨리지 않기 위한 호환 오버로드야.
+    /// </summary>
+    public void ApplyCompiledData(
+        string compiledRecipeId,
+        string compiledRecipeName,
+        MachineType compiledMachineType,
+        float compiledCraftTime,
+        List<ItemAmount> compiledInputs,
+        List<ItemAmount> compiledOutputs,
+        int compiledUnlockTier
+    )
+    {
+        ApplyCompiledData(
+            compiledRecipeId,
+            compiledRecipeName,
+            new List<MachineType> { compiledMachineType },
+            compiledCraftTime,
+            compiledInputs,
+            compiledOutputs,
+            compiledUnlockTier
+        );
     }
 #endif
 }

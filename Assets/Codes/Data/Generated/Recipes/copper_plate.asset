@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: copper_plate
   recipeName: "\uAD6C\uB9AC\uD310"
-  machineType: 3
+  machineType: 6
+  machineTypes: 0600000003000000
   craftTime: 4
   inputs:
   - item: {fileID: 11400000, guid: 1ba846ab40af4d74c9128b9a2c139775, type: 2}

@@ -279,9 +279,15 @@ public static class GameDataCompiler
                 return;
             }
 
-            if (!TryParseMachineType(source.machineId, out MachineType machineType))
+            if (!TryParseMachineTypes(source.machineId, out List<MachineType> machineTypes))
             {
-                Debug.LogError($"[Recipe Compiler] '{source.id}'의 machineId가 잘못됐어: {source.machineId}");
+                string machineIdText = source.machineId == null
+                    ? "null"
+                    : string.Join(", ", source.machineId);
+
+                Debug.LogError(
+                    $"[Recipe Compiler] '{source.id}'의 machineId 배열이 잘못됐어: [{machineIdText}]"
+                );
                 return;
             }
 
@@ -306,7 +312,7 @@ public static class GameDataCompiler
             recipe.ApplyCompiledData(
                 source.id.Trim(),
                 string.IsNullOrWhiteSpace(source.name) ? source.id.Trim() : source.name.Trim(),
-                machineType,
+                machineTypes,
                 Mathf.Max(0.01f, source.duration),
                 inputs,
                 outputs,
@@ -390,6 +396,12 @@ public static class GameDataCompiler
         if (!ids.Add(source.id))
         {
             Debug.LogError($"[Recipe Compiler] 중복된 recipe id야: {source.id}");
+            return false;
+        }
+
+        if (source.machineId == null || source.machineId.Length == 0)
+        {
+            Debug.LogError($"[Recipe Compiler] '{source.id}'의 machineId에는 기계를 하나 이상 넣어야 해.");
             return false;
         }
 
@@ -484,6 +496,35 @@ public static class GameDataCompiler
                 category = default;
                 return false;
         }
+    }
+
+    private static bool TryParseMachineTypes(
+        string[] values,
+        out List<MachineType> machineTypes
+    )
+    {
+        machineTypes = new List<MachineType>();
+
+        if (values == null || values.Length == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < values.Length; i++)
+        {
+            if (!TryParseMachineType(values[i], out MachineType machineType))
+            {
+                machineTypes.Clear();
+                return false;
+            }
+
+            if (!machineTypes.Contains(machineType))
+            {
+                machineTypes.Add(machineType);
+            }
+        }
+
+        return machineTypes.Count > 0;
     }
 
     private static bool TryParseMachineType(string value, out MachineType machineType)

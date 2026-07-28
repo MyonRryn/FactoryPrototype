@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: cable
   recipeName: "\uC804\uC120 \uCF00\uC774\uBE14"
-  machineType: 3
+  machineType: 6
+  machineTypes: 0600000003000000
   craftTime: 2
   inputs:
   - item: {fileID: 11400000, guid: 3e2d1403e2a3dcc498fac01fe402bc02, type: 2}

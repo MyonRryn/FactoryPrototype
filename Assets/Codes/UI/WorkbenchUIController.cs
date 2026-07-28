@@ -104,7 +104,7 @@ public class WorkbenchUIController : MonoBehaviour
                 RecipeData recipe = availableRecipes[i];
 
                 if (recipe == null ||
-                    recipe.machineType != MachineType.Workbench)
+                    !recipe.CanCraftAt(MachineType.Workbench))
                 {
                     continue;
                 }
@@ -356,7 +356,7 @@ public class WorkbenchUIController : MonoBehaviour
     private static bool IsValidWorkbenchRecipe(RecipeData recipe)
     {
         if (recipe == null ||
-            recipe.machineType != MachineType.Workbench ||
+            !recipe.CanCraftAt(MachineType.Workbench) ||
             recipe.outputs == null ||
             recipe.outputs.Count == 0)
         {

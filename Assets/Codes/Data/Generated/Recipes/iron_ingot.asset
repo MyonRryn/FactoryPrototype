@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: iron_ingot
   recipeName: "\uCCA0 \uC8FC\uAD34"
-  machineType: 2
+  machineType: 6
+  machineTypes: 0600000002000000
   craftTime: 2
   inputs:
   - item: {fileID: 11400000, guid: cd0340d5c7dd5d64d9cb6a588ead0e22, type: 2}

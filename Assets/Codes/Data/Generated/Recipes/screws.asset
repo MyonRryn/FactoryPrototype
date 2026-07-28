@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: screws
   recipeName: "\uB098\uC0AC"
-  machineType: 3
+  machineType: 6
+  machineTypes: 0600000003000000
   craftTime: 4
   inputs:
   - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}

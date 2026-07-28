@@ -23,9 +23,12 @@ public class WorkbenchIngredientRowUI : MonoBehaviour
 
         if (itemNameText != null)
         {
-            itemNameText.text = item != null
+            string itemName = item != null
                 ? item.DisplayName
                 : "알 수 없는 아이템";
+
+            itemNameText.text =
+                $"{itemName} x {requiredAmount}";
         }
 
         if (amountText != null)
