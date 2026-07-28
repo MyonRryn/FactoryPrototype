@@ -190,6 +190,7 @@ public class WorkbenchUIController : MonoBehaviour
 
         if (crafted)
         {
+            AudioManager.Play(SoundType.CraftComplete);
             RefreshRecipeDetail();
         }
 

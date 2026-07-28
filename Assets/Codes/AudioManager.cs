@@ -7,7 +7,8 @@ public enum SoundType
     BuildPlace,
     BuildFail,
     Dismantle,
-    PlayerMine
+    PlayerMine,
+    CraftComplete
 }
 
 [Serializable]
