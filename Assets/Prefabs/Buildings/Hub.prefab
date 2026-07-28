@@ -29,7 +29,7 @@ Transform:
   m_GameObject: {fileID: 655637276300602491}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -2.50991, y: 3.07821, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -258,6 +258,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dbdb40b59c9f0d94f87774c4f1fa75f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HubChest
+  interactionPoint: {fileID: 6710522386826845382}
+  promptAnchor: {fileID: 0}
+  automaticPromptPadding: 0.15
   chestInventory: {fileID: 6425273160832717198}
   chestUI: {fileID: 0}
 --- !u!1 &5597370889359554504
@@ -305,7 +308,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d2f46f862008d714fa006c8d27859759, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HubRobotSeat
-  seatAnchor: {fileID: 0}
+  seatAnchor: {fileID: 7873804882932642221}
 --- !u!1 &7706451939860969247
 GameObject:
   m_ObjectHideFlags: 0
@@ -351,6 +354,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3f136700794e03a43a092c1fa6192749, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HubWorkbench
+  interactionPoint: {fileID: 8512241129779061248}
+  promptAnchor: {fileID: 0}
+  automaticPromptPadding: 0.15
   availableRecipes: []
   workbenchUI: {fileID: 0}
 --- !u!1 &8137912383684822146
