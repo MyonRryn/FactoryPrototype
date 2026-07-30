@@ -1,59 +1,49 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// 광물 셀과 실제 광물 오브젝트를 관리해.
+/// 채굴, 채굴기, 상호작용 UI 등 다른 시스템은 이 클래스만 조회하면 돼.
+///
+/// 광물의 배치 규칙과 시드는 SeededOreGenerator가 담당해.
+/// </summary>
 public class ResourceMap : MonoBehaviour
 {
-    [System.Serializable]
-    private class ResourceSpawnEntry
-    {
-        public ItemType resourceType;
-        public GameObject nodePrefab;
-        public int count = 10;
-    }
-
     [Header("References")]
     [SerializeField] private Grid grid;
     [SerializeField] private Transform resourceParent;
 
-    [Header("Generation Area")]
-    [SerializeField] private Vector2Int minCell = new Vector2Int(-8, -4);
-    [SerializeField] private Vector2Int maxCell = new Vector2Int(8, 4);
+    private readonly Dictionary<Vector3Int, ItemType> resourcesByCell =
+        new Dictionary<Vector3Int, ItemType>();
 
-    [Header("Resource Settings")]
-    [SerializeField] private List<ResourceSpawnEntry> resourcesToSpawn = new List<ResourceSpawnEntry>();
+    private readonly Dictionary<Vector3Int, Transform> resourceTransformsByCell =
+        new Dictionary<Vector3Int, Transform>();
 
-    private Dictionary<Vector3Int, ItemType> resourcesByCell = new Dictionary<Vector3Int, ItemType>();
-    private Dictionary<Vector3Int, Transform> resourceTransformsByCell = new Dictionary<Vector3Int, Transform>();
-
-    private void Start()
-    {
-        GenerateResources();
-    }
+    public Grid Grid => grid;
+    public int ResourceCount => resourcesByCell.Count;
 
     public bool HasResource(Vector3Int cellPosition, ItemType resourceType)
     {
-        if (!resourcesByCell.ContainsKey(cellPosition))
-        {
-            return false;
-        }
-
-        return resourcesByCell[cellPosition] == resourceType;
+        return resourcesByCell.TryGetValue(
+            NormalizeCell(cellPosition),
+            out ItemType foundType
+        ) && foundType.Equals(resourceType);
     }
 
     public bool HasAnyResource(Vector3Int cellPosition)
     {
-        return resourcesByCell.ContainsKey(cellPosition);
+        return resourcesByCell.ContainsKey(NormalizeCell(cellPosition));
     }
 
-    public bool TryGetResourceType(Vector3Int cellPosition, out ItemType resourceType)
+    public bool TryGetResourceType(
+        Vector3Int cellPosition,
+        out ItemType resourceType
+    )
     {
-        if (resourcesByCell.TryGetValue(cellPosition, out resourceType))
-        {
-            return true;
-        }
-
-        resourceType = default;
-        return false;
+        return resourcesByCell.TryGetValue(
+            NormalizeCell(cellPosition),
+            out resourceType
+        );
     }
 
     public bool TryFindNearbyResourceCell(
@@ -63,6 +53,9 @@ public class ResourceMap : MonoBehaviour
         out Vector3Int foundCell
     )
     {
+        centerCell = NormalizeCell(centerCell);
+        range = Mathf.Max(0, range);
+
         for (int x = -range; x <= range; x++)
         {
             for (int y = -range; y <= range; y++)
@@ -70,7 +63,7 @@ public class ResourceMap : MonoBehaviour
                 Vector3Int checkCell = new Vector3Int(
                     centerCell.x + x,
                     centerCell.y + y,
-                    centerCell.z
+                    0
                 );
 
                 if (HasResource(checkCell, resourceType))
@@ -113,6 +106,9 @@ public class ResourceMap : MonoBehaviour
         out ItemType foundResourceType
     )
     {
+        centerCell = NormalizeCell(centerCell);
+        range = Mathf.Max(0, range);
+
         foundCell = Vector3Int.zero;
         foundResourceType = default;
 
@@ -155,10 +151,13 @@ public class ResourceMap : MonoBehaviour
         out Vector3 worldPosition
     )
     {
+        cellPosition = NormalizeCell(cellPosition);
+
         if (resourceTransformsByCell.TryGetValue(
-            cellPosition,
-            out Transform resourceTransform
-        ) && resourceTransform != null)
+                cellPosition,
+                out Transform resourceTransform
+            ) &&
+            resourceTransform != null)
         {
             SpriteRenderer spriteRenderer =
                 resourceTransform.GetComponentInChildren<SpriteRenderer>();
@@ -166,6 +165,7 @@ public class ResourceMap : MonoBehaviour
             if (spriteRenderer != null)
             {
                 Bounds bounds = spriteRenderer.bounds;
+
                 worldPosition = new Vector3(
                     bounds.center.x,
                     bounds.max.y + 0.15f,
@@ -175,13 +175,17 @@ public class ResourceMap : MonoBehaviour
                 return true;
             }
 
-            worldPosition = resourceTransform.position + Vector3.up * 0.65f;
+            worldPosition =
+                resourceTransform.position + Vector3.up * 0.65f;
+
             return true;
         }
 
         if (grid != null && resourcesByCell.ContainsKey(cellPosition))
         {
-            worldPosition = grid.GetCellCenterWorld(cellPosition) + Vector3.up * 0.65f;
+            worldPosition =
+                grid.GetCellCenterWorld(cellPosition) + Vector3.up * 0.65f;
+
             return true;
         }
 
@@ -189,67 +193,36 @@ public class ResourceMap : MonoBehaviour
         return false;
     }
 
-    private void GenerateResources()
+    /// <summary>
+    /// SeededOreGenerator가 확정한 광물 셀을 실제 맵에 등록하고 생성해.
+    /// 이미 다른 광물이 있는 셀에는 생성하지 않아.
+    /// </summary>
+    public bool TryCreateResourceNode(
+        Vector3Int cellPosition,
+        ItemType resourceType,
+        GameObject nodePrefab
+    )
     {
+        cellPosition = NormalizeCell(cellPosition);
+
         if (grid == null)
         {
             Debug.LogWarning("ResourceMap에 Grid가 연결되어 있지 않아.");
-            return;
+            return false;
         }
 
-        for (int i = 0; i < resourcesToSpawn.Count; i++)
+        if (nodePrefab == null)
         {
-            GenerateResourceNodes(resourcesToSpawn[i]);
+            Debug.LogWarning(
+                resourceType + " 노드 프리팹이 연결되어 있지 않아."
+            );
+            return false;
         }
-    }
 
-    private void GenerateResourceNodes(ResourceSpawnEntry entry)
-    {
-        if (entry == null)
+        if (resourcesByCell.ContainsKey(cellPosition))
         {
-            return;
+            return false;
         }
-
-        if (entry.nodePrefab == null)
-        {
-            Debug.LogWarning(entry.resourceType + " 노드 프리팹이 연결되어 있지 않아.");
-            return;
-        }
-
-        int width = maxCell.x - minCell.x + 1;
-        int height = maxCell.y - minCell.y + 1;
-        int maxPossibleCount = width * height;
-        int targetCount = Mathf.Min(entry.count, maxPossibleCount);
-
-        int createdCount = 0;
-        int attemptCount = 0;
-        int maxAttempts = targetCount * 30;
-
-        while (createdCount < targetCount && attemptCount < maxAttempts)
-        {
-            attemptCount++;
-
-            int x = Random.Range(minCell.x, maxCell.x + 1);
-            int y = Random.Range(minCell.y, maxCell.y + 1);
-
-            Vector3Int cellPosition = new Vector3Int(x, y, 0);
-
-            if (resourcesByCell.ContainsKey(cellPosition))
-            {
-                continue;
-            }
-
-            CreateResourceNode(cellPosition, entry.resourceType, entry.nodePrefab);
-
-            createdCount++;
-        }
-
-        Debug.Log(entry.resourceType + " 생성 완료: " + createdCount + "개");
-    }
-
-    private void CreateResourceNode(Vector3Int cellPosition, ItemType resourceType, GameObject nodePrefab)
-    {
-        resourcesByCell.Add(cellPosition, resourceType);
 
         Vector3 worldPosition = grid.GetCellCenterWorld(cellPosition);
         worldPosition.z = 0f;
@@ -262,6 +235,111 @@ public class ResourceMap : MonoBehaviour
         );
 
         resourceNode.name = resourceType + " Node " + cellPosition;
-        resourceTransformsByCell[cellPosition] = resourceNode.transform;
+
+        resourcesByCell.Add(cellPosition, resourceType);
+        resourceTransformsByCell.Add(
+            cellPosition,
+            resourceNode.transform
+        );
+
+        return true;
+    }
+
+    /// <summary>
+    /// 특정 셀의 광물을 맵과 오브젝트 양쪽에서 제거해.
+    /// 광물이 고갈되는 구조를 만들 때도 사용할 수 있어.
+    /// </summary>
+    public bool RemoveResourceNode(Vector3Int cellPosition)
+    {
+        cellPosition = NormalizeCell(cellPosition);
+
+        if (!resourcesByCell.Remove(cellPosition))
+        {
+            return false;
+        }
+
+        if (resourceTransformsByCell.TryGetValue(
+                cellPosition,
+                out Transform resourceTransform
+            ))
+        {
+            resourceTransformsByCell.Remove(cellPosition);
+
+            if (resourceTransform != null)
+            {
+                DestroyObject(resourceTransform.gameObject);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 생성된 모든 광물과 내부 조회 데이터를 초기화해.
+    /// 시드를 바꿔 재생성할 때 사용해.
+    /// </summary>
+    [ContextMenu("Clear Resources")]
+    public void ClearResources()
+    {
+        foreach (
+            KeyValuePair<Vector3Int, Transform> pair
+            in resourceTransformsByCell
+        )
+        {
+            if (pair.Value != null)
+            {
+                DestroyObject(pair.Value.gameObject);
+            }
+        }
+
+        resourcesByCell.Clear();
+        resourceTransformsByCell.Clear();
+    }
+
+    /// <summary>
+    /// 기존 코드에서 ResourceMap.GenerateResources()를 호출하고 있다면
+    /// 같은 오브젝트의 SeededOreGenerator로 전달해.
+    /// </summary>
+    public void GenerateResources()
+    {
+        SeededOreGenerator generator =
+            GetComponent<SeededOreGenerator>();
+
+        if (generator == null)
+        {
+            Debug.LogWarning(
+                "ResourceMap과 같은 오브젝트에 " +
+                "SeededOreGenerator가 없어."
+            );
+            return;
+        }
+
+        generator.Generate();
+    }
+
+    private static Vector3Int NormalizeCell(Vector3Int cellPosition)
+    {
+        return new Vector3Int(
+            cellPosition.x,
+            cellPosition.y,
+            0
+        );
+    }
+
+    private static void DestroyObject(GameObject target)
+    {
+        if (target == null)
+        {
+            return;
+        }
+
+        if (Application.isPlaying)
+        {
+            Object.Destroy(target);
+        }
+        else
+        {
+            Object.DestroyImmediate(target);
+        }
     }
 }
