@@ -8296,6 +8296,7 @@ GameObject:
   - component: {fileID: 428975965}
   - component: {fileID: 428975964}
   - component: {fileID: 428975966}
+  - component: {fileID: 428975967}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -8419,21 +8420,56 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ResourceMap
   grid: {fileID: 1939609931}
   resourceParent: {fileID: 33896578}
-  minCell: {x: -8, y: -4}
-  maxCell: {x: 8, y: 4}
+--- !u!114 &428975967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428975963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddcc3c392c376c74888e4cf924b84954, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SeededOreGenerator
+  resourceMap: {fileID: 428975966}
+  seed: 12345
+  generateOnStart: 1
+  minCell: {x: -50, y: -50}
+  maxCell: {x: 49, y: 49}
   resourcesToSpawn:
   - resourceType: 0
     nodePrefab: {fileID: 4983283616724775095, guid: 651039e8ddcd2314ba6c940b26b2ff65, type: 3}
-    count: 10
+    seedOffset: 0
+    veinCount: 25
+    minNodesPerVein: 5
+    maxNodesPerVein: 13
+    maxRadius: 4
+    minCenterDistance: 7
   - resourceType: 1
     nodePrefab: {fileID: 4983283616724775095, guid: dbefa5834570c8d4096f448d8c549e45, type: 3}
-    count: 5
+    seedOffset: 0
+    veinCount: 18
+    minNodesPerVein: 5
+    maxNodesPerVein: 13
+    maxRadius: 4
+    minCenterDistance: 7
   - resourceType: 2
     nodePrefab: {fileID: 4983283616724775095, guid: fe6bb75eb23055648879f52c5aa74402, type: 3}
-    count: 5
+    seedOffset: 0
+    veinCount: 18
+    minNodesPerVein: 5
+    maxNodesPerVein: 13
+    maxRadius: 4
+    minCenterDistance: 7
   - resourceType: 3
     nodePrefab: {fileID: 7878109623689657728, guid: 06d55101816205747b4348cd7b2faacf, type: 3}
-    count: 5
+    seedOffset: 0
+    veinCount: 18
+    minNodesPerVein: 5
+    maxNodesPerVein: 13
+    maxRadius: 4
+    minCenterDistance: 7
 --- !u!1 &511679747
 GameObject:
   m_ObjectHideFlags: 0
