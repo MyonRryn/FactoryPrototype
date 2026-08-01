@@ -10,9 +10,11 @@ public static class GameDataCompiler
     private const int SupportedItemSchemaVersion = 1;
     private const int SupportedRecipeSchemaVersion = 1;
     private const int SupportedBuildingSchemaVersion = 1;
+    private const int SupportedResearchSchemaVersion = 1;
     private const string ItemCatalogPath = "Assets/Resources/MOTE/ItemCatalog.asset";
     private const string RecipeCatalogPath = "Assets/Resources/MOTE/RecipeCatalog.asset";
     private const string BuildingCatalogPath = "Assets/Resources/MOTE/BuildingCatalog.asset";
+    private const string ResearchCatalogPath = "Assets/Resources/MOTE/ResearchCatalog.asset";
 
     private static bool isCompiling;
 
@@ -31,6 +33,7 @@ public static class GameDataCompiler
             string itemsPath = FindSourceJson("items.json");
             string recipesPath = FindSourceJson("recipes.json", false);
             string buildingsPath = FindSourceJson("buildings.json", false);
+            string researchPath = FindSourceJson("research.json", false);
 
             List<ItemData> items = CompileItemsInternal(itemsPath);
 
@@ -51,12 +54,18 @@ public static class GameDataCompiler
                 CompileBuildingsInternal(buildingsPath, items);
             }
 
+            if (!string.IsNullOrEmpty(researchPath))
+            {
+                CompileResearchInternal(researchPath, items);
+            }
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
             Debug.Log($"[MOTE Data Compiler] 완료: 아이템 {items.Count}개" +
                 (string.IsNullOrEmpty(recipesPath) ? string.Empty : ", 레시피 포함") +
-                (string.IsNullOrEmpty(buildingsPath) ? string.Empty : ", 건물 포함"));
+                (string.IsNullOrEmpty(buildingsPath) ? string.Empty : ", 건물 포함") +
+                (string.IsNullOrEmpty(researchPath) ? string.Empty : ", 연구 포함"));
         }
         catch (Exception exception)
         {
@@ -157,6 +166,36 @@ public static class GameDataCompiler
         }
     }
 
+    [MenuItem("MOTE/Data/Compile Research")]
+    public static void CompileResearch()
+    {
+        if (isCompiling)
+        {
+            return;
+        }
+
+        try
+        {
+            isCompiling = true;
+            string researchPath = FindSourceJson("research.json");
+            List<ItemData> items = LoadCompiledItems();
+
+            if (items.Count == 0)
+            {
+                Debug.LogError("[MOTE Data Compiler] 컴파일된 아이템이 없어. 먼저 Compile Items를 실행해.");
+                return;
+            }
+
+            CompileResearchInternal(researchPath, items);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+        finally
+        {
+            isCompiling = false;
+        }
+    }
+
     public static bool IsSourceDataPath(string assetPath)
     {
         if (string.IsNullOrEmpty(assetPath))
@@ -167,7 +206,8 @@ public static class GameDataCompiler
         string fileName = Path.GetFileName(assetPath);
         return string.Equals(fileName, "items.json", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(fileName, "recipes.json", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(fileName, "buildings.json", StringComparison.OrdinalIgnoreCase);
+               string.Equals(fileName, "buildings.json", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(fileName, "research.json", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<ItemData> CompileItemsInternal(string sourcePath)
@@ -483,6 +523,7 @@ public static class GameDataCompiler
                 source.requireResourceOnAnchor,
                 source.allowRotation,
                 costs,
+                NullIfWhiteSpace(source.unlockResearchId),
                 Mathf.Max(0, source.unlockTier),
                 source.description ?? string.Empty
             );
@@ -526,6 +567,259 @@ public static class GameDataCompiler
         EditorUtility.SetDirty(catalog);
 
         Debug.Log($"[Building Compiler] {compiledBuildings.Count}개 건물을 컴파일했어.");
+    }
+
+    private static void CompileResearchInternal(
+        string sourcePath,
+        List<ItemData> items
+    )
+    {
+        string json = File.ReadAllText(ToAbsolutePath(sourcePath));
+        ResearchJsonFile file = JsonUtility.FromJson<ResearchJsonFile>(json);
+
+        if (file == null || file.researches == null)
+        {
+            Debug.LogError($"[Research Compiler] JSON을 읽지 못했어: {sourcePath}");
+            return;
+        }
+
+        if (file.schemaVersion != SupportedResearchSchemaVersion)
+        {
+            Debug.LogError($"[Research Compiler] 지원하지 않는 schemaVersion이야: {file.schemaVersion}");
+            return;
+        }
+
+        Dictionary<string, ItemData> itemsById =
+            new Dictionary<string, ItemData>(StringComparer.Ordinal);
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            ItemData item = items[i];
+
+            if (item != null && !string.IsNullOrWhiteSpace(item.ItemId))
+            {
+                itemsById[item.ItemId] = item;
+            }
+        }
+
+        string generatedFolder = GetGeneratedFolder(sourcePath, "Research");
+        EnsureAssetFolder(generatedFolder);
+        EnsureAssetFolder("Assets/Resources/MOTE");
+
+        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> expectedAssetPaths =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<ResearchData> compiledResearches =
+            new List<ResearchData>();
+
+        for (int i = 0; i < file.researches.Length; i++)
+        {
+            ResearchJsonData source = file.researches[i];
+
+            if (source == null || source.disabled)
+            {
+                continue;
+            }
+
+            if (!ValidateResearch(source, ids, i))
+            {
+                return;
+            }
+
+            if (!TryBuildItemAmounts(
+                    source.id,
+                    "requirements",
+                    source.requirements,
+                    itemsById,
+                    out List<ItemAmount> requirements
+                ))
+            {
+                return;
+            }
+
+            if (!TryBuildIdList(
+                    source.id,
+                    "unlockBuildingIds",
+                    source.unlockBuildingIds,
+                    out List<string> unlockBuildingIds
+                ) ||
+                !TryBuildIdList(
+                    source.id,
+                    "unlockFeatureIds",
+                    source.unlockFeatureIds,
+                    out List<string> unlockFeatureIds
+                ))
+            {
+                return;
+            }
+
+            Sprite icon = FindSprite(source.iconId);
+
+            if (!string.IsNullOrWhiteSpace(source.iconId) && icon == null)
+            {
+                Debug.LogWarning($"[Research Compiler] '{source.id}'의 iconId Sprite를 찾지 못했어: {source.iconId}");
+            }
+
+            string assetPath = $"{generatedFolder}/{SanitizeFileName(source.id)}.asset";
+            expectedAssetPaths.Add(assetPath);
+
+            ResearchData research =
+                AssetDatabase.LoadAssetAtPath<ResearchData>(assetPath);
+
+            if (research == null)
+            {
+                research = ScriptableObject.CreateInstance<ResearchData>();
+                AssetDatabase.CreateAsset(research, assetPath);
+            }
+
+            research.name = source.id;
+            research.ApplyCompiledData(
+                source.id.Trim(),
+                string.IsNullOrWhiteSpace(source.name)
+                    ? source.id.Trim()
+                    : source.name.Trim(),
+                Mathf.Max(1, source.tier),
+                source.displayOrder,
+                Mathf.Max(0f, source.rechargeSeconds),
+                requirements,
+                unlockBuildingIds,
+                unlockFeatureIds,
+                Mathf.Max(0, source.unlockTier),
+                icon,
+                source.description ?? string.Empty
+            );
+
+            EditorUtility.SetDirty(research);
+            compiledResearches.Add(research);
+        }
+
+        DeleteStaleAssets<ResearchData>(
+            generatedFolder,
+            expectedAssetPaths
+        );
+
+        compiledResearches.Sort((a, b) =>
+        {
+            int tierCompare = a.Tier.CompareTo(b.Tier);
+
+            if (tierCompare != 0)
+            {
+                return tierCompare;
+            }
+
+            int orderCompare = a.DisplayOrder.CompareTo(b.DisplayOrder);
+            return orderCompare != 0
+                ? orderCompare
+                : string.Compare(
+                    a.ResearchId,
+                    b.ResearchId,
+                    StringComparison.Ordinal
+                );
+        });
+
+        ResearchCatalog catalog =
+            AssetDatabase.LoadAssetAtPath<ResearchCatalog>(
+                ResearchCatalogPath
+            );
+
+        if (catalog == null)
+        {
+            catalog = ScriptableObject.CreateInstance<ResearchCatalog>();
+            AssetDatabase.CreateAsset(catalog, ResearchCatalogPath);
+        }
+
+        catalog.SetResearches(compiledResearches);
+        EditorUtility.SetDirty(catalog);
+
+        Debug.Log($"[Research Compiler] {compiledResearches.Count}개 연구를 컴파일했어.");
+    }
+
+    private static bool ValidateResearch(
+        ResearchJsonData source,
+        HashSet<string> ids,
+        int index
+    )
+    {
+        if (source == null)
+        {
+            Debug.LogError($"[Research Compiler] researches[{index}]가 null이야.");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(source.id))
+        {
+            Debug.LogError($"[Research Compiler] researches[{index}]의 id가 비어 있어.");
+            return false;
+        }
+
+        source.id = source.id.Trim();
+
+        if (!IsValidId(source.id))
+        {
+            Debug.LogError($"[Research Compiler] 잘못된 research id야: {source.id}");
+            return false;
+        }
+
+        if (!ids.Add(source.id))
+        {
+            Debug.LogError($"[Research Compiler] 중복된 research id야: {source.id}");
+            return false;
+        }
+
+        if (source.tier <= 0)
+        {
+            Debug.LogError($"[Research Compiler] '{source.id}'의 tier는 1 이상이어야 해.");
+            return false;
+        }
+
+        if (source.rechargeSeconds < 0f)
+        {
+            Debug.LogError($"[Research Compiler] '{source.id}'의 rechargeSeconds는 0 이상이어야 해.");
+            return false;
+        }
+
+        if (source.requirements == null || source.requirements.Length == 0)
+        {
+            Debug.LogError($"[Research Compiler] '{source.id}'에는 필요 아이템이 하나 이상 있어야 해.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TryBuildIdList(
+        string ownerId,
+        string fieldName,
+        string[] source,
+        out List<string> result
+    )
+    {
+        result = new List<string>();
+
+        if (source == null)
+        {
+            return true;
+        }
+
+        HashSet<string> unique = new HashSet<string>(StringComparer.Ordinal);
+
+        for (int i = 0; i < source.Length; i++)
+        {
+            string id = source[i] == null ? string.Empty : source[i].Trim();
+
+            if (string.IsNullOrWhiteSpace(id) || !IsValidId(id))
+            {
+                Debug.LogError($"[Research Compiler] '{ownerId}'의 {fieldName}[{i}] id가 잘못됐어: {source[i]}");
+                return false;
+            }
+
+            if (unique.Add(id))
+            {
+                result.Add(id);
+            }
+        }
+
+        return true;
     }
 
     private static bool ValidateBuilding(

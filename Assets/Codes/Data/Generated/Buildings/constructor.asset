@@ -19,7 +19,7 @@ MonoBehaviour:
   displayOrder: 1
   quickSlot: 7
   prefab: {fileID: 544652562874898986, guid: e2aa1ba3bc9d05e44821ddee8fe37ae7, type: 3}
-  icon: {fileID: 5244056289517852705, guid: efa3ceb6999e3744c871b3e1f76e8224, type: 3}
+  icon: {fileID: 9217178875400706422, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
   footprintSize: {x: 2, y: 2}
   requireResourceOnAnchor: 0
   allowRotation: 1
@@ -28,5 +28,6 @@ MonoBehaviour:
     amount: 10
   - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
     amount: 10
+  unlockResearchId: basic_mining
   unlockTier: 0
   description: 

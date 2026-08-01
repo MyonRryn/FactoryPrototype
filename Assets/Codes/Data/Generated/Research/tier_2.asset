@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80adcb4f4ad0e7740873bf52c1f3f587, type: 3}
+  m_Name: tier_2
+  m_EditorClassIdentifier: Assembly-CSharp::ResearchData
+  researchId: tier_2
+  researchName: "2\uD2F0\uC5B4"
+  tier: 1
+  displayOrder: 4
+  rechargeSeconds: 900
+  requirements:
+  - item: {fileID: 11400000, guid: 9125a50bf2af1a14cb85aadfa9ff7ff6, type: 2}
+    amount: 100
+  - item: {fileID: 11400000, guid: 24b8d7e8a3c33d046a727990c5b79ad7, type: 2}
+    amount: 200
+  - item: {fileID: 11400000, guid: a2be1d7c605b1a64dbcc465784642cdf, type: 2}
+    amount: 500
+  unlockBuildingIds: []
+  unlockFeatureIds:
+  - tier_2
+  unlockTier: 2
+  icon: {fileID: 0}
+  description: "2\uD2F0\uC5B4 \uC5F0\uAD6C\uC640 \uCF58\uD150\uCE20\uB97C \uD574\uAE08\uD574."

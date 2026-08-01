@@ -124,6 +124,14 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        if (!ResearchProgression.IsBuildingUnlocked(building))
+        {
+            Debug.Log(
+                $"아직 해금되지 않은 건물이야: {building.DisplayName}"
+            );
+            return;
+        }
+
         int recipeIndex = buildingRecipes.IndexOf(building);
 
         if (recipeIndex < 0)
@@ -552,6 +560,14 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         BuildingData recipe = buildingRecipes[recipeIndex];
+
+        if (!ResearchProgression.IsBuildingUnlocked(recipe))
+        {
+            Debug.Log(
+                $"아직 해금되지 않은 건물이야: {recipe.DisplayName}"
+            );
+            return;
+        }
 
         if (recipe.Prefab == null)
         {
@@ -1390,8 +1406,7 @@ public class BuildingPlacer : MonoBehaviour
         Collider2D[] allHubColliders =
             hubObject.GetComponentsInChildren<Collider2D>(true);
 
-        // 허브 바닥이나 루트에 붙은 큰 콜라이더는 모두 끄고,
-        // 아래 세 기능물의 콜라이더만 다시 켜.
+        // 허브의 모든 콜라이더를 먼저 꺼.
         for (int i = 0; i < allHubColliders.Length; i++)
         {
             allHubColliders[i].enabled = false;
@@ -1399,10 +1414,15 @@ public class BuildingPlacer : MonoBehaviour
 
         HubRobotSeat[] robotSeats =
             hubObject.GetComponentsInChildren<HubRobotSeat>(true);
+
         HubWorkbench[] workbenches =
             hubObject.GetComponentsInChildren<HubWorkbench>(true);
+
         HubChest[] chests =
             hubObject.GetComponentsInChildren<HubChest>(true);
+
+        HubRobotDockZone[] robotDockZones =
+            hubObject.GetComponentsInChildren<HubRobotDockZone>(true);
 
         for (int i = 0; i < robotSeats.Length; i++)
         {
@@ -1417,6 +1437,19 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < chests.Length; i++)
         {
             EnableHubPartColliders(chests[i]);
+        }
+
+        // RobotDockZone은 자기 자신에게 붙은 Collider만 켜.
+        for (int i = 0; i < robotDockZones.Length; i++)
+        {
+            Collider2D dockCollider =
+                robotDockZones[i].GetComponent<Collider2D>();
+
+            if (dockCollider != null)
+            {
+                dockCollider.enabled = true;
+                dockCollider.isTrigger = true;
+            }
         }
     }
 

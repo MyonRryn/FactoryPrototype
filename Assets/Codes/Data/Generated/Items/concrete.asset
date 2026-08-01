@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c246f568f232e4e97c5b42d8edd149, type: 3}
+  m_Name: concrete
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: concrete
+  legacyType: Concrete
+  itemName: "\uCF58\uD06C\uB9AC\uD2B8"
+  legacySerializedItemType: 14
+  icon: {fileID: 0}
+  worldSprite: {fileID: 0}
+  category: 2
+  tier: 0
+  maxStack: 500
+  description: 

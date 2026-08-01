@@ -25,6 +25,8 @@ public class BuildingData : ScriptableObject
     [SerializeField] private List<ItemAmount> costs = new List<ItemAmount>();
 
     [Header("Progression")]
+    [Tooltip("이 연구를 완료해야 건축 UI와 단축키에서 사용할 수 있어. 비어 있으면 연구 제한이 없어.")]
+    [SerializeField] private string unlockResearchId;
     [SerializeField] private int unlockTier;
 
     [TextArea]
@@ -45,6 +47,9 @@ public class BuildingData : ScriptableObject
     public bool RequireResourceOnAnchor => requireResourceOnAnchor;
     public bool AllowRotation => allowRotation;
     public IReadOnlyList<ItemAmount> Costs => costs;
+    public string UnlockResearchId => unlockResearchId == null
+        ? string.Empty
+        : unlockResearchId.Trim();
     public int UnlockTier => Mathf.Max(0, unlockTier);
     public string Description => description ?? string.Empty;
 
@@ -62,6 +67,7 @@ public class BuildingData : ScriptableObject
         bool compiledRequireResourceOnAnchor,
         bool compiledAllowRotation,
         List<ItemAmount> compiledCosts,
+        string compiledUnlockResearchId,
         int compiledUnlockTier,
         string compiledDescription
     )
@@ -85,6 +91,9 @@ public class BuildingData : ScriptableObject
         requireResourceOnAnchor = compiledRequireResourceOnAnchor;
         allowRotation = compiledAllowRotation;
         costs = compiledCosts ?? new List<ItemAmount>();
+        unlockResearchId = compiledUnlockResearchId == null
+            ? string.Empty
+            : compiledUnlockResearchId.Trim();
         unlockTier = Mathf.Max(0, compiledUnlockTier);
         description = compiledDescription ?? string.Empty;
     }

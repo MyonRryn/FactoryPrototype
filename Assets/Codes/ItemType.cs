@@ -19,5 +19,7 @@ public enum ItemType
     Screws = 9,
     CopperWire = 10,
     Cable = 11,
-    CopperPlate = 12
+    CopperPlate = 12,
+    Frame = 13,
+    Concrete = 14
 }

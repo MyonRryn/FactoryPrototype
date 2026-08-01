@@ -1,38 +1,8 @@
-수정:
-- BuildingPlacer.cs
-- ResourceMap.cs
-- SimpleMining.cs
-- HubWorkbench.cs
-- HubChest.cs
-- HUB_SETUP_GUIDE.md
-
-추가:
-- IProximityInteractable.cs
-- ProximityInteractableBehaviour.cs
-- ProximityInteractableRegistry.cs
-- PlayerInteractionController.cs
-- UI/InteractionPromptUI.cs
-- INTERACTION_SETUP_GUIDE.md
-- FIX_NOTES.md
-
-건축 UI / 건물 JSON 추가 수정:
-- BuildingPlacer.cs
-- BuildingInstance.cs
-- Editor/GameDataCompiler.cs
-- Editor/GameDataJsonModels.cs
-
-추가:
-- Data/BuildingData.cs
-- Data/BuildingCatalog.cs
-- Data/Source/buildings.json
-- UI/BuildingMenuUI.cs
-- UI/BuildingCategoryButtonUI.cs
-- UI/BuildingEntryButtonUI.cs
-- UI/BuildingCostUI.cs
-- UI/BuildingCostRowUI.cs
-- BUILDING_UI_SETUP_GUIDE.md
-
-[Left-category / right-grid UI revision]
-- UI/BuildingMenuUI.cs
-- UI/BuildingCategoryButtonUI.cs
-- BUILDING_UI_SETUP_GUIDE.md
+ResearchProgression.cs
+BuildingPlacer.cs
+Data/BuildingData.cs
+Data/Source/buildings.json
+Editor/GameDataJsonModels.cs
+Editor/GameDataCompiler.cs
+UI/BuildingMenuUI.cs
+BUILDING_RESEARCH_VISIBILITY_FIX.md

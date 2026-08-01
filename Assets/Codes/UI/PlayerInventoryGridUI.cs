@@ -29,6 +29,8 @@ public class PlayerInventoryGridUI : MonoBehaviour
             inventory.OnInventoryChanged += Refresh;
         }
 
+        ResearchProgression.OnProgressChanged += Refresh;
+
         BuildSlots();
         Refresh();
     }
@@ -43,7 +45,7 @@ public class PlayerInventoryGridUI : MonoBehaviour
 
     public void Refresh()
     {
-        if (slotUIs.Count != slotCount)
+        if (slotUIs.Count != EffectiveSlotCount)
         {
             BuildSlots();
         }
@@ -121,7 +123,7 @@ public class PlayerInventoryGridUI : MonoBehaviour
 
         slotUIs.Clear();
 
-        for (int i = 0; i < slotCount; i++)
+        for (int i = 0; i < EffectiveSlotCount; i++)
         {
             InventorySlotButtonUI slotUI =
                 Instantiate(slotPrefab, slotParent);
@@ -148,7 +150,14 @@ public class PlayerInventoryGridUI : MonoBehaviour
         {
             inventory.OnInventoryChanged -= Refresh;
         }
+
+        ResearchProgression.OnProgressChanged -= Refresh;
     }
+
+    private int EffectiveSlotCount => Mathf.Max(
+        1,
+        slotCount + ResearchProgression.GetInventorySlotBonus()
+    );
 
     private static int GetMaxStack(ItemType itemType)
     {

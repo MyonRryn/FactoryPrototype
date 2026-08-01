@@ -112,6 +112,24 @@
       "maxStack": 200,
       "iconId": "item_copperplate",
       "worldSpriteId": "item_copperplate"
+    },
+    {
+      "id": "frame",
+      "legacyType": "Frame",
+      "name": "프레임",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "",
+      "worldSpriteId": ""
+    },
+    {
+      "id": "concrete",
+      "legacyType": "Concrete",
+      "name": "콘크리트",
+      "category": "component",
+      "maxStack": 500,
+      "iconId": "",
+      "worldSpriteId": ""
     }
   ]
 }

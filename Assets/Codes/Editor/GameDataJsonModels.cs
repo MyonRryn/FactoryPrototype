@@ -71,7 +71,32 @@ public class BuildingJsonData
     public bool requireResourceOnAnchor;
     public bool allowRotation = true;
     public RecipeItemJsonData[] costs;
+    public string unlockResearchId;
     public int unlockTier;
+    public string description;
+    public bool disabled;
+}
+
+[Serializable]
+public class ResearchJsonFile
+{
+    public int schemaVersion;
+    public ResearchJsonData[] researches;
+}
+
+[Serializable]
+public class ResearchJsonData
+{
+    public string id;
+    public string name;
+    public int tier = 1;
+    public int displayOrder;
+    public float rechargeSeconds;
+    public RecipeItemJsonData[] requirements;
+    public string[] unlockBuildingIds;
+    public string[] unlockFeatureIds;
+    public int unlockTier;
+    public string iconId;
     public string description;
     public bool disabled;
 }

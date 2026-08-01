@@ -23,7 +23,8 @@
         }
       ],
       "categoryOrder": 0,
-      "quickSlot": 1
+      "quickSlot": 1,
+      "unlockResearchId": "basic_mining"
     },
     {
       "id": "conveyor",
@@ -46,7 +47,8 @@
         }
       ],
       "categoryOrder": 1,
-      "quickSlot": 2
+      "quickSlot": 2,
+      "unlockResearchId": "basic_logistics"
     },
     {
       "id": "merger",
@@ -73,7 +75,8 @@
         }
       ],
       "categoryOrder": 1,
-      "quickSlot": 3
+      "quickSlot": 3,
+      "unlockResearchId": "basic_logistics"
     },
     {
       "id": "splitter",
@@ -100,7 +103,8 @@
         }
       ],
       "categoryOrder": 1,
-      "quickSlot": 4
+      "quickSlot": 4,
+      "unlockResearchId": "basic_logistics"
     },
     {
       "id": "storage",
@@ -123,7 +127,8 @@
         }
       ],
       "categoryOrder": 2,
-      "quickSlot": 5
+      "quickSlot": 5,
+      "unlockResearchId": "basic_mining"
     },
     {
       "id": "smelter",
@@ -146,7 +151,8 @@
         }
       ],
       "categoryOrder": 3,
-      "quickSlot": 6
+      "quickSlot": 6,
+      "unlockResearchId": "basic_mining"
     },
     {
       "id": "constructor",
@@ -154,7 +160,7 @@
       "category": "제작",
       "displayOrder": 1,
       "prefabId": "Constructor",
-      "iconId": "",
+      "iconId": "constructor_icon",
       "footprintWidth": 2,
       "footprintHeight": 2,
       "allowRotation": true,
@@ -169,7 +175,8 @@
         }
       ],
       "categoryOrder": 3,
-      "quickSlot": 7
+      "quickSlot": 7,
+      "unlockResearchId": "basic_mining"
     },
     {
       "id": "hub",

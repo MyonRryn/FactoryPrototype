@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "researches": [
+    {
+      "id": "basic_mining",
+      "name": "기초 채굴",
+      "tier": 1,
+      "displayOrder": 0,
+      "rechargeSeconds": 300,
+      "requirements": [
+        { "itemId": "iron_ore", "amount": 30 }
+      ],
+      "unlockBuildingIds": [
+        "miner",
+        "smelter",
+        "constructor",
+        "storage"
+      ],
+      "unlockFeatureIds": [],
+      "unlockTier": 0,
+      "iconId": "",
+      "description": "기초적인 채굴과 자동 생산 설비를 해금해."
+    },
+    {
+      "id": "basic_power",
+      "name": "기초 전력",
+      "tier": 1,
+      "displayOrder": 1,
+      "rechargeSeconds": 600,
+      "requirements": [
+        { "itemId": "iron_plate", "amount": 100 },
+        { "itemId": "iron_rod", "amount": 100 },
+        { "itemId": "copper_wire", "amount": 100 }
+      ],
+      "unlockBuildingIds": [
+        "biomass_burner"
+      ],
+      "unlockFeatureIds": [
+        "basic_power"
+      ],
+      "unlockTier": 0,
+      "iconId": "",
+      "description": "바이오매스 연소기를 사용할 수 있게 해."
+    },
+    {
+      "id": "basic_exploration",
+      "name": "초급 탐사",
+      "tier": 1,
+      "displayOrder": 2,
+      "rechargeSeconds": 180,
+      "requirements": [
+        { "itemId": "copper_wire", "amount": 200 },
+        { "itemId": "cable", "amount": 100 }
+      ],
+      "unlockBuildingIds": [],
+      "unlockFeatureIds": [
+        "scan"
+      ],
+      "unlockTier": 0,
+      "iconId": "",
+      "description": "주변 자원을 탐색하는 스캔 기능을 해금해."
+    },
+    {
+      "id": "hub_expansion_1",
+      "name": "허브 확장 I",
+      "tier": 1,
+      "displayOrder": 3,
+      "rechargeSeconds": 720,
+      "requirements": [
+        { "itemId": "iron_plate", "amount": 100 },
+        { "itemId": "frame", "amount": 50 },
+        { "itemId": "concrete", "amount": 200 }
+      ],
+      "unlockBuildingIds": [],
+      "unlockFeatureIds": [
+        "hub_expansion_1",
+        "inventory_slots_plus_6",
+        "beginner_constructor"
+      ],
+      "unlockTier": 0,
+      "iconId": "",
+      "description": "허브를 확장하고 플레이어 인벤토리 칸을 6칸 늘려."
+    },
+    {
+      "id": "tier_2",
+      "name": "2티어",
+      "tier": 1,
+      "displayOrder": 4,
+      "rechargeSeconds": 900,
+      "requirements": [
+        { "itemId": "frame", "amount": 100 },
+        { "itemId": "cable", "amount": 200 },
+        { "itemId": "concrete", "amount": 500 }
+      ],
+      "unlockBuildingIds": [],
+      "unlockFeatureIds": [
+        "tier_2"
+      ],
+      "unlockTier": 2,
+      "iconId": "",
+      "description": "2티어 연구와 콘텐츠를 해금해."
+    }
+  ]
+}

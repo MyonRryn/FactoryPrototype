@@ -52,6 +52,21 @@ public class BuildingMenuUI : MonoBehaviour
         ReloadBuildings();
     }
 
+    private void OnEnable()
+    {
+        ResearchProgression.OnProgressChanged += HandleResearchProgressChanged;
+    }
+
+    private void OnDisable()
+    {
+        ResearchProgression.OnProgressChanged -= HandleResearchProgressChanged;
+
+        if (GameUIState.IsOwnedBy(this))
+        {
+            GameUIState.CloseModal(this);
+        }
+    }
+
     private void Update()
     {
         if (!Input.GetKeyDown(toggleKey))
@@ -110,12 +125,24 @@ public class BuildingMenuUI : MonoBehaviour
         GameUIState.CloseModal(this);
     }
 
-    private void OnDisable()
+    private void HandleResearchProgressChanged()
     {
-        if (GameUIState.IsOwnedBy(this))
+        if (!IsOpen)
         {
-            GameUIState.CloseModal(this);
+            return;
         }
+
+        ReloadBuildings();
+        BuildCategoryButtons();
+
+        string categoryToShow = FindValidCategory(selectedCategory);
+
+        if (string.IsNullOrEmpty(categoryToShow) && categoryButtons.Count > 0)
+        {
+            categoryToShow = categoryButtons[0].Category;
+        }
+
+        ShowCategory(categoryToShow);
     }
 
     private void ReloadBuildings()
@@ -133,7 +160,8 @@ public class BuildingMenuUI : MonoBehaviour
         {
             BuildingData building = catalog.Buildings[i];
 
-            if (building != null)
+            if (building != null &&
+                ResearchProgression.IsBuildingUnlocked(building))
             {
                 buildings.Add(building);
             }
