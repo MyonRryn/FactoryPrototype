@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8bb7c508086dd4b93eac2d70ba4ac8, type: 3}
+  m_Name: conveyor
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: conveyor
+  buildingName: "\uCEE8\uBCA0\uC774\uC5B4"
+  category: "\uBB3C\uB958"
+  categoryOrder: 1
+  displayOrder: 0
+  quickSlot: 2
+  prefab: {fileID: 4242734004493145674, guid: d23e7c7016a8c6c49a4aeda174f287c7, type: 3}
+  icon: {fileID: 5441016008363716112, guid: dee7a493efd962947a517d4bebed0ad2, type: 3}
+  footprintSize: {x: 1, y: 1}
+  requireResourceOnAnchor: 0
+  allowRotation: 1
+  costs:
+  - item: {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
+    amount: 1
+  unlockTier: 0
+  description: 

@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+public class BuildingMenuUI : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] private GameObject root;
+    [SerializeField] private BuildingPlacer buildingPlacer;
+
+    [Header("Left Category Area")]
+    [Tooltip("왼쪽 세로 카테고리 목록의 Content를 연결해.")]
+    [SerializeField] private Transform categoryContainer;
+    [SerializeField] private BuildingCategoryButtonUI categoryButtonPrefab;
+
+    [Header("Right Building Area")]
+    [Tooltip("오른쪽 건물 그리드의 Content를 연결해.")]
+    [SerializeField] private Transform buildingContainer;
+    [SerializeField] private BuildingEntryButtonUI buildingButtonPrefab;
+    [SerializeField] private TMP_Text selectedCategoryText;
+    [SerializeField] private GameObject emptyCategoryMessage;
+
+    [Header("Input")]
+    [SerializeField] private KeyCode toggleKey = KeyCode.Q;
+
+    private readonly List<BuildingCategoryButtonUI> categoryButtons =
+        new List<BuildingCategoryButtonUI>();
+    private readonly List<BuildingEntryButtonUI> buildingButtons =
+        new List<BuildingEntryButtonUI>();
+    private readonly List<BuildingData> buildings = new List<BuildingData>();
+
+    private string selectedCategory = string.Empty;
+
+    public bool IsOpen => root != null && root.activeSelf;
+    public string SelectedCategory => selectedCategory;
+
+    private void Awake()
+    {
+        if (root == null)
+        {
+            Debug.LogWarning(
+                "BuildingMenuUI의 Root가 연결되어 있지 않아. 항상 활성화된 컨트롤러의 자식 패널을 연결해야 해.",
+                this
+            );
+        }
+        else
+        {
+            root.SetActive(false);
+        }
+
+        ReloadBuildings();
+    }
+
+    private void Update()
+    {
+        if (!Input.GetKeyDown(toggleKey))
+        {
+            return;
+        }
+
+        if (IsOpen)
+        {
+            Close();
+        }
+        else
+        {
+            Open();
+        }
+    }
+
+    public void Open()
+    {
+        if (root == null)
+        {
+            return;
+        }
+
+        if (!GameUIState.TryOpenModal(this))
+        {
+            return;
+        }
+
+        if (buildingPlacer != null)
+        {
+            buildingPlacer.CancelCurrentMode();
+        }
+
+        ReloadBuildings();
+        root.SetActive(true);
+        BuildCategoryButtons();
+
+        string categoryToShow = FindValidCategory(selectedCategory);
+
+        if (string.IsNullOrEmpty(categoryToShow) && categoryButtons.Count > 0)
+        {
+            categoryToShow = categoryButtons[0].Category;
+        }
+
+        ShowCategory(categoryToShow);
+    }
+
+    public void Close()
+    {
+        if (root != null)
+        {
+            root.SetActive(false);
+        }
+
+        GameUIState.CloseModal(this);
+    }
+
+    private void OnDisable()
+    {
+        if (GameUIState.IsOwnedBy(this))
+        {
+            GameUIState.CloseModal(this);
+        }
+    }
+
+    private void ReloadBuildings()
+    {
+        buildings.Clear();
+
+        BuildingCatalog catalog = Resources.Load<BuildingCatalog>("MOTE/BuildingCatalog");
+
+        if (catalog == null || catalog.Buildings == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < catalog.Buildings.Count; i++)
+        {
+            BuildingData building = catalog.Buildings[i];
+
+            if (building != null)
+            {
+                buildings.Add(building);
+            }
+        }
+
+        buildings.Sort(CompareBuildings);
+    }
+
+    private static int CompareBuildings(BuildingData left, BuildingData right)
+    {
+        int categoryOrderCompare = left.CategoryOrder.CompareTo(right.CategoryOrder);
+
+        if (categoryOrderCompare != 0)
+        {
+            return categoryOrderCompare;
+        }
+
+        int categoryCompare = string.Compare(
+            left.Category,
+            right.Category,
+            StringComparison.CurrentCulture
+        );
+
+        if (categoryCompare != 0)
+        {
+            return categoryCompare;
+        }
+
+        int orderCompare = left.DisplayOrder.CompareTo(right.DisplayOrder);
+
+        return orderCompare != 0
+            ? orderCompare
+            : string.Compare(left.DisplayName, right.DisplayName, StringComparison.CurrentCulture);
+    }
+
+    private void BuildCategoryButtons()
+    {
+        ClearCategoryButtons();
+
+        if (categoryButtonPrefab == null || categoryContainer == null)
+        {
+            return;
+        }
+
+        HashSet<string> categories = new HashSet<string>();
+
+        for (int i = 0; i < buildings.Count; i++)
+        {
+            string category = buildings[i].Category;
+
+            if (string.IsNullOrWhiteSpace(category) || !categories.Add(category))
+            {
+                continue;
+            }
+
+            BuildingCategoryButtonUI button =
+                Instantiate(categoryButtonPrefab, categoryContainer);
+            button.Bind(category, ShowCategory);
+            categoryButtons.Add(button);
+        }
+    }
+
+    private void ShowCategory(string category)
+    {
+        selectedCategory = category ?? string.Empty;
+        ClearBuildingButtons();
+        RefreshCategoryButtonStates();
+
+        if (selectedCategoryText != null)
+        {
+            selectedCategoryText.text = selectedCategory;
+        }
+
+        if (buildingButtonPrefab == null || buildingContainer == null)
+        {
+            SetEmptyState(true);
+            return;
+        }
+
+        int createdCount = 0;
+
+        for (int i = 0; i < buildings.Count; i++)
+        {
+            BuildingData building = buildings[i];
+
+            if (!string.Equals(
+                    building.Category,
+                    selectedCategory,
+                    StringComparison.CurrentCulture
+                ))
+            {
+                continue;
+            }
+
+            BuildingEntryButtonUI button =
+                Instantiate(buildingButtonPrefab, buildingContainer);
+            button.Bind(building, SelectBuilding);
+            buildingButtons.Add(button);
+            createdCount++;
+        }
+
+        SetEmptyState(createdCount == 0);
+    }
+
+    private void RefreshCategoryButtonStates()
+    {
+        for (int i = 0; i < categoryButtons.Count; i++)
+        {
+            BuildingCategoryButtonUI button = categoryButtons[i];
+
+            if (button == null)
+            {
+                continue;
+            }
+
+            bool selected = string.Equals(
+                button.Category,
+                selectedCategory,
+                StringComparison.CurrentCulture
+            );
+            button.SetSelected(selected);
+        }
+    }
+
+    private string FindValidCategory(string category)
+    {
+        if (string.IsNullOrEmpty(category))
+        {
+            return string.Empty;
+        }
+
+        for (int i = 0; i < categoryButtons.Count; i++)
+        {
+            if (categoryButtons[i] != null &&
+                string.Equals(
+                    categoryButtons[i].Category,
+                    category,
+                    StringComparison.CurrentCulture
+                ))
+            {
+                return categoryButtons[i].Category;
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private void SetEmptyState(bool isEmpty)
+    {
+        if (emptyCategoryMessage != null)
+        {
+            emptyCategoryMessage.SetActive(isEmpty);
+        }
+    }
+
+    private void SelectBuilding(BuildingData building)
+    {
+        Close();
+
+        if (buildingPlacer != null)
+        {
+            buildingPlacer.StartBuildMode(building);
+        }
+    }
+
+    private void ClearCategoryButtons()
+    {
+        for (int i = 0; i < categoryButtons.Count; i++)
+        {
+            if (categoryButtons[i] != null)
+            {
+                Destroy(categoryButtons[i].gameObject);
+            }
+        }
+
+        categoryButtons.Clear();
+    }
+
+    private void ClearBuildingButtons()
+    {
+        for (int i = 0; i < buildingButtons.Count; i++)
+        {
+            if (buildingButtons[i] != null)
+            {
+                Destroy(buildingButtons[i].gameObject);
+            }
+        }
+
+        buildingButtons.Clear();
+    }
+}

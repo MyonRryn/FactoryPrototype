@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "buildings": [
+    {
+      "id": "miner",
+      "name": "채굴기",
+      "category": "채굴",
+      "displayOrder": 0,
+      "prefabId": "Miner",
+      "iconId": "",
+      "footprintWidth": 2,
+      "footprintHeight": 1,
+      "requireResourceOnAnchor": true,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 10
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 0,
+      "quickSlot": 1
+    },
+    {
+      "id": "conveyor",
+      "name": "컨베이어",
+      "category": "물류",
+      "displayOrder": 0,
+      "prefabId": "Conveyor",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 1
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 1
+        }
+      ],
+      "categoryOrder": 1,
+      "quickSlot": 2
+    },
+    {
+      "id": "merger",
+      "name": "병합기",
+      "category": "물류",
+      "displayOrder": 1,
+      "prefabId": "Merger",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 5
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 5
+        },
+        {
+          "itemId": "screws",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 1,
+      "quickSlot": 3
+    },
+    {
+      "id": "splitter",
+      "name": "분배기",
+      "category": "물류",
+      "displayOrder": 2,
+      "prefabId": "Splitter",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 5
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 5
+        },
+        {
+          "itemId": "screws",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 1,
+      "quickSlot": 4
+    },
+    {
+      "id": "storage",
+      "name": "저장소",
+      "category": "물류",
+      "displayOrder": 0,
+      "prefabId": "Storage",
+      "iconId": "",
+      "footprintWidth": 2,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 10
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 5
+        }
+      ],
+      "categoryOrder": 2,
+      "quickSlot": 5
+    },
+    {
+      "id": "smelter",
+      "name": "기초 제련기",
+      "category": "제작",
+      "displayOrder": 0,
+      "prefabId": "Smelter",
+      "iconId": "",
+      "footprintWidth": 2,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 10
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 5
+        }
+      ],
+      "categoryOrder": 3,
+      "quickSlot": 6
+    },
+    {
+      "id": "constructor",
+      "name": "기초 제작기",
+      "category": "제작",
+      "displayOrder": 1,
+      "prefabId": "Constructor",
+      "iconId": "",
+      "footprintWidth": 2,
+      "footprintHeight": 2,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 10
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 3,
+      "quickSlot": 7
+    },
+    {
+      "id": "hub",
+      "name": "허브",
+      "category": "특수",
+      "displayOrder": 0,
+      "prefabId": "Hub",
+      "iconId": "",
+      "footprintWidth": 5,
+      "footprintHeight": 3,
+      "allowRotation": false,
+      "costs": [
+        {
+          "itemId": "iron_ore",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 4,
+      "quickSlot": 8
+    }
+  ]
+}

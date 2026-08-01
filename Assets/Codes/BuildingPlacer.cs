@@ -4,21 +4,6 @@ using UnityEngine.Tilemaps;
 
 public class BuildingPlacer : MonoBehaviour
 {
-    [System.Serializable]
-    private class BuildingRecipe
-    {
-        public string buildingName = "Miner";
-        public GameObject prefab;
-
-        [Header("Cost")]
-        public ItemType costItemType = ItemType.IronOre;
-        public int costAmount = 5;
-
-        [Header("Placement")]
-        public Vector2Int footprintSize = new Vector2Int(2, 1);
-        public bool requireResourceOnAnchor = true;
-    }
-
     [Header("References")]
     [SerializeField] private Grid grid;
     [SerializeField] private Tilemap groundTilemap;
@@ -27,31 +12,7 @@ public class BuildingPlacer : MonoBehaviour
     [SerializeField] private ResourceMap resourceMap;
 
     [Header("Building Recipes")]
-    [SerializeField] private List<BuildingRecipe> buildingRecipes = new List<BuildingRecipe>();
-
-    [Tooltip("1번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int minerBuildRecipeIndex = 0;
-
-    [Tooltip("2번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int conveyorBuildRecipeIndex = 1;
-
-    [Tooltip("3번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int mergerBuildRecipeIndex = 2;
-
-    [Tooltip("4번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int splitterBuildRecipeIndex = 3;
-
-    [Tooltip("5번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int storageBuildRecipeIndex = 4;
-
-    [Tooltip("6번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int smelterBuildRecipeIndex = 5;
-
-    [Tooltip("7번 키로 설치할 건물 레시피 인덱스")]
-    [SerializeField] private int constructorBuildRecipeIndex = 6;
-
-    [Tooltip("8번 키로 설치할 허브 레시피 인덱스")]
-    [SerializeField] private int hubBuildRecipeIndex = 7;
+    [SerializeField] private List<BuildingData> buildingRecipes = new List<BuildingData>();
 
     [Header("Placement Rules")]
     [SerializeField] private bool requireGroundTile = false;
@@ -80,8 +41,9 @@ public class BuildingPlacer : MonoBehaviour
     [SerializeField] private Vector2 defaultHubPartColliderSize = new Vector2(0.9f, 0.9f);
     [SerializeField] private Vector2 defaultHubPartColliderOffset = Vector2.zero;
 
-    [Header("Mode Border UI")]
+    [Header("Mode UI")]
     [SerializeField] private ModeBorderUI modeBorderUI;
+    [SerializeField] private BuildingCostUI buildingCostUI;
 
     private readonly Dictionary<Vector3Int, BuildingInstance> placedBuildings = new Dictionary<Vector3Int, BuildingInstance>();
 
@@ -123,6 +85,66 @@ public class BuildingPlacer : MonoBehaviour
             this.outputDirection = outputDirection;
             this.visualKind = visualKind;
             this.turnDirection = turnDirection;
+        }
+    }
+
+    public IReadOnlyList<BuildingData> AvailableBuildings => buildingRecipes;
+
+    private void Awake()
+    {
+        LoadCompiledBuildings();
+    }
+
+    private void LoadCompiledBuildings()
+    {
+        BuildingCatalog catalog = Resources.Load<BuildingCatalog>("MOTE/BuildingCatalog");
+
+        if (catalog == null || catalog.Buildings == null || catalog.Buildings.Count == 0)
+        {
+            return;
+        }
+
+        buildingRecipes = new List<BuildingData>();
+
+        for (int i = 0; i < catalog.Buildings.Count; i++)
+        {
+            BuildingData building = catalog.Buildings[i];
+
+            if (building != null)
+            {
+                buildingRecipes.Add(building);
+            }
+        }
+    }
+
+    public void StartBuildMode(BuildingData building)
+    {
+        if (building == null)
+        {
+            return;
+        }
+
+        int recipeIndex = buildingRecipes.IndexOf(building);
+
+        if (recipeIndex < 0)
+        {
+            buildingRecipes.Add(building);
+            recipeIndex = buildingRecipes.Count - 1;
+        }
+
+        StartBuildMode(recipeIndex);
+    }
+
+    public void CancelCurrentMode()
+    {
+        if (isBuildMode)
+        {
+            CancelBuildMode();
+        }
+
+        if (isDismantleMode)
+        {
+            CancelDismantleMode();
         }
     }
 
@@ -468,45 +490,14 @@ public class BuildingPlacer : MonoBehaviour
 
     private void HandleModeHotkeys()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1))
-        {
-            ToggleBuildMode(minerBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha2))
-        {
-            ToggleBuildMode(conveyorBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha3))
-        {
-            ToggleBuildMode(mergerBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha4))
-        {
-            ToggleBuildMode(splitterBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha5))
-        {
-            ToggleBuildMode(storageBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha6))
-        {
-            ToggleBuildMode(smelterBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha7))
-        {
-            ToggleBuildMode(constructorBuildRecipeIndex);
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha8))
-        {
-            ToggleBuildMode(hubBuildRecipeIndex);
-        }
+        if (Input.GetKeyDown(KeyCode.Alpha1)) TryStartQuickSlot(1);
+        if (Input.GetKeyDown(KeyCode.Alpha2)) TryStartQuickSlot(2);
+        if (Input.GetKeyDown(KeyCode.Alpha3)) TryStartQuickSlot(3);
+        if (Input.GetKeyDown(KeyCode.Alpha4)) TryStartQuickSlot(4);
+        if (Input.GetKeyDown(KeyCode.Alpha5)) TryStartQuickSlot(5);
+        if (Input.GetKeyDown(KeyCode.Alpha6)) TryStartQuickSlot(6);
+        if (Input.GetKeyDown(KeyCode.Alpha7)) TryStartQuickSlot(7);
+        if (Input.GetKeyDown(KeyCode.Alpha8)) TryStartQuickSlot(8);
 
         if (Input.GetKeyDown(KeyCode.F))
         {
@@ -514,15 +505,26 @@ public class BuildingPlacer : MonoBehaviour
         }
     }
 
-    private void ToggleBuildMode(int recipeIndex)
+    private void TryStartQuickSlot(int quickSlot)
     {
-        if (isBuildMode && selectedRecipeIndex == recipeIndex)
+        for (int i = 0; i < buildingRecipes.Count; i++)
         {
-            CancelBuildMode();
-            return;
-        }
+            BuildingData building = buildingRecipes[i];
 
-        StartBuildMode(recipeIndex);
+            if (building != null && building.QuickSlot == quickSlot)
+            {
+                if (isBuildMode && selectedRecipeIndex == i)
+                {
+                    CancelBuildMode();
+                }
+                else
+                {
+                    StartBuildMode(i);
+                }
+
+                return;
+            }
+        }
     }
 
     private void ToggleDismantleMode()
@@ -549,15 +551,15 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        BuildingRecipe recipe = buildingRecipes[recipeIndex];
+        BuildingData recipe = buildingRecipes[recipeIndex];
 
-        if (recipe.prefab == null)
+        if (recipe.Prefab == null)
         {
-            Debug.LogWarning("건물 프리팹이 연결되어 있지 않아: " + recipe.buildingName);
+            Debug.LogWarning("건물 프리팹이 연결되어 있지 않아: " + recipe.DisplayName);
             return;
         }
 
-        if (recipe.requireResourceOnAnchor && resourceMap == null)
+        if (recipe.RequireResourceOnAnchor && resourceMap == null)
         {
             Debug.LogWarning("이 건물은 자원 노드가 필요한데 ResourceMap이 연결되어 있지 않아.");
             return;
@@ -582,8 +584,8 @@ public class BuildingPlacer : MonoBehaviour
         selectedRecipeIndex = recipeIndex;
         placementRotationIndex = 0;
 
-        ghostObject = Instantiate(recipe.prefab);
-        ghostObject.name = recipe.buildingName + " Ghost";
+        ghostObject = Instantiate(recipe.Prefab);
+        ghostObject.name = recipe.DisplayName + " Ghost";
 
         DisableGhostGameplayComponents(ghostObject);
         SetupGhostVisuals(ghostObject, invalidGhostColor);
@@ -591,7 +593,12 @@ public class BuildingPlacer : MonoBehaviour
         UpdateGhost();
         UpdateModeUI();
 
-        Debug.Log("설치 모드 시작: " + recipe.buildingName);
+        if (buildingCostUI != null)
+        {
+            buildingCostUI.ShowBuildCost(recipe);
+        }
+
+        Debug.Log("설치 모드 시작: " + recipe.DisplayName);
     }
 
     private void StartDismantleMode()
@@ -602,6 +609,11 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         isDismantleMode = true;
+
+        if (buildingCostUI != null)
+        {
+            buildingCostUI.Hide();
+        }
 
         UpdateModeUI();
 
@@ -615,19 +627,14 @@ public class BuildingPlacer : MonoBehaviour
         isBuildMode = false;
         selectedRecipeIndex = -1;
 
+        if (buildingCostUI != null)
+        {
+            buildingCostUI.Hide();
+        }
+
         UpdateModeUI();
 
         Debug.Log("설치 모드 취소");
-    }
-
-    private void FinishPlacement()
-    {
-        ClearGhost();
-
-        isBuildMode = false;
-        selectedRecipeIndex = -1;
-
-        UpdateModeUI();
     }
 
     private void CancelDismantleMode()
@@ -635,6 +642,11 @@ public class BuildingPlacer : MonoBehaviour
         ClearDismantleHover();
 
         isDismantleMode = false;
+
+        if (buildingCostUI != null)
+        {
+            buildingCostUI.Hide();
+        }
 
         UpdateModeUI();
 
@@ -664,10 +676,10 @@ public class BuildingPlacer : MonoBehaviour
 
     private void HandleBuildMode()
     {
-        BuildingRecipe recipe = GetSelectedRecipe();
+        BuildingData recipe = GetSelectedRecipe();
 
         // 허브는 방향이 고정되어 있어서 R 입력을 무시해.
-        if (Input.GetKeyDown(KeyCode.R) && !IsHubRecipe(recipe))
+        if (Input.GetKeyDown(KeyCode.R) && recipe != null && recipe.AllowRotation && !IsHubRecipe(recipe))
         {
             RotatePlacementClockwise();
         }
@@ -726,7 +738,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        BuildingRecipe recipe = GetSelectedRecipe();
+        BuildingData recipe = GetSelectedRecipe();
 
         if (recipe == null)
         {
@@ -740,7 +752,7 @@ public class BuildingPlacer : MonoBehaviour
         currentAnchorCell = GetMouseCellPosition();
         currentFootprint = GetBuildingFootprint(
             currentAnchorCell,
-            recipe.footprintSize,
+            recipe.FootprintSize,
             appliedRotationIndex
         );
 
@@ -782,30 +794,30 @@ public class BuildingPlacer : MonoBehaviour
         }
     }
 
-    private bool IsConveyorRecipe(BuildingRecipe recipe)
+    private bool IsConveyorRecipe(BuildingData recipe)
     {
         if (recipe == null)
         {
             return false;
         }
 
-        if (recipe.prefab == null)
+        if (recipe.Prefab == null)
         {
             return false;
         }
 
-        return recipe.prefab.GetComponent<ConveyorBuilding>() != null ||
-            recipe.prefab.GetComponent<ConveyorTransport>() != null;
+        return recipe.Prefab.GetComponent<ConveyorBuilding>() != null ||
+            recipe.Prefab.GetComponent<ConveyorTransport>() != null;
     }
 
-    private bool IsHubRecipe(BuildingRecipe recipe)
+    private bool IsHubRecipe(BuildingData recipe)
     {
-        if (recipe == null || recipe.prefab == null)
+        if (recipe == null || recipe.Prefab == null)
         {
             return false;
         }
 
-        return recipe.prefab.GetComponentInChildren<HubBuilding>(true) != null;
+        return recipe.Prefab.GetComponentInChildren<HubBuilding>(true) != null;
     }
 
     private bool HasPlacedHub()
@@ -839,7 +851,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        BuildingRecipe recipe = GetSelectedRecipe();
+        BuildingData recipe = GetSelectedRecipe();
 
         if (recipe == null)
         {
@@ -875,10 +887,15 @@ public class BuildingPlacer : MonoBehaviour
 
         AudioManager.Play(SoundType.BuildPlace);
 
-        FinishPlacement();
+        UpdateGhost();
+
+        if (buildingCostUI != null)
+        {
+            buildingCostUI.ShowBuildCost(recipe);
+        }
     }
 
-    private bool CanPlaceBuildingAt(BuildingRecipe recipe, Vector3Int anchorCell, List<Vector3Int> footprintCells, bool showLog)
+    private bool CanPlaceBuildingAt(BuildingData recipe, Vector3Int anchorCell, List<Vector3Int> footprintCells, bool showLog)
     {
         if (recipe == null)
         {
@@ -905,7 +922,7 @@ public class BuildingPlacer : MonoBehaviour
             return false;
         }
 
-        if (recipe.requireResourceOnAnchor)
+        if (recipe.RequireResourceOnAnchor)
         {
             if (resourceMap == null)
             {
@@ -928,11 +945,11 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (recipe.costAmount > 0 && !playerInventory.HasItem(recipe.costItemType, recipe.costAmount))
+        if (!playerInventory.HasItems(recipe.Costs))
         {
             if (showLog)
             {
-                Debug.Log("설치 비용 부족: " + recipe.costItemType + " " + recipe.costAmount + "개 필요");
+                Debug.Log("설치 비용이 부족해: " + recipe.DisplayName);
             }
 
             return false;
@@ -976,14 +993,9 @@ public class BuildingPlacer : MonoBehaviour
         return true;
     }
 
-    private bool TryPayBuildingCost(BuildingRecipe recipe)
+    private bool TryPayBuildingCost(BuildingData recipe)
     {
-        if (recipe.costAmount <= 0)
-        {
-            return true;
-        }
-
-        return playerInventory.RemoveItem(recipe.costItemType, recipe.costAmount);
+        return playerInventory.TryRemoveItems(recipe.Costs);
     }
 
     private List<Vector3Int> GetBuildingFootprint(Vector3Int anchorCell, Vector2Int footprintSize, int rotationIndex)
@@ -1051,7 +1063,7 @@ public class BuildingPlacer : MonoBehaviour
     }
 
     private void PlaceBuilding(
-        BuildingRecipe recipe,
+        BuildingData recipe,
         Vector3Int anchorCell,
         List<Vector3Int> footprintCells,
         int rotationIndex
@@ -1067,8 +1079,8 @@ public class BuildingPlacer : MonoBehaviour
             ? Quaternion.identity
             : Quaternion.Euler(0f, 0f, appliedRotationIndex * 90f);
 
-        GameObject building = Instantiate(recipe.prefab, placePosition, rotation, buildingParent);
-        building.name = recipe.buildingName + " " + anchorCell;
+        GameObject building = Instantiate(recipe.Prefab, placePosition, rotation, buildingParent);
+        building.name = recipe.DisplayName + " " + anchorCell;
 
         SetupPlacedBuildingCollision(building);
 
@@ -1088,8 +1100,7 @@ public class BuildingPlacer : MonoBehaviour
         buildingInstance.Initialize(
             anchorCell,
             new List<Vector3Int>(footprintCells),
-            recipe.costItemType,
-            recipe.costAmount,
+            recipe,
             appliedRotationIndex
         );
 
@@ -1289,7 +1300,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        BuildingRecipe recipe = GetSelectedRecipe();
+        BuildingData recipe = GetSelectedRecipe();
 
         if (!IsConveyorRecipe(recipe))
         {
@@ -1553,6 +1564,13 @@ public class BuildingPlacer : MonoBehaviour
 
         hoveredDismantleBuilding = targetBuilding;
         ApplyDismantleHover(targetBuilding);
+
+        if (buildingCostUI != null)
+        {
+            buildingCostUI.ShowDismantleRefund(
+                targetBuilding.CreateRefundItems(dismantleRefundRate)
+            );
+        }
     }
 
     private void ApplyDismantleHover(BuildingInstance buildingInstance)
@@ -1592,6 +1610,11 @@ public class BuildingPlacer : MonoBehaviour
 
         hoveredOriginalColors.Clear();
         hoveredDismantleBuilding = null;
+
+        if (isDismantleMode && buildingCostUI != null)
+        {
+            buildingCostUI.Hide();
+        }
     }
 
     private void TryDismantleBuilding()
@@ -1635,7 +1658,7 @@ public class BuildingPlacer : MonoBehaviour
         Destroy(buildingInstance.gameObject);
 
         AudioManager.Play(SoundType.Dismantle);
-        
+
         Debug.Log("건물 해체: " + cellPosition);
     }
 
@@ -1739,17 +1762,30 @@ public class BuildingPlacer : MonoBehaviour
 
     private void RefundBuildingCost(BuildingInstance buildingInstance)
     {
-        int refundAmount = Mathf.FloorToInt(buildingInstance.CostAmount * dismantleRefundRate);
-
-        if (refundAmount <= 0)
+        if (buildingInstance == null || playerInventory == null)
         {
-            Debug.Log("회수된 자원 없음");
             return;
         }
 
-        playerInventory.AddItem(buildingInstance.CostItemType, refundAmount);
+        List<ItemAmount> refunds = buildingInstance.CreateRefundItems(dismantleRefundRate);
 
-        Debug.Log("해체 회수: " + buildingInstance.CostItemType + " +" + refundAmount);
+        if (refunds.Count == 0)
+        {
+            Debug.Log("회수된 건축 자원 없음");
+            return;
+        }
+
+        playerInventory.AddItems(refunds);
+
+        for (int i = 0; i < refunds.Count; i++)
+        {
+            ItemAmount refund = refunds[i];
+
+            if (refund != null && refund.item != null)
+            {
+                Debug.Log("해체 회수: " + refund.item.DisplayName + " +" + refund.amount);
+            }
+        }
     }
 
     private bool HasRequiredReferences()
@@ -1784,7 +1820,7 @@ public class BuildingPlacer : MonoBehaviour
         return buildingRecipes[recipeIndex] != null;
     }
 
-    private BuildingRecipe GetSelectedRecipe()
+    private BuildingData GetSelectedRecipe()
     {
         if (!IsValidRecipeIndex(selectedRecipeIndex))
         {

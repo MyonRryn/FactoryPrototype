@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04be52110c8426140a485c27da468eaa, type: 3}
+  m_Name: BuildingCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingCatalog
+  buildings:
+  - {fileID: 11400000, guid: 854776314fec5994ab602bdfc54ef5ec, type: 2}
+  - {fileID: 11400000, guid: be873a9d9c3b5854faee559defa8c589, type: 2}
+  - {fileID: 11400000, guid: d3cbafc692974124a84bf270a8b2bdfd, type: 2}
+  - {fileID: 11400000, guid: dbf5e1824fa6bf643be78645ae26d9c4, type: 2}
+  - {fileID: 11400000, guid: 96eef25ed2e393443a93c4edb833fb49, type: 2}
+  - {fileID: 11400000, guid: 828e7081d92b0e74f934d8b7455a0777, type: 2}
+  - {fileID: 11400000, guid: dd678179dc8b45d4e8995deb55ec5ea3, type: 2}
+  - {fileID: 11400000, guid: 23edcae02a1299f4fa3aead4e3255538, type: 2}

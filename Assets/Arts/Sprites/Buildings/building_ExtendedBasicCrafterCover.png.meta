@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: efa3ceb6999e3744c871b3e1f76e8224
+guid: 447b45d8ac09ac3489e9145e14a2a978
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5244056289517852705
-    second: building_ExtendedBasicCrafter_0
+      213: -2785202264445464697
+    second: building_ExtendedBasicCrafterCover_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,89 +100,23 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: building_ExtendedBasicCrafter_0
+      name: building_ExtendedBasicCrafterCover_0
       rect:
         serializedVersion: 2
         x: 0
-        y: 32
+        y: 0
         width: 32
         height: 32
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1285dde3961a6c840800000000000000
-      internalID: 5244056289517852705
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: building_ExtendedBasicCrafter_1
-      rect:
-        serializedVersion: 2
-        x: 32
-        y: 32
-        width: 32
-        height: 32
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 2adb696aa90ff284881d05ec1d01314f
-      internalID: 1250766169
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: building_ExtendedBasicCrafter_2
-      rect:
-        serializedVersion: 2
-        x: 0
-        y: 0
-        width: 32
-        height: 32
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 90c40eb08b17d934986b6377e81f7133
-      internalID: -180399634
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: building_ExtendedBasicCrafter_3
-      rect:
-        serializedVersion: 2
-        x: 32
-        y: 0
-        width: 32
-        height: 32
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: cff07aebb5a3e384f9bda60269cc4797
-      internalID: 994420146
+      spriteID: 78f4d101c49f859d0800000000000000
+      internalID: -2785202264445464697
       vertices: []
       indices: 
       edges: []
@@ -191,7 +125,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: dc716839a025bca41b52d958232e7aa8
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -199,14 +133,9 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries:
-      - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":32.0,"y":32.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+      entries: []
     nameFileIdTable:
-      building_ExtendedBasicCrafter_0: 5244056289517852705
-      building_ExtendedBasicCrafter_1: 1250766169
-      building_ExtendedBasicCrafter_2: -180399634
-      building_ExtendedBasicCrafter_3: 994420146
+      building_ExtendedBasicCrafterCover_0: -2785202264445464697
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

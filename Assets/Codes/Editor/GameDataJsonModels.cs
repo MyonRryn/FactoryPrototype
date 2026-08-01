@@ -47,3 +47,31 @@ public class RecipeItemJsonData
     public string itemId;
     public int amount = 1;
 }
+
+[Serializable]
+public class BuildingJsonFile
+{
+    public int schemaVersion;
+    public BuildingJsonData[] buildings;
+}
+
+[Serializable]
+public class BuildingJsonData
+{
+    public string id;
+    public string name;
+    public string category;
+    public int categoryOrder;
+    public int displayOrder;
+    public int quickSlot;
+    public string prefabId;
+    public string iconId;
+    public int footprintWidth = 1;
+    public int footprintHeight = 1;
+    public bool requireResourceOnAnchor;
+    public bool allowRotation = true;
+    public RecipeItemJsonData[] costs;
+    public int unlockTier;
+    public string description;
+    public bool disabled;
+}

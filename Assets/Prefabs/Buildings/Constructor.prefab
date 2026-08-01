@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 544652562874898986}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 606.5, y: 72.32434, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -138,15 +138,15 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 10
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -2785202264445464697, guid: 447b45d8ac09ac3489e9145e14a2a978, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.32, y: 0.32}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
 --- !u!1 &3453572333252527370
 GameObject:
@@ -300,12 +300,12 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -180399634, guid: efa3ceb6999e3744c871b3e1f76e8224, type: 3}
+  m_Sprite: {fileID: 1359003556, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.5, y: 0.5}
+  m_Size: {x: 2, y: 2}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -324,10 +324,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AlwaysLoopingSpriteAnimator
   spriteRenderer: {fileID: 1741164801204929006}
   frames:
-  - {fileID: 5244056289517852705, guid: efa3ceb6999e3744c871b3e1f76e8224, type: 3}
-  - {fileID: 1250766169, guid: efa3ceb6999e3744c871b3e1f76e8224, type: 3}
-  - {fileID: -180399634, guid: efa3ceb6999e3744c871b3e1f76e8224, type: 3}
-  - {fileID: 994420146, guid: efa3ceb6999e3744c871b3e1f76e8224, type: 3}
+  - {fileID: 9217178875400706422, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
+  - {fileID: 719771374, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
+  - {fileID: 604902340, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
+  - {fileID: 1359003556, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
   framesPerSecond: 8
   frameOffset: 0
 --- !u!1 &8738160254785795075

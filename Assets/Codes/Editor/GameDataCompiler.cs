@@ -9,8 +9,10 @@ public static class GameDataCompiler
 {
     private const int SupportedItemSchemaVersion = 1;
     private const int SupportedRecipeSchemaVersion = 1;
+    private const int SupportedBuildingSchemaVersion = 1;
     private const string ItemCatalogPath = "Assets/Resources/MOTE/ItemCatalog.asset";
     private const string RecipeCatalogPath = "Assets/Resources/MOTE/RecipeCatalog.asset";
+    private const string BuildingCatalogPath = "Assets/Resources/MOTE/BuildingCatalog.asset";
 
     private static bool isCompiling;
 
@@ -28,6 +30,7 @@ public static class GameDataCompiler
 
             string itemsPath = FindSourceJson("items.json");
             string recipesPath = FindSourceJson("recipes.json", false);
+            string buildingsPath = FindSourceJson("buildings.json", false);
 
             List<ItemData> items = CompileItemsInternal(itemsPath);
 
@@ -43,11 +46,17 @@ public static class GameDataCompiler
                 CompileRecipesInternal(recipesPath, items);
             }
 
+            if (!string.IsNullOrEmpty(buildingsPath))
+            {
+                CompileBuildingsInternal(buildingsPath, items);
+            }
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
             Debug.Log($"[MOTE Data Compiler] 완료: 아이템 {items.Count}개" +
-                (string.IsNullOrEmpty(recipesPath) ? string.Empty : ", 레시피 포함"));
+                (string.IsNullOrEmpty(recipesPath) ? string.Empty : ", 레시피 포함") +
+                (string.IsNullOrEmpty(buildingsPath) ? string.Empty : ", 건물 포함"));
         }
         catch (Exception exception)
         {
@@ -117,6 +126,37 @@ public static class GameDataCompiler
         }
     }
 
+
+    [MenuItem("MOTE/Data/Compile Buildings")]
+    public static void CompileBuildings()
+    {
+        if (isCompiling)
+        {
+            return;
+        }
+
+        try
+        {
+            isCompiling = true;
+            string buildingsPath = FindSourceJson("buildings.json");
+            List<ItemData> items = LoadCompiledItems();
+
+            if (items.Count == 0)
+            {
+                Debug.LogError("[MOTE Data Compiler] 컴파일된 아이템이 없어. 먼저 Compile Items를 실행해.");
+                return;
+            }
+
+            CompileBuildingsInternal(buildingsPath, items);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+        finally
+        {
+            isCompiling = false;
+        }
+    }
+
     public static bool IsSourceDataPath(string assetPath)
     {
         if (string.IsNullOrEmpty(assetPath))
@@ -126,7 +166,8 @@ public static class GameDataCompiler
 
         string fileName = Path.GetFileName(assetPath);
         return string.Equals(fileName, "items.json", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(fileName, "recipes.json", StringComparison.OrdinalIgnoreCase);
+               string.Equals(fileName, "recipes.json", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(fileName, "buildings.json", StringComparison.OrdinalIgnoreCase);
     }
 
     private static List<ItemData> CompileItemsInternal(string sourcePath)
@@ -340,6 +381,213 @@ public static class GameDataCompiler
         Debug.Log($"[Recipe Compiler] {compiledRecipes.Count}개 레시피를 컴파일했어.");
     }
 
+    private static void CompileBuildingsInternal(string sourcePath, List<ItemData> items)
+    {
+        string json = File.ReadAllText(ToAbsolutePath(sourcePath));
+        BuildingJsonFile file = JsonUtility.FromJson<BuildingJsonFile>(json);
+
+        if (file == null || file.buildings == null)
+        {
+            Debug.LogError($"[Building Compiler] JSON을 읽지 못했어: {sourcePath}");
+            return;
+        }
+
+        if (file.schemaVersion != SupportedBuildingSchemaVersion)
+        {
+            Debug.LogError($"[Building Compiler] 지원하지 않는 schemaVersion이야: {file.schemaVersion}");
+            return;
+        }
+
+        Dictionary<string, ItemData> itemsById = new Dictionary<string, ItemData>(StringComparer.Ordinal);
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            ItemData item = items[i];
+
+            if (item != null && !string.IsNullOrWhiteSpace(item.ItemId))
+            {
+                itemsById[item.ItemId] = item;
+            }
+        }
+
+        string generatedFolder = GetGeneratedFolder(sourcePath, "Buildings");
+        EnsureAssetFolder(generatedFolder);
+        EnsureAssetFolder("Assets/Resources/MOTE");
+
+        HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<int> quickSlots = new HashSet<int>();
+        HashSet<string> expectedAssetPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        List<BuildingData> compiledBuildings = new List<BuildingData>();
+
+        for (int i = 0; i < file.buildings.Length; i++)
+        {
+            BuildingJsonData source = file.buildings[i];
+
+            if (source == null || source.disabled)
+            {
+                continue;
+            }
+
+            if (!ValidateBuilding(source, ids, quickSlots, i))
+            {
+                return;
+            }
+
+            if (!TryBuildItemAmounts(source.id, "costs", source.costs, itemsById, out List<ItemAmount> costs))
+            {
+                return;
+            }
+
+            GameObject prefab = FindPrefab(source.prefabId);
+
+            if (prefab == null)
+            {
+                Debug.LogWarning($"[Building Compiler] '{source.id}'의 prefabId 프리팹을 찾지 못했어: {source.prefabId}");
+            }
+
+            Sprite icon = FindSprite(source.iconId);
+
+            if (icon == null && prefab != null)
+            {
+                SpriteRenderer renderer = prefab.GetComponentInChildren<SpriteRenderer>(true);
+                icon = renderer != null ? renderer.sprite : null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(source.iconId) && icon == null)
+            {
+                Debug.LogWarning($"[Building Compiler] '{source.id}'의 iconId Sprite를 찾지 못했어: {source.iconId}");
+            }
+
+            string assetPath = $"{generatedFolder}/{SanitizeFileName(source.id)}.asset";
+            expectedAssetPaths.Add(assetPath);
+
+            BuildingData building = AssetDatabase.LoadAssetAtPath<BuildingData>(assetPath);
+
+            if (building == null)
+            {
+                building = ScriptableObject.CreateInstance<BuildingData>();
+                AssetDatabase.CreateAsset(building, assetPath);
+            }
+
+            building.name = source.id;
+            building.ApplyCompiledData(
+                source.id.Trim(),
+                string.IsNullOrWhiteSpace(source.name) ? source.id.Trim() : source.name.Trim(),
+                string.IsNullOrWhiteSpace(source.category) ? "기타" : source.category.Trim(),
+                source.categoryOrder,
+                source.displayOrder,
+                source.quickSlot,
+                prefab,
+                icon,
+                new Vector2Int(Mathf.Max(1, source.footprintWidth), Mathf.Max(1, source.footprintHeight)),
+                source.requireResourceOnAnchor,
+                source.allowRotation,
+                costs,
+                Mathf.Max(0, source.unlockTier),
+                source.description ?? string.Empty
+            );
+
+            EditorUtility.SetDirty(building);
+            compiledBuildings.Add(building);
+        }
+
+        DeleteStaleAssets<BuildingData>(generatedFolder, expectedAssetPaths);
+        compiledBuildings.Sort((a, b) =>
+        {
+            int categoryOrderCompare = a.CategoryOrder.CompareTo(b.CategoryOrder);
+
+            if (categoryOrderCompare != 0)
+            {
+                return categoryOrderCompare;
+            }
+
+            int categoryCompare = string.Compare(a.Category, b.Category, StringComparison.CurrentCulture);
+
+            if (categoryCompare != 0)
+            {
+                return categoryCompare;
+            }
+
+            int orderCompare = a.DisplayOrder.CompareTo(b.DisplayOrder);
+            return orderCompare != 0
+                ? orderCompare
+                : string.Compare(a.BuildingId, b.BuildingId, StringComparison.Ordinal);
+        });
+
+        BuildingCatalog catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(BuildingCatalogPath);
+
+        if (catalog == null)
+        {
+            catalog = ScriptableObject.CreateInstance<BuildingCatalog>();
+            AssetDatabase.CreateAsset(catalog, BuildingCatalogPath);
+        }
+
+        catalog.SetBuildings(compiledBuildings);
+        EditorUtility.SetDirty(catalog);
+
+        Debug.Log($"[Building Compiler] {compiledBuildings.Count}개 건물을 컴파일했어.");
+    }
+
+    private static bool ValidateBuilding(
+        BuildingJsonData source,
+        HashSet<string> ids,
+        HashSet<int> quickSlots,
+        int index
+    )
+    {
+        if (source == null)
+        {
+            Debug.LogError($"[Building Compiler] buildings[{index}]가 null이야.");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(source.id))
+        {
+            Debug.LogError($"[Building Compiler] buildings[{index}]의 id가 비어 있어.");
+            return false;
+        }
+
+        source.id = source.id.Trim();
+
+        if (!IsValidId(source.id))
+        {
+            Debug.LogError($"[Building Compiler] 잘못된 building id야: {source.id}");
+            return false;
+        }
+
+        if (!ids.Add(source.id))
+        {
+            Debug.LogError($"[Building Compiler] 중복된 building id야: {source.id}");
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(source.prefabId))
+        {
+            Debug.LogError($"[Building Compiler] '{source.id}'의 prefabId가 비어 있어.");
+            return false;
+        }
+
+        if (source.footprintWidth <= 0 || source.footprintHeight <= 0)
+        {
+            Debug.LogError($"[Building Compiler] '{source.id}'의 footprint 크기는 1 이상이어야 해.");
+            return false;
+        }
+
+        if (source.quickSlot < 0 || source.quickSlot > 8)
+        {
+            Debug.LogError($"[Building Compiler] '{source.id}'의 quickSlot은 0~8이어야 해.");
+            return false;
+        }
+
+        if (source.quickSlot > 0 && !quickSlots.Add(source.quickSlot))
+        {
+            Debug.LogError($"[Building Compiler] quickSlot {source.quickSlot}이 중복됐어: {source.id}");
+            return false;
+        }
+
+        return true;
+    }
+
     private static bool ValidateItem(ItemJsonData source, HashSet<string> ids, int index)
     {
         if (source == null)
@@ -544,6 +792,32 @@ public static class GameDataCompiler
         return string.IsNullOrWhiteSpace(value)
             ? string.Empty
             : value.Trim().Replace("_", string.Empty).Replace("-", string.Empty);
+    }
+
+    private static GameObject FindPrefab(string prefabId)
+    {
+        if (string.IsNullOrWhiteSpace(prefabId))
+        {
+            return null;
+        }
+
+        string target = prefabId.Trim();
+        string[] guids = AssetDatabase.FindAssets($"{target} t:Prefab");
+
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+
+            if (prefab != null &&
+                (string.Equals(prefab.name, target, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(Path.GetFileNameWithoutExtension(path), target, StringComparison.OrdinalIgnoreCase)))
+            {
+                return prefab;
+            }
+        }
+
+        return null;
     }
 
     private static Sprite FindSprite(string spriteId)
