@@ -1188,6 +1188,7 @@ GameObject:
   - component: {fileID: 407723697}
   - component: {fileID: 407723695}
   - component: {fileID: 407723696}
+  - component: {fileID: 407723698}
   m_Layer: 0
   m_Name: GroundTilemap
   m_TagString: Untagged
@@ -8088,6 +8089,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1939609930}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &407723698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 407723694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6587b5d5c6886414fa65772d2b1158f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BackgroundTilemapGenerator
+  backgroundTilemap: {fileID: 407723695}
+  groundTile: {fileID: 11400000, guid: a63b4fccaae91054981f759ab4ac3f55, type: 2}
+  minCell: {x: -50, y: -50}
+  maxCell: {x: 49, y: 49}
+  generateOnStart: 1
 --- !u!1 &411444760
 GameObject:
   m_ObjectHideFlags: 0
