@@ -37,6 +37,13 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     private Vector3Int calculatedOutputCell;
     private Direction outputDirection = Direction.Right;
 
+    public ItemType OutputItemType => outputItemType;
+    public int StoredAmount => storedAmount;
+    public int StorageCapacity => storageCapacity;
+    public float SecondsPerOutput => Mathf.Max(0.05f, secondsPerOutput);
+    public float NormalizedProductionProgress =>
+        Mathf.Clamp01(outputTimer / SecondsPerOutput);
+
     private void Awake()
     {
         ResolveGrid();
@@ -60,6 +67,23 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     public void SetOutputItemType(ItemType itemType)
     {
         outputItemType = itemType;
+    }
+
+    /// <summary>
+    /// 내부 버퍼에 쌓인 채굴물을 플레이어에게 전부 옮겨.
+    /// 실제로 이동한 개수를 반환해.
+    /// </summary>
+    public int CollectTo(PlayerInventory inventory)
+    {
+        if (inventory == null || storedAmount <= 0)
+        {
+            return 0;
+        }
+
+        int amount = storedAmount;
+        storedAmount = 0;
+        inventory.AddItem(outputItemType, amount);
+        return amount;
     }
 
     public void InitializeOutput(

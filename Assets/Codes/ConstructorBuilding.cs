@@ -56,6 +56,8 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     private ItemOnBelt internalItem;
 
     public RecipeData Recipe => recipe;
+    public BuildingInventory InputInventory => inputInventory;
+    public BuildingInventory OutputInventory => outputInventory;
     public bool IsCrafting => isCrafting;
     public float CraftProgress => craftProgress;
     public float NormalizedCraftProgress =>
@@ -751,9 +753,38 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     private bool IsValidRecipe()
     {
         return recipe != null &&
-            recipe.machineType == MachineType.Constructor &&
+            recipe.CanCraftAt(MachineType.Constructor) &&
             recipe.inputs != null &&
             recipe.outputs != null;
+    }
+
+    /// <summary>
+    /// UI에서 제작 레시피를 바꿀 때 사용해.
+    /// 진행 중이었다면 소비된 재료를 입력 버퍼로 되돌리고 새 레시피로 전환해.
+    /// </summary>
+    public void SetRecipe(RecipeData newRecipe)
+    {
+        if (newRecipe != null && !newRecipe.CanCraftAt(MachineType.Constructor))
+        {
+            Debug.LogWarning($"{name}: 제작기에서 사용할 수 없는 레시피야.");
+            return;
+        }
+
+        if (recipe == newRecipe)
+        {
+            return;
+        }
+
+        if (isCrafting)
+        {
+            CancelCurrentCraftToInputBuffer();
+        }
+
+        ClearInternalItem();
+        craftProgress = 0f;
+        isCrafting = false;
+        hasChangedToOutput = false;
+        recipe = newRecipe;
     }
 
     private bool IsUsableItemAmount(ItemAmount itemAmount)

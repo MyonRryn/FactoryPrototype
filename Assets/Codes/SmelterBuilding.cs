@@ -39,6 +39,8 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
     private bool isProducing;
 
     public RecipeData Recipe => recipe;
+    public BuildingInventory InputInventory => inputInventory;
+    public BuildingInventory OutputInventory => outputInventory;
     public float CraftProgress => craftProgress;
     public float NormalizedCraftProgress =>
         recipe == null
@@ -337,9 +339,31 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
     private bool IsValidRecipe()
     {
         return recipe != null &&
-            recipe.machineType == MachineType.Refiner &&
+            recipe.CanCraftAt(MachineType.Refiner) &&
             recipe.inputs != null &&
             recipe.outputs != null;
+    }
+
+    /// <summary>
+    /// UI에서 제련 레시피를 바꿀 때 사용해.
+    /// 진행 중인 사이클은 취소하고 새 레시피로 전환해.
+    /// 입력 버퍼 안의 기존 아이템은 그대로 남겨서 플레이어가 다시 꺼낼 수 있어.
+    /// </summary>
+    public void SetRecipe(RecipeData newRecipe)
+    {
+        if (newRecipe != null && !newRecipe.CanCraftAt(MachineType.Refiner))
+        {
+            Debug.LogWarning($"{name}: 제련기에서 사용할 수 없는 레시피야.");
+            return;
+        }
+
+        if (recipe == newRecipe)
+        {
+            return;
+        }
+
+        StopProduction(true);
+        recipe = newRecipe;
     }
 
     private bool IsUsableItemAmount(ItemAmount itemAmount)
