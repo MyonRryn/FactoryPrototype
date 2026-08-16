@@ -1,8 +1,0 @@
-ResearchProgression.cs
-BuildingPlacer.cs
-Data/BuildingData.cs
-Data/Source/buildings.json
-Editor/GameDataJsonModels.cs
-Editor/GameDataCompiler.cs
-UI/BuildingMenuUI.cs
-BUILDING_RESEARCH_VISIBILITY_FIX.md
