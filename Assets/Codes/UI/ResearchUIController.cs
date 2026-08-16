@@ -31,6 +31,9 @@ public sealed class ResearchUIController : MonoBehaviour
     [Header("Player Inventory")]
     [SerializeField] private PlayerInventoryGridUI playerGrid;
 
+    [Header("Debug")]
+    [SerializeField] private bool resetResearchProgressOnPlay;
+
     private readonly List<ResearchTierButtonUI> tierButtons =
         new List<ResearchTierButtonUI>();
     private readonly List<ResearchEntryButtonUI> researchButtons =
@@ -48,6 +51,12 @@ public sealed class ResearchUIController : MonoBehaviour
 
     private void Awake()
     {
+        #if UNITY_EDITOR
+            if (resetResearchProgressOnPlay)
+            {
+                ResearchProgression.ResetProgressForDebug();
+            }
+        #endif
         if (closeButton != null)
         {
             closeButton.onClick.AddListener(Close);

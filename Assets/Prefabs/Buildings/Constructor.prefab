@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5843242454502970038}
   - component: {fileID: 4984341855317023047}
   - component: {fileID: 5776445817852478137}
+  - component: {fileID: 4040954657709282007}
   m_Layer: 0
   m_Name: Constructor
   m_TagString: Untagged
@@ -117,6 +118,22 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &4040954657709282007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 544652562874898986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d5b782daeb880f4aad41695d85d093a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProductionBuildingInteractable
+  interactionPoint: {fileID: 5843242454502970038}
+  promptAnchor: {fileID: 5843242454502970038}
+  automaticPromptPadding: 0.15
+  productionUI: {fileID: 0}
 --- !u!1 &887137063396082829
 GameObject:
   m_ObjectHideFlags: 0
@@ -360,7 +377,7 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 1359003556, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
+  m_Sprite: {fileID: 604902340, guid: 2572554b2137a1c45b6e053b004247b2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
