@@ -18,7 +18,7 @@ public class ProductionItemSlotUI : MonoBehaviour
     [Header("Icon Style")]
     [SerializeField] private bool tintAsSilhouette = true;
     [SerializeField] private Color silhouetteColor =
-        new Color(0.22f, 0.22f, 0.22f, 1f);
+        new Color(1f, 1f, 1f, 1f);
 
     private Action clickAction;
 
@@ -54,7 +54,7 @@ public class ProductionItemSlotUI : MonoBehaviour
             itemImage.gameObject.SetActive(icon != null);
 
             if (icon != null)
-                itemImage.color = tintAsSilhouette ? silhouetteColor : Color.white;
+                itemImage.color = Color.white;
         }
 
         if (recipeAmountText != null)

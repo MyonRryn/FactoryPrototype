@@ -13,8 +13,11 @@ public class HoldCraftButtonUI :
     [SerializeField] private TMP_Text progressText;
 
     private WorkbenchUIController controller;
-    private bool isHolding;
+    private bool isPointerHolding;
+    private bool isAutoCrafting;
     private float elapsed;
+
+    public bool IsAutoCrafting => isAutoCrafting;
 
     public void Bind(WorkbenchUIController owner)
     {
@@ -24,17 +27,32 @@ public class HoldCraftButtonUI :
 
     private void Update()
     {
-        if (!isHolding || controller == null)
+        if ((!isPointerHolding && !isAutoCrafting) || controller == null)
         {
             return;
         }
 
         RecipeData recipe = controller.SelectedRecipe;
 
-        if (recipe == null ||
-            !controller.CanCraftSelectedRecipe())
+        if (recipe == null)
         {
             StopHolding();
+            return;
+        }
+
+        if (!controller.CanCraftSelectedRecipe())
+        {
+            elapsed = 0f;
+
+            if (!isAutoCrafting)
+            {
+                StopPointerHolding();
+            }
+            else
+            {
+                RefreshVisual(Mathf.Max(0.01f, recipe.craftTime));
+            }
+
             return;
         }
 
@@ -45,7 +63,13 @@ public class HoldCraftButtonUI :
         {
             if (!controller.TryCraftSelectedRecipe())
             {
-                StopHolding();
+                elapsed = 0f;
+
+                if (!isAutoCrafting)
+                {
+                    StopPointerHolding();
+                }
+
                 return;
             }
 
@@ -53,7 +77,13 @@ public class HoldCraftButtonUI :
 
             if (!controller.CanCraftSelectedRecipe())
             {
-                StopHolding();
+                elapsed = 0f;
+
+                if (!isAutoCrafting)
+                {
+                    StopPointerHolding();
+                }
+
                 return;
             }
         }
@@ -69,24 +99,53 @@ public class HoldCraftButtonUI :
             return;
         }
 
-        isHolding = true;
+        isPointerHolding = true;
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        StopHolding();
+        StopPointerHolding();
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        StopHolding();
+        StopPointerHolding();
+    }
+
+    public void ToggleAutoCraft()
+    {
+        if (controller == null || controller.SelectedRecipe == null)
+        {
+            return;
+        }
+
+        isAutoCrafting = !isAutoCrafting;
+        elapsed = 0f;
+        RefreshVisual(Mathf.Max(0.01f, controller.SelectedRecipe.craftTime));
     }
 
     public void StopHolding()
     {
-        isHolding = false;
+        isPointerHolding = false;
+        isAutoCrafting = false;
         elapsed = 0f;
         RefreshVisual(1f);
+    }
+
+    private void StopPointerHolding()
+    {
+        isPointerHolding = false;
+
+        if (!isAutoCrafting)
+        {
+            elapsed = 0f;
+        }
+
+        RefreshVisual(
+            controller != null && controller.SelectedRecipe != null
+                ? Mathf.Max(0.01f, controller.SelectedRecipe.craftTime)
+                : 1f
+        );
     }
 
     private void RefreshVisual(float duration)
@@ -102,9 +161,22 @@ public class HoldCraftButtonUI :
 
         if (progressText != null)
         {
-            progressText.text = normalized > 0f
-                ? $"{Mathf.CeilToInt(normalized * 100f)}%"
-                : "길게 눌러 제작";
+            if (normalized > 0f)
+            {
+                progressText.text =
+                    $"{Mathf.CeilToInt(normalized * 100f)}%";
+            }
+            else if (isAutoCrafting)
+            {
+                progressText.text = controller != null &&
+                    controller.CanCraftSelectedRecipe()
+                        ? "자동 제작 중"
+                        : "자동 제작 대기";
+            }
+            else
+            {
+                progressText.text = "길게 누르거나 Space";
+            }
         }
     }
 }

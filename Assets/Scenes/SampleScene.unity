@@ -433,6 +433,7 @@ MonoBehaviour:
   researchButton: {fileID: 900867923}
   researchButtonText: {fileID: 909101297}
   playerGrid: {fileID: 2125768288}
+  resetResearchProgressOnPlay: 0
 --- !u!1 &119427752
 GameObject:
   m_ObjectHideFlags: 0
@@ -9484,7 +9485,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -94.7}
+  m_AnchoredPosition: {x: 0, y: -120}
   m_SizeDelta: {x: 230, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &422460262
@@ -9776,11 +9777,11 @@ MonoBehaviour:
   - resourceType: 1
     nodePrefab: {fileID: 4983283616724775095, guid: dbefa5834570c8d4096f448d8c549e45, type: 3}
     seedOffset: 0
-    veinCount: 18
+    veinCount: 5
     minNodesPerVein: 5
     maxNodesPerVein: 13
     maxRadius: 4
-    minCenterDistance: 7
+    minCenterDistance: 15
   - resourceType: 2
     nodePrefab: {fileID: 4983283616724775095, guid: fe6bb75eb23055648879f52c5aa74402, type: 3}
     seedOffset: 0
@@ -11732,7 +11733,7 @@ GameObject:
   - component: {fileID: 701770502}
   - component: {fileID: 701770503}
   m_Layer: 5
-  m_Name: ProductionMachineUI
+  m_Name: ProductionMachineUIController
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13652,7 +13653,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1757042723}
   m_Father: {fileID: 1116389604}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -14143,7 +14145,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1099462683}
-  - {fileID: 1757042723}
   - {fileID: 1060183865}
   - {fileID: 1917159581}
   - {fileID: 1974303310}
@@ -17701,13 +17702,13 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1757042720}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 411444761}
-  m_Father: {fileID: 1116389604}
+  m_Father: {fileID: 1060183865}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
@@ -19239,7 +19240,7 @@ MonoBehaviour:
   craftTimeText: {fileID: 511679749}
   outputText: {fileID: 1907944957}
   ingredientContent: {fileID: 808973060}
-  ingredientRowPrefab: {fileID: 4277234085113002948, guid: 80eb4a068b80494468cd23dd924258df, type: 3}
+  ingredientRowPrefab: {fileID: 3787816155763805018, guid: 8a9242f8e163e1d438f371085403ee10, type: 3}
   statusText: {fileID: 628563570}
   holdCraftButton: {fileID: 422460262}
   playerGrid: {fileID: 1322585964}

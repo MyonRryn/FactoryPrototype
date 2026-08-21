@@ -23,6 +23,7 @@ public class WorkbenchUIController : MonoBehaviour
     [SerializeField] private WorkbenchIngredientRowUI ingredientRowPrefab;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private HoldCraftButtonUI holdCraftButton;
+    [SerializeField] private KeyCode autoCraftKey = KeyCode.Space;
 
     [Header("Player Inventory")]
     [SerializeField] private PlayerInventoryGridUI playerGrid;
@@ -61,9 +62,21 @@ public class WorkbenchUIController : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
             Close();
+            return;
+        }
+
+        if (holdCraftButton != null &&
+            Input.GetKeyDown(autoCraftKey))
+        {
+            holdCraftButton.ToggleAutoCraft();
         }
     }
 
