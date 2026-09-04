@@ -37,13 +37,23 @@ public class ProductionBuildingInteractable : ProximityInteractableBehaviour
             return;
         }
 
-        productionUI.Open(gameObject, playerInventory);
+        GameObject targetBuilding =
+            buildingInstance != null
+                ? buildingInstance.gameObject
+                : gameObject;
+
+        productionUI.Open(targetBuilding, playerInventory);
     }
 
     private void ResolveReferences()
     {
         if (buildingInstance == null)
+        {
             buildingInstance = GetComponent<BuildingInstance>();
+
+            if (buildingInstance == null)
+                buildingInstance = GetComponentInParent<BuildingInstance>();
+        }
 
         if (productionUI == null)
             productionUI = FindFirstObjectByType<ProductionMachineUIController>();
@@ -53,7 +63,12 @@ public class ProductionBuildingInteractable : ProximityInteractableBehaviour
     private void OnValidate()
     {
         if (buildingInstance == null)
+        {
             buildingInstance = GetComponent<BuildingInstance>();
+
+            if (buildingInstance == null)
+                buildingInstance = GetComponentInParent<BuildingInstance>();
+        }
     }
 #endif
 }

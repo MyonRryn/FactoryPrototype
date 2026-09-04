@@ -38,6 +38,14 @@
       "worldSpriteId": "item_coal"
     },
     {
+      "id": "limestone",
+      "name": "석회석",
+      "category": "ore",
+      "maxStack": 200,
+      "iconId": "item_limestone",
+      "worldSpriteId": "item_limestone"
+    },
+    {
       "id": "iron_ingot",
       "legacyType": "IronIngot",
       "name": "철 주괴",
@@ -128,8 +136,8 @@
       "name": "콘크리트",
       "category": "component",
       "maxStack": 500,
-      "iconId": "",
-      "worldSpriteId": ""
+      "iconId": "item_concrete",
+      "worldSpriteId": "item_concrete"
     }
   ]
 }

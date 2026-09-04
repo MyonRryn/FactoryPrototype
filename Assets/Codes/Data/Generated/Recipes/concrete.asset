@@ -10,16 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 896bb1433762ff840b2150b64c332902, type: 3}
-  m_Name: GoldIngotRefinerRecipe
+  m_Name: concrete
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
-  recipeId: gold_ingot_recipe
-  recipeName: "\uAE08_\uC8FC\uAD34_\uC81C\uB828\uAE30"
-  machineType: 2
-  craftTime: 2
+  recipeId: concrete
+  recipeName: "\uCF58\uD06C\uB9AC\uD2B8"
+  machineType: 6
+  machineTypes: 0600000003000000
+  craftTime: 3
   inputs:
-  - item: {fileID: 11400000, guid: 758ad7afa3a9c8441938257a69cde9a6, type: 2}
-    amount: 1
+  - item: {fileID: 11400000, guid: 27cda7dc5d3e7814b8b4a8c42e5b1eb7, type: 2}
+    amount: 3
   outputs:
-  - item: {fileID: 11400000, guid: dbd6e3ba5648d104bb15e61d3c75922e, type: 2}
-    amount: 1
+  - item: {fileID: 11400000, guid: a2be1d7c605b1a64dbcc465784642cdf, type: 2}
+    amount: 6
   unlockTier: 0

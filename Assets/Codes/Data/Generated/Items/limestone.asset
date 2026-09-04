@@ -10,13 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c7c246f568f232e4e97c5b42d8edd149, type: 3}
-  m_Name: IronIngot
+  m_Name: limestone
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
-  itemType: 4
-  itemId: iron_ingot
-  itemName: "\uCCA0 \uC8FC\uAD34"
-  icon: {fileID: -4608762948287075579, guid: 3a16febe046b7f14b99ef82d337163ab, type: 3}
-  category: 1
+  itemId: limestone
+  legacyType: Limestone
+  itemName: "\uC11D\uD68C\uC11D"
+  legacySerializedItemType: 15
+  icon: {fileID: -2750360590053278283, guid: 5f40c5ede85a4b14493b45e5408772e2, type: 3}
+  worldSprite: {fileID: -2750360590053278283, guid: 5f40c5ede85a4b14493b45e5408772e2, type: 3}
+  category: 0
   tier: 0
   maxStack: 200
   description: 

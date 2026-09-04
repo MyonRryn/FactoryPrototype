@@ -102,23 +102,20 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     {
         TryApplyOutputLock();
 
+        // 출력 버퍼에 아이템이 있어도 제작 자체는 막지 않아.
+        // 연결된 물류가 있다면 매 프레임 한 개씩 내보내고,
+        // 남은 출력 공간이 있는 동안에는 다음 제작 사이클을 계속 진행해.
+        TrySendOneOutput();
+
         if (isCrafting)
         {
             UpdateCrafting();
         }
 
-        if (isCrafting)
+        if (!isCrafting)
         {
-            return;
+            TryStartCraft();
         }
-
-        if (HasPendingOutput())
-        {
-            TrySendOneOutput();
-            return;
-        }
-
-        TryStartCraft();
     }
 
     /// <summary>
@@ -376,10 +373,11 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             }
         }
 
-        if (internalItem != null)
-        {
-            internalItem.transform.position = outputPoint;
-        }
+        // internalItem은 제작 경로를 보여주는 미리보기 전용이야.
+        // 완성품은 outputInventory가 보관하므로 사이클이 끝나면 제거해서
+        // 다음 제작 미리보기 아이템이 바로 새로 흐를 수 있게 해.
+        ClearInternalItem();
+        hasChangedToOutput = false;
 
         craftProgress = 0f;
         isCrafting = false;
@@ -402,14 +400,6 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
 
         if (!TryGetNextOutputItem(out ItemType outputType))
         {
-            ClearInternalItem();
-            return;
-        }
-
-        EnsureOutputItemVisual(outputType);
-
-        if (internalItem == null)
-        {
             return;
         }
 
@@ -426,27 +416,29 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
             outputDirection
         );
 
-        ApplyPrefabSorting(internalItem);
+        // 제작 경로 미리보기(internalItem)와 실제 출력 아이템을 분리해.
+        // 그래야 출력 버퍼에 완성품이 쌓여 있어도 다음 제작 사이클이 계속돼.
+        ItemOnBelt worldItem = Instantiate(itemOnBeltPrefab);
+        worldItem.Initialize(outputType, GetIcon(outputType));
 
         bool received;
 
         if (receiver is IDirectionalReceiver directionalReceiver)
         {
             received = directionalReceiver.TryReceiveFromDirection(
-                internalItem,
+                worldItem,
                 outputDirection,
                 0f
             );
         }
         else
         {
-            received = receiver.TryReceive(internalItem);
+            received = receiver.TryReceive(worldItem);
         }
 
         if (!received)
         {
-            ApplyInternalSorting(internalItem);
-            internalItem.transform.position = outputPoint;
+            Destroy(worldItem.gameObject);
             return;
         }
 
@@ -456,29 +448,6 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
                 $"{name}: 출력한 {outputType}을 출력 버퍼에서 제거하지 못했어."
             );
         }
-
-        // 이제 이 아이템의 소유권은 다음 물류 건물로 넘어갔어.
-        internalItem = null;
-        hasChangedToOutput = false;
-    }
-
-    private void EnsureOutputItemVisual(ItemType outputType)
-    {
-        if (internalItem == null)
-        {
-            internalItem = CreateInternalItem(outputType, outputPoint);
-            hasChangedToOutput = true;
-            return;
-        }
-
-        if (internalItem.ItemType != outputType)
-        {
-            internalItem.Initialize(outputType, GetIcon(outputType));
-        }
-
-        ApplyInternalSorting(internalItem);
-        internalItem.transform.position = outputPoint;
-        hasChangedToOutput = true;
     }
 
     private ItemOnBelt CreateInternalItem(
@@ -658,6 +627,23 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         if (outputs.Count == 0)
         {
             return false;
+        }
+
+        // 제작기 UI의 출력 슬롯 하나를 실제 아이템 스택 하나처럼 취급해.
+        // BuildingInventory에 여분 슬롯이 있더라도 동일 결과물을 스택 최대치보다
+        // 더 쌓지 않고, 플레이어나 물류가 비워 주면 다시 제작을 재개해.
+        foreach (KeyValuePair<ItemType, int> output in outputs)
+        {
+            int maxStack = ItemDatabase.Instance != null
+                ? Mathf.Max(1, ItemDatabase.Instance.GetMaxStack(output.Key))
+                : 999;
+
+            int currentAmount = outputInventory.GetItemCount(output.Key);
+
+            if (currentAmount + output.Value > maxStack)
+            {
+                return false;
+            }
         }
 
         return outputInventory.CanAddItems(outputs);

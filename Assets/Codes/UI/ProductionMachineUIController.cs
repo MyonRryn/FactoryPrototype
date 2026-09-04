@@ -64,6 +64,7 @@ public class ProductionMachineUIController : MonoBehaviour
     [SerializeField] private TMP_Text minerTimeText;
 
     [Header("Player Inventory")]
+    [SerializeField] private GameObject playerInventoryPanel;
     [SerializeField] private PlayerInventoryGridUI playerGrid;
 
     [Header("Refresh")]
@@ -105,6 +106,7 @@ public class ProductionMachineUIController : MonoBehaviour
         if (root != null)
             root.SetActive(false);
 
+        SetPlayerInventoryPanelVisible(false);
         SetFlowVisibility(false, false);
     }
 
@@ -161,11 +163,17 @@ public class ProductionMachineUIController : MonoBehaviour
         BuildRecipeDropdown();
         BuildProductionSlots();
 
+        // 생산 UI를 열면 플레이어 인벤토리 패널도 항상 보여줘.
+        // 채굴기에서는 보기만 가능하고, 제작기/제련기에서는 클릭 이동이 가능해.
+        SetPlayerInventoryPanelVisible(true);
+
         if (playerGrid != null)
         {
             playerGrid.Bind(
                 playerInventory,
-                MovePlayerStackToMachine
+                viewType == MachineViewType.Miner
+                    ? null
+                    : MovePlayerStackToMachine
             );
         }
 
@@ -184,6 +192,7 @@ public class ProductionMachineUIController : MonoBehaviour
         if (playerGrid != null)
             playerGrid.Unbind();
 
+        SetPlayerInventoryPanelVisible(false);
         ClearProductionSlots();
 
         playerInventory = null;
@@ -225,6 +234,20 @@ public class ProductionMachineUIController : MonoBehaviour
 
         viewType = MachineViewType.None;
         return false;
+    }
+
+    private void SetPlayerInventoryPanelVisible(bool visible)
+    {
+        if (playerInventoryPanel != null)
+        {
+            playerInventoryPanel.SetActive(visible);
+            return;
+        }
+
+        // 기존 씬/프리팹과의 호환용이야.
+        // 별도 패널이 지정되지 않았다면 PlayerInventoryGridUI가 붙은 오브젝트를 사용해.
+        if (playerGrid != null)
+            playerGrid.gameObject.SetActive(visible);
     }
 
     private void SetMachineName()
@@ -307,14 +330,42 @@ public class ProductionMachineUIController : MonoBehaviour
                     !ResearchProgression.IsTierUnlocked(candidate.unlockTier))
                     continue;
 
+                // Catalog 안에 같은 레시피 참조가 중복되어 있거나,
+                // 같은 recipeId를 가진 별도 RecipeData가 있어도 한 번만 보여줘.
+                if (FindEquivalentRecipeIndex(candidate) >= 0)
+                    continue;
+
                 dropdownRecipes.Add(candidate);
             }
         }
 
-        if (currentRecipe != null &&
-            !dropdownRecipes.Contains(currentRecipe))
+        if (currentRecipe != null)
         {
-            dropdownRecipes.Insert(0, currentRecipe);
+            int equivalentIndex = FindEquivalentRecipeIndex(currentRecipe);
+
+            if (equivalentIndex >= 0)
+            {
+                // 프리팹이 예전 RecipeData를 들고 있어도 Catalog 쪽 최신 에셋으로 통일해.
+                RecipeData catalogRecipe = dropdownRecipes[equivalentIndex];
+
+                if (catalogRecipe != currentRecipe)
+                {
+                    currentRecipe = catalogRecipe;
+                    ApplyRecipeToCurrentMachine(currentRecipe);
+                }
+            }
+            else
+            {
+                dropdownRecipes.Insert(0, currentRecipe);
+            }
+        }
+
+        // 프리팹에 기본 레시피가 비어 있어도 드롭다운의 첫 레시피와
+        // 실제 기계 레시피가 어긋나지 않게 첫 사용 가능한 레시피를 적용해.
+        if (currentRecipe == null && dropdownRecipes.Count > 0)
+        {
+            currentRecipe = dropdownRecipes[0];
+            ApplyRecipeToCurrentMachine(currentRecipe);
         }
 
         rebuildingDropdown = true;
@@ -342,7 +393,7 @@ public class ProductionMachineUIController : MonoBehaviour
                 new TMP_Dropdown.OptionData(optionName, optionIcon, Color.white)
             );
 
-            if (recipe == currentRecipe)
+            if (AreEquivalentRecipes(recipe, currentRecipe))
                 selectedIndex = i;
         }
 
@@ -360,6 +411,48 @@ public class ProductionMachineUIController : MonoBehaviour
         rebuildingDropdown = false;
     }
 
+    private int FindEquivalentRecipeIndex(RecipeData targetRecipe)
+    {
+        if (targetRecipe == null)
+            return -1;
+
+        for (int i = 0; i < dropdownRecipes.Count; i++)
+        {
+            if (AreEquivalentRecipes(dropdownRecipes[i], targetRecipe))
+                return i;
+        }
+
+        return -1;
+    }
+
+    private static bool AreEquivalentRecipes(RecipeData a, RecipeData b)
+    {
+        if (a == b)
+            return true;
+
+        if (a == null || b == null)
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(a.recipeId) &&
+            !string.IsNullOrWhiteSpace(b.recipeId))
+        {
+            return string.Equals(
+                a.recipeId.Trim(),
+                b.recipeId.Trim(),
+                System.StringComparison.OrdinalIgnoreCase
+            );
+        }
+
+        // 이전 RecipeData처럼 recipeId가 비어 있는 경우만 이름을 호환 키로 사용해.
+        return !string.IsNullOrWhiteSpace(a.recipeName) &&
+               !string.IsNullOrWhiteSpace(b.recipeName) &&
+               string.Equals(
+                   a.recipeName.Trim(),
+                   b.recipeName.Trim(),
+                   System.StringComparison.Ordinal
+               );
+    }
+
     private void HandleRecipeDropdownChanged(int index)
     {
         if (rebuildingDropdown ||
@@ -369,20 +462,25 @@ public class ProductionMachineUIController : MonoBehaviour
 
         RecipeData selectedRecipe = dropdownRecipes[index];
 
-        if (viewType == MachineViewType.Constructor &&
-            constructorBuilding != null)
-        {
-            constructorBuilding.SetRecipe(selectedRecipe);
-        }
-        else if (viewType == MachineViewType.Smelter &&
-                 smelterBuilding != null)
-        {
-            smelterBuilding.SetRecipe(selectedRecipe);
-        }
+        ApplyRecipeToCurrentMachine(selectedRecipe);
 
         BuildProductionSlots();
         RefreshSlotAmounts();
         RefreshProgressAndStatus();
+    }
+
+    private void ApplyRecipeToCurrentMachine(RecipeData recipe)
+    {
+        if (viewType == MachineViewType.Constructor &&
+            constructorBuilding != null)
+        {
+            constructorBuilding.SetRecipe(recipe);
+        }
+        else if (viewType == MachineViewType.Smelter &&
+                 smelterBuilding != null)
+        {
+            smelterBuilding.SetRecipe(recipe);
+        }
     }
 
     private void BuildProductionSlots()
@@ -723,6 +821,21 @@ public class ProductionMachineUIController : MonoBehaviour
                 outputs[itemType] = 0;
 
             outputs[itemType] += amount;
+        }
+
+        if (viewType == MachineViewType.Constructor)
+        {
+            foreach (KeyValuePair<ItemType, int> output in outputs)
+            {
+                int maxStack = ItemDatabase.Instance != null
+                    ? Mathf.Max(1, ItemDatabase.Instance.GetMaxStack(output.Key))
+                    : 999;
+
+                int currentAmount = outputInventory.GetItemCount(output.Key);
+
+                if (currentAmount + output.Value > maxStack)
+                    return false;
+            }
         }
 
         return outputInventory.CanAddItems(outputs);

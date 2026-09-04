@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeCatalog
   recipes:
   - {fileID: 11400000, guid: b78d40bb505a7c642ac4debd347d2f36, type: 2}
+  - {fileID: 11400000, guid: 70cf0ff593e31cd4e9b7c9d1010e1f75, type: 2}
   - {fileID: 11400000, guid: b06c9aa573a11f349abcaea46747990f, type: 2}
   - {fileID: 11400000, guid: 09f80b1f248220e4e8181329b7058e04, type: 2}
   - {fileID: 11400000, guid: 247d8b7986482764db7bf6156a86428d, type: 2}

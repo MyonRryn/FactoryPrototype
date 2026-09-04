@@ -189,6 +189,27 @@
           "amount": 1
         }
       ]
+    },
+    {
+      "id": "concrete",
+      "name": "콘크리트",
+      "machineId": [
+        "workbench",
+        "constructor"
+      ],
+      "duration": 3.0,
+      "inputs": [
+        {
+          "itemId": "limestone",
+          "amount": 3
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "concrete",
+          "amount": 6
+        }
+      ]
     }
   ]
 }

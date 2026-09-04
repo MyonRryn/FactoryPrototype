@@ -21,5 +21,6 @@ public enum ItemType
     Cable = 11,
     CopperPlate = 12,
     Frame = 13,
-    Concrete = 14
+    Concrete = 14,
+    Limestone = 15
 }

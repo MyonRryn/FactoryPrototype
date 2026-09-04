@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// 월드 시드를 기준으로 광맥의 위치와 모양을 결정해.
@@ -14,11 +15,22 @@ public class SeededOreGenerator : MonoBehaviour
     private class ResourceVeinEntry
     {
         [Header("Resource")]
-        public ItemType resourceType;
+        [Tooltip("생성할 자원의 ItemData를 직접 연결해.")]
+        public ItemData resourceItem;
+
+        [FormerlySerializedAs("resourceType")]
+        [SerializeField, HideInInspector]
+        private ItemType legacyResourceType = ItemType.IronOre;
+
         public GameObject nodePrefab;
 
-        [Tooltip("같은 ItemType을 여러 항목으로 쓸 때 서로 다른 값을 넣어.")]
+        [Tooltip("같은 자원을 여러 항목으로 쓸 때 서로 다른 값을 넣어.")]
         public int seedOffset;
+
+        public ItemData ResolveItemData()
+        {
+            return LegacyItemReference.Resolve(resourceItem, legacyResourceType);
+        }
 
         [Header("Vein Count")]
         [Min(0)]
@@ -152,6 +164,28 @@ public class SeededOreGenerator : MonoBehaviour
         Generate();
     }
 
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (resourcesToSpawn == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < resourcesToSpawn.Count; i++)
+        {
+            ResourceVeinEntry entry = resourcesToSpawn[i];
+
+            if (entry == null || entry.resourceItem != null)
+            {
+                continue;
+            }
+
+            entry.resourceItem = entry.ResolveItemData();
+        }
+    }
+#endif
+
     private int GenerateResourceVeins(ResourceVeinEntry entry)
     {
         if (entry == null)
@@ -159,10 +193,31 @@ public class SeededOreGenerator : MonoBehaviour
             return 0;
         }
 
+        ItemData resourceItem = entry.ResolveItemData();
+
+        if (resourceItem == null)
+        {
+            Debug.LogWarning(
+                "SeededOreGenerator의 자원 항목에 ItemData가 연결되어 있지 않아."
+            );
+            return 0;
+        }
+
+        if (!resourceItem.TryGetLegacyItemType(out ItemType runtimeItemType))
+        {
+            Debug.LogWarning(
+                $"자원 '{resourceItem.DisplayName}'({resourceItem.ItemId})을 " +
+                "현재 런타임 ItemType으로 변환할 수 없어. " +
+                "자원/인벤토리 계통의 ItemData 전환 전까지는 ItemType 호환 값이 필요해.",
+                resourceItem
+            );
+            return 0;
+        }
+
         if (entry.nodePrefab == null)
         {
             Debug.LogWarning(
-                entry.resourceType +
+                resourceItem.DisplayName +
                 " 노드 프리팹이 연결되어 있지 않아."
             );
             return 0;
@@ -174,9 +229,13 @@ public class SeededOreGenerator : MonoBehaviour
             entry.maxNodesPerVein
         );
 
+        string resourceSeedKey = !string.IsNullOrWhiteSpace(resourceItem.ItemId)
+            ? resourceItem.ItemId
+            : resourceItem.name;
+
         int resourceSeed = CombineSeed(
             seed,
-            StableHash(entry.resourceType.ToString())
+            StableHash(resourceSeedKey)
         );
 
         resourceSeed = CombineSeed(
@@ -241,7 +300,7 @@ public class SeededOreGenerator : MonoBehaviour
             {
                 if (resourceMap.TryCreateResourceNode(
                         ToCell3(veinCells[i]),
-                        entry.resourceType,
+                        runtimeItemType,
                         entry.nodePrefab
                     ))
                 {
@@ -262,7 +321,7 @@ public class SeededOreGenerator : MonoBehaviour
         if (createdVeinCount < entry.veinCount)
         {
             Debug.LogWarning(
-                entry.resourceType +
+                resourceItem.DisplayName +
                 " 광맥 생성 부족: " +
                 createdVeinCount + "/" +
                 entry.veinCount +
@@ -272,7 +331,7 @@ public class SeededOreGenerator : MonoBehaviour
         else
         {
             Debug.Log(
-                entry.resourceType +
+                resourceItem.DisplayName +
                 " 광맥 생성 완료: " +
                 createdVeinCount +
                 "개 광맥, " +

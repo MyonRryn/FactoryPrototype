@@ -23,9 +23,6 @@ public class BuildingPlacer : MonoBehaviour
     [Header("Dismantle Hover")]
     [SerializeField] private Color dismantleHoverColor = new Color(1f, 0.75f, 0.25f, 0.75f);
 
-    [Header("Interaction")]
-    [SerializeField] private float doubleClickThreshold = 0.3f;
-
     [Header("Ghost")]
     [SerializeField] private Color validGhostColor = new Color(0.1f, 0.55f, 1f, 0.5f);
     [SerializeField] private Color invalidGhostColor = new Color(1f, 0.15f, 0.15f, 0.5f);
@@ -60,9 +57,6 @@ public class BuildingPlacer : MonoBehaviour
     private Vector3Int currentAnchorCell;
     private List<Vector3Int> currentFootprint = new List<Vector3Int>();
     private bool currentPlacementValid = false;
-
-    private BuildingInstance lastClickedBuilding;
-    private float lastClickTime = -999f;
 
     private BuildingInstance hoveredDismantleBuilding;
     private readonly Dictionary<SpriteRenderer, Color> hoveredOriginalColors = new Dictionary<SpriteRenderer, Color>();
@@ -177,10 +171,6 @@ public class BuildingPlacer : MonoBehaviour
         else if (isDismantleMode)
         {
             HandleDismantleMode();
-        }
-        else
-        {
-            HandleNormalMode();
         }
     }
 
@@ -728,16 +718,6 @@ public class BuildingPlacer : MonoBehaviour
         }
     }
 
-    private void HandleNormalMode()
-    {
-        if (!Input.GetMouseButtonDown(0))
-        {
-            return;
-        }
-
-        TryInteractWithBuilding();
-    }
-
     private void RotatePlacementClockwise()
     {
         // Unity 2D에서 Z +90은 반시계 방향이라,
@@ -1120,6 +1100,8 @@ public class BuildingPlacer : MonoBehaviour
             appliedRotationIndex
         );
 
+        SetupProductionInteractionIfNeeded(building);
+
         for (int i = 0; i < footprintCells.Count; i++)
         {
             placedBuildings.Add(footprintCells[i], buildingInstance);
@@ -1173,6 +1155,29 @@ public class BuildingPlacer : MonoBehaviour
                 outputDirection,
                 resourceType
             );
+        }
+    }
+
+    private void SetupProductionInteractionIfNeeded(GameObject building)
+    {
+        if (building == null)
+        {
+            return;
+        }
+
+        bool isProductionBuilding =
+            building.GetComponent<MinerBuilding>() != null ||
+            building.GetComponent<SmelterBuilding>() != null ||
+            building.GetComponent<ConstructorBuilding>() != null;
+
+        if (!isProductionBuilding)
+        {
+            return;
+        }
+
+        if (building.GetComponent<ProductionBuildingInteractable>() == null)
+        {
+            building.AddComponent<ProductionBuildingInteractable>();
         }
     }
 
@@ -1520,62 +1525,6 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         return false;
-    }
-
-    private void TryInteractWithBuilding()
-    {
-        Vector3Int cellPosition = GetMouseCellPosition();
-
-        if (!placedBuildings.TryGetValue(
-            cellPosition,
-            out BuildingInstance clickedBuilding
-        ))
-        {
-            return;
-        }
-
-        // 작업대와 상자는 PlayerInteractionController가 E 입력으로 처리해.
-        // 마우스 상호작용은 기존 채굴기 더블클릭 회수만 남겨둬.
-        if (clickedBuilding.GetComponent<MinerBuilding>() != null)
-        {
-            TryCollectFromBuildingByDoubleClick(cellPosition);
-        }
-    }
-
-    private void TryCollectFromBuildingByDoubleClick(Vector3Int cellPosition)
-    {
-        BuildingInstance clickedBuilding = placedBuildings[cellPosition];
-
-        bool isDoubleClick =
-            lastClickedBuilding == clickedBuilding &&
-            Time.time - lastClickTime <= doubleClickThreshold;
-
-        lastClickedBuilding = clickedBuilding;
-        lastClickTime = Time.time;
-
-        MinerBuilding clickedMiner = clickedBuilding.GetComponent<MinerBuilding>();
-
-        if (!isDoubleClick)
-        {
-            if (clickedMiner != null)
-            {
-                clickedMiner.PrintStorage();
-            }
-
-            Debug.Log("한 번 더 빠르게 클릭하면 채굴기 저장물을 회수해.");
-            return;
-        }
-
-        if (clickedMiner == null)
-        {
-            Debug.Log("이 건물에서는 회수할 자원이 없어.");
-            return;
-        }
-
-        clickedMiner.CollectTo(playerInventory);
-
-        lastClickedBuilding = null;
-        lastClickTime = -999f;
     }
 
     private void UpdateDismantleHover()
