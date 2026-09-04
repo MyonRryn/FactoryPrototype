@@ -106,7 +106,8 @@ public class ProductionMachineUIController : MonoBehaviour
         if (root != null)
             root.SetActive(false);
 
-        SetPlayerInventoryPanelVisible(false);
+        // 내부 패널의 activeSelf는 건드리지 않아.
+        // 생산 UI 전체의 표시/숨김은 root 하나로 관리해.
         SetFlowVisibility(false, false);
     }
 
@@ -163,9 +164,13 @@ public class ProductionMachineUIController : MonoBehaviour
         BuildRecipeDropdown();
         BuildProductionSlots();
 
-        // 생산 UI를 열면 플레이어 인벤토리 패널도 항상 보여줘.
-        // 채굴기에서는 보기만 가능하고, 제작기/제련기에서는 클릭 이동이 가능해.
-        SetPlayerInventoryPanelVisible(true);
+        // root를 먼저 켠 뒤 인벤토리 계층을 활성화해.
+        // 예전에는 playerGrid 자체만 켜서, 그 위의 PlayerInventoryPanel이
+        // 비활성화되어 있으면 제작기/제련기/채굴기 모두 인벤토리가 안 보일 수 있었어.
+        if (root != null)
+            root.SetActive(true);
+
+        EnsurePlayerInventoryVisible();
 
         if (playerGrid != null)
         {
@@ -176,9 +181,6 @@ public class ProductionMachineUIController : MonoBehaviour
                     : MovePlayerStackToMachine
             );
         }
-
-        if (root != null)
-            root.SetActive(true);
 
         nextAmountRefreshTime = 0f;
         RefreshSlotAmounts();
@@ -192,7 +194,7 @@ public class ProductionMachineUIController : MonoBehaviour
         if (playerGrid != null)
             playerGrid.Unbind();
 
-        SetPlayerInventoryPanelVisible(false);
+        // 내부 인벤토리 패널은 따로 끄지 않아. root가 전체 UI를 숨겨.
         ClearProductionSlots();
 
         playerInventory = null;
@@ -236,18 +238,49 @@ public class ProductionMachineUIController : MonoBehaviour
         return false;
     }
 
-    private void SetPlayerInventoryPanelVisible(bool visible)
+    private void EnsurePlayerInventoryVisible()
     {
+        // Inspector에 명시적으로 패널을 연결한 경우 그 계층을 우선 살려.
         if (playerInventoryPanel != null)
+            ActivateHierarchyUpToRoot(playerInventoryPanel.transform);
+
+        if (playerGrid == null)
+            return;
+
+        // playerGrid만 SetActive(true) 해서는 부모 패널이 꺼져 있을 때 보이지 않아.
+        // root 바로 아래까지 경로 전체를 활성화해서 기계 종류와 무관하게 항상 보여줘.
+        ActivateHierarchyUpToRoot(playerGrid.transform);
+    }
+
+    private void ActivateHierarchyUpToRoot(Transform target)
+    {
+        if (target == null)
+            return;
+
+        Transform rootTransform = root != null ? root.transform : null;
+
+        if (rootTransform != null &&
+            target != rootTransform &&
+            !target.IsChildOf(rootTransform))
         {
-            playerInventoryPanel.SetActive(visible);
+            Debug.LogWarning(
+                $"{target.name}이 Production UI root 바깥에 있어. " +
+                "Player Inventory UI 계층을 확인해줘."
+            );
+
+            target.gameObject.SetActive(true);
             return;
         }
 
-        // 기존 씬/프리팹과의 호환용이야.
-        // 별도 패널이 지정되지 않았다면 PlayerInventoryGridUI가 붙은 오브젝트를 사용해.
-        if (playerGrid != null)
-            playerGrid.gameObject.SetActive(visible);
+        Transform current = target;
+
+        while (current != null && current != rootTransform)
+        {
+            if (!current.gameObject.activeSelf)
+                current.gameObject.SetActive(true);
+
+            current = current.parent;
+        }
     }
 
     private void SetMachineName()
