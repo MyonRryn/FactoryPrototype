@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: concrete
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: concrete
-  legacyType: Concrete
   itemName: "\uCF58\uD06C\uB9AC\uD2B8"
-  legacySerializedItemType: 14
   icon: {fileID: -3627793509226708622, guid: f071cd415f9d20449a6089c7829dd519, type: 3}
   worldSprite: {fileID: -3627793509226708622, guid: f071cd415f9d20449a6089c7829dd519, type: 3}
   category: 2

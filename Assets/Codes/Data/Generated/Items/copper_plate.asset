@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: copper_plate
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: copper_plate
-  legacyType: CopperPlate
   itemName: "\uAD6C\uB9AC\uD310"
-  legacySerializedItemType: 12
   icon: {fileID: 5385007468911380808, guid: d23544af9d8b36e41bfad310ffe50b58, type: 3}
   worldSprite: {fileID: 5385007468911380808, guid: d23544af9d8b36e41bfad310ffe50b58, type: 3}
   category: 2

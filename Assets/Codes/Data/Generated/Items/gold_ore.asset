@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: gold_ore
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: gold_ore
-  legacyType: GoldOre
   itemName: "\uAE08 \uAD11\uC11D"
-  legacySerializedItemType: 2
   icon: {fileID: 465323259232421048, guid: a5facc69036a923488f24e71c8d9fa3a, type: 3}
   worldSprite: {fileID: 465323259232421048, guid: a5facc69036a923488f24e71c8d9fa3a, type: 3}
   category: 0

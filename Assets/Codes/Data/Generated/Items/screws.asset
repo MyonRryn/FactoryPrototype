@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: screws
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: screws
-  legacyType: Screws
   itemName: "\uB098\uC0AC"
-  legacySerializedItemType: 9
   icon: {fileID: 3239706955976295671, guid: 76cb44def24fbbb43b81ff435afb5dc1, type: 3}
   worldSprite: {fileID: 3239706955976295671, guid: 76cb44def24fbbb43b81ff435afb5dc1, type: 3}
   category: 2

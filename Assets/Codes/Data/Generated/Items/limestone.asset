@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: limestone
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: limestone
-  legacyType: Limestone
   itemName: "\uC11D\uD68C\uC11D"
-  legacySerializedItemType: 15
   icon: {fileID: -2750360590053278283, guid: 5f40c5ede85a4b14493b45e5408772e2, type: 3}
   worldSprite: {fileID: -2750360590053278283, guid: 5f40c5ede85a4b14493b45e5408772e2, type: 3}
   category: 0

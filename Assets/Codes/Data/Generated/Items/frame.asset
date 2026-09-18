@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: frame
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: frame
-  legacyType: Frame
   itemName: "\uD504\uB808\uC784"
-  legacySerializedItemType: 13
   icon: {fileID: 0}
   worldSprite: {fileID: 0}
   category: 2

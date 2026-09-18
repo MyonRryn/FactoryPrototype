@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: gold_ingot
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: gold_ingot
-  legacyType: GoldIngot
   itemName: "\uAE08 \uC8FC\uAD34"
-  legacySerializedItemType: 6
   icon: {fileID: 7397596176076827073, guid: d289bf9443cf86145bd92f0a32358ad4, type: 3}
   worldSprite: {fileID: 7397596176076827073, guid: d289bf9443cf86145bd92f0a32358ad4, type: 3}
   category: 1

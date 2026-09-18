@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: iron_plate
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: iron_plate
-  legacyType: IronPlate
   itemName: "\uCCA0\uD310"
-  legacySerializedItemType: 7
   icon: {fileID: 7141017679315756278, guid: 50bf7d8c9aac4ac49877fafbad25f08e, type: 3}
   worldSprite: {fileID: 7141017679315756278, guid: 50bf7d8c9aac4ac49877fafbad25f08e, type: 3}
   category: 2
