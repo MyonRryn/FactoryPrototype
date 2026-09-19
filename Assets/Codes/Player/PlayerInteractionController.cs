@@ -39,6 +39,32 @@ public class PlayerInteractionController : MonoBehaviour
     [Tooltip("하이어라키에 미리 만들어 둔 하이라이트 오브젝트를 연결해. SpriteRenderer 설정은 해당 오브젝트에서 직접 조절해.")]
     [SerializeField] private Transform selectionHighlight;
 
+    [Header("Auto Mining")]
+    [Tooltip("E를 이 시간 이상 계속 누르면 자동 채굴로 전환해.")]
+    [Min(0f)]
+    [SerializeField] private float autoMiningHoldTime = 2f;
+
+    [Tooltip("자동 채굴 중 플레이어 아래에 표시할 오브젝트야. TextMeshPro를 넣어도 되고, 원하는 월드 오브젝트를 넣어도 돼.")]
+    [SerializeField] private GameObject autoMiningIndicator;
+
+    [Tooltip("플레이어 월드 위치를 기준으로 자동 채굴 표시를 띄울 오프셋이야.")]
+    [SerializeField] private Vector3 autoMiningIndicatorOffset = new Vector3(0f, -0.75f, 0f);
+
+    private RectTransform autoMiningIndicatorRect;
+    private RectTransform autoMiningIndicatorParentRect;
+    private Canvas autoMiningCanvas;
+
+    private float miningHoldTimer;
+    private Vector3Int miningHoldCell;
+    private bool hasMiningHoldCell;
+
+    private bool autoMiningActive;
+    private Vector3Int autoMiningCell;
+    private ItemData autoMiningResourceType;
+    private int autoMiningRange;
+
+    public bool IsAutoMining => autoMiningActive;
+
     private void Awake()
     {
         if (playerInventory == null)
@@ -85,6 +111,19 @@ public class PlayerInteractionController : MonoBehaviour
             );
         }
 
+        if (autoMiningIndicator != null)
+        {
+            autoMiningIndicatorRect = autoMiningIndicator.GetComponent<RectTransform>();
+            autoMiningCanvas = autoMiningIndicator.GetComponentInParent<Canvas>();
+
+            if (autoMiningIndicatorRect != null)
+            {
+                autoMiningIndicatorParentRect = autoMiningIndicatorRect.parent as RectTransform;
+            }
+
+            autoMiningIndicator.SetActive(false);
+        }
+
         HideSelectionHighlight();
     }
 
@@ -94,9 +133,32 @@ public class PlayerInteractionController : MonoBehaviour
 
         if (GameUIState.IsModalOpen)
         {
+            CancelAutoMining();
+            ResetMiningHold();
             HidePrompt();
             HideSelectionHighlight();
             return;
+        }
+
+        // 자동 채굴 중에는 잠근 광물을 계속 캐.
+        // E를 다시 누르거나 대상이 범위를 벗어나면 해제해.
+        if (autoMiningActive)
+        {
+            if (Input.GetKeyDown(interactionKey))
+            {
+                CancelAutoMining();
+                HidePrompt();
+                HideSelectionHighlight();
+                return;
+            }
+
+            if (TryUpdateAutoMining())
+            {
+                return;
+            }
+
+            // 대상이 사라졌거나 범위를 벗어났으면 일반 상호작용으로 복귀해.
+            CancelAutoMining();
         }
 
         Vector3 mouseWorldPosition = GetMouseWorldPosition();
@@ -135,6 +197,7 @@ public class PlayerInteractionController : MonoBehaviour
 
         if (objectTarget != null)
         {
+            ResetMiningHold();
             CurrentGuideTarget = GuideTargetType.Object;
 
             ShowPrompt(
@@ -166,6 +229,7 @@ public class PlayerInteractionController : MonoBehaviour
         Vector3Int resourceCell = Vector3Int.zero;
         ItemData resourceType = default;
         bool hasResourceTarget = false;
+        bool resourceSelectedByMouse = false;
 
         if (canUseMouseSelection &&
             IsWithinMouseInteractionRange(mouseWorldPosition) &&
@@ -179,6 +243,7 @@ public class PlayerInteractionController : MonoBehaviour
             if (hasResourceTarget)
             {
                 resourceCell = mouseCell;
+                resourceSelectedByMouse = true;
             }
         }
 
@@ -191,6 +256,7 @@ public class PlayerInteractionController : MonoBehaviour
             ))
         {
             hasResourceTarget = true;
+            resourceSelectedByMouse = false;
         }
 
         if (hasResourceTarget)
@@ -218,17 +284,209 @@ public class PlayerInteractionController : MonoBehaviour
 
             if (Input.GetKey(interactionKey))
             {
+                UpdateMiningHold(resourceCell);
+
                 simpleMining.TryMineCellWithCooldown(
                     resourceCell,
                     resourceType
                 );
+
+                if (miningHoldTimer >= autoMiningHoldTime)
+                {
+                    int range = resourceSelectedByMouse
+                        ? mouseInteractionRange
+                        : objectInteractionRange;
+
+                    BeginAutoMining(resourceCell, resourceType, range);
+                }
+            }
+            else
+            {
+                ResetMiningHold();
             }
 
             return;
         }
 
+        ResetMiningHold();
         HidePrompt();
         HideSelectionHighlight();
+    }
+
+    private void UpdateMiningHold(Vector3Int resourceCell)
+    {
+        if (!hasMiningHoldCell || miningHoldCell != resourceCell)
+        {
+            miningHoldCell = resourceCell;
+            hasMiningHoldCell = true;
+            miningHoldTimer = 0f;
+        }
+
+        miningHoldTimer += Time.deltaTime;
+    }
+
+    private void ResetMiningHold()
+    {
+        miningHoldTimer = 0f;
+        hasMiningHoldCell = false;
+    }
+
+    private void BeginAutoMining(
+        Vector3Int resourceCell,
+        ItemData resourceType,
+        int interactionRange
+    )
+    {
+        if (autoMiningActive)
+        {
+            return;
+        }
+
+        autoMiningActive = true;
+        autoMiningCell = resourceCell;
+        autoMiningResourceType = resourceType;
+        autoMiningRange = Mathf.Max(0, interactionRange);
+        ResetMiningHold();
+        SetAutoMiningIndicatorVisible(true);
+    }
+
+    private void CancelAutoMining()
+    {
+        if (!autoMiningActive &&
+            (autoMiningIndicator == null || !autoMiningIndicator.activeSelf))
+        {
+            return;
+        }
+
+        autoMiningActive = false;
+        ResetMiningHold();
+        SetAutoMiningIndicatorVisible(false);
+    }
+
+    private bool TryUpdateAutoMining()
+    {
+        if (simpleMining == null || grid == null)
+        {
+            return false;
+        }
+
+        if (!IsCellWithinInteractionRange(autoMiningCell, autoMiningRange))
+        {
+            return false;
+        }
+
+        if (!simpleMining.TryGetMineableResourceAtCell(
+                autoMiningCell,
+                out ItemData currentResourceType
+            ))
+        {
+            return false;
+        }
+
+        if (!ItemDataIdentity.Same(currentResourceType, autoMiningResourceType))
+        {
+            return false;
+        }
+
+        CurrentGuideTarget = GuideTargetType.Mining;
+
+        ResourceMap resourceMap = simpleMining.ResourceMap;
+        Vector3 promptPosition = transform.position + Vector3.up;
+
+        if (resourceMap != null &&
+            resourceMap.TryGetResourcePromptWorldPosition(
+                autoMiningCell,
+                out Vector3 resourcePromptPosition
+            ))
+        {
+            promptPosition = resourcePromptPosition;
+        }
+
+        ShowPrompt(
+            promptPosition,
+            "[" + interactionKey + "] 자동 채굴 해제"
+        );
+
+        ShowSelectionHighlightAtCell(autoMiningCell);
+        SetAutoMiningIndicatorVisible(true);
+
+        simpleMining.TryMineCellWithCooldown(
+            autoMiningCell,
+            autoMiningResourceType
+        );
+
+        return true;
+    }
+
+    private bool IsCellWithinInteractionRange(
+        Vector3Int targetCell,
+        int interactionRange
+    )
+    {
+        if (grid == null)
+        {
+            return false;
+        }
+
+        Vector3Int playerCell = grid.WorldToCell(transform.position);
+        int dx = Mathf.Abs(targetCell.x - playerCell.x);
+        int dy = Mathf.Abs(targetCell.y - playerCell.y);
+
+        return dx <= interactionRange && dy <= interactionRange;
+    }
+
+    private void SetAutoMiningIndicatorVisible(bool visible)
+    {
+        if (autoMiningIndicator == null)
+        {
+            return;
+        }
+
+        if (visible)
+        {
+            UpdateAutoMiningIndicatorPosition();
+        }
+
+        if (autoMiningIndicator.activeSelf != visible)
+        {
+            autoMiningIndicator.SetActive(visible);
+        }
+    }
+
+    private void UpdateAutoMiningIndicatorPosition()
+    {
+        Vector3 targetWorldPosition = transform.position + autoMiningIndicatorOffset;
+
+        // Canvas 안의 UI라면 월드 좌표를 Canvas 좌표로 변환해.
+        if (autoMiningIndicatorRect != null &&
+            autoMiningCanvas != null &&
+            autoMiningIndicatorParentRect != null &&
+            worldCamera != null)
+        {
+            Vector3 screenPosition = worldCamera.WorldToScreenPoint(targetWorldPosition);
+
+            Camera uiCamera = autoMiningCanvas.renderMode == RenderMode.ScreenSpaceOverlay
+                ? null
+                : autoMiningCanvas.worldCamera;
+
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                    autoMiningIndicatorParentRect,
+                    screenPosition,
+                    uiCamera,
+                    out Vector2 localPoint
+                ))
+            {
+                Vector3 localPosition = autoMiningIndicatorRect.localPosition;
+                localPosition.x = localPoint.x;
+                localPosition.y = localPoint.y;
+                autoMiningIndicatorRect.localPosition = localPosition;
+            }
+
+            return;
+        }
+
+        // Canvas 밖의 월드 오브젝트로 쓰는 경우에는 기존 방식도 지원해.
+        autoMiningIndicator.transform.position = targetWorldPosition;
     }
 
     private Vector3 GetMouseWorldPosition()
