@@ -88,6 +88,7 @@ public class ProductionMachineUIController : MonoBehaviour
 
     private float nextAmountRefreshTime;
     private bool rebuildingDropdown;
+    private RecipeData lastDisplayedRecipe;
 
     public bool IsOpen => root != null && root.activeSelf;
 
@@ -122,6 +123,7 @@ public class ProductionMachineUIController : MonoBehaviour
             return;
         }
 
+        RefreshRecipeViewIfChanged();
         RefreshProgressAndStatus();
 
         if (Time.unscaledTime >= nextAmountRefreshTime)
@@ -203,6 +205,7 @@ public class ProductionMachineUIController : MonoBehaviour
         smelterBuilding = null;
         minerBuilding = null;
         viewType = MachineViewType.None;
+        lastDisplayedRecipe = null;
 
         if (root != null)
             root.SetActive(false);
@@ -347,6 +350,13 @@ public class ProductionMachineUIController : MonoBehaviour
 
         RecipeData currentRecipe = GetCurrentRecipe();
 
+        // 제련기는 첫 입력 재료로 레시피를 자동 선택할 수 있어.
+        // null 항목을 드롭다운의 "자동 선택" 상태로 사용해.
+        if (viewType == MachineViewType.Smelter)
+        {
+            dropdownRecipes.Add(null);
+        }
+
         RecipeCatalog catalog =
             Resources.Load<RecipeCatalog>("MOTE/RecipeCatalog");
 
@@ -389,13 +399,21 @@ public class ProductionMachineUIController : MonoBehaviour
             }
             else
             {
-                dropdownRecipes.Insert(0, currentRecipe);
+                int insertIndex =
+                    viewType == MachineViewType.Smelter ? 1 : 0;
+
+                dropdownRecipes.Insert(
+                    Mathf.Clamp(insertIndex, 0, dropdownRecipes.Count),
+                    currentRecipe
+                );
             }
         }
 
-        // 프리팹에 기본 레시피가 비어 있어도 드롭다운의 첫 레시피와
-        // 실제 기계 레시피가 어긋나지 않게 첫 사용 가능한 레시피를 적용해.
-        if (currentRecipe == null && dropdownRecipes.Count > 0)
+        // 제작기는 기존처럼 첫 사용 가능한 레시피를 기본값으로 사용해.
+        // 제련기는 null(자동 선택) 상태를 유지해서 첫 입력 재료가 레시피를 결정하게 해.
+        if (viewType == MachineViewType.Constructor &&
+            currentRecipe == null &&
+            dropdownRecipes.Count > 0)
         {
             currentRecipe = dropdownRecipes[0];
             ApplyRecipeToCurrentMachine(currentRecipe);
@@ -412,6 +430,19 @@ public class ProductionMachineUIController : MonoBehaviour
         for (int i = 0; i < dropdownRecipes.Count; i++)
         {
             RecipeData recipe = dropdownRecipes[i];
+
+            if (recipe == null)
+            {
+                options.Add(
+                    new TMP_Dropdown.OptionData("자동 선택")
+                );
+
+                if (currentRecipe == null)
+                    selectedIndex = i;
+
+                continue;
+            }
+
             GetPrimaryOutput(recipe, out ItemData outputItem, out int _);
 
             string optionName = outputItem != null
@@ -530,6 +561,7 @@ public class ProductionMachineUIController : MonoBehaviour
         }
 
         RecipeData recipe = GetCurrentRecipe();
+        lastDisplayedRecipe = recipe;
 
         if (recipe == null)
             return;
@@ -680,6 +712,26 @@ public class ProductionMachineUIController : MonoBehaviour
 
         for (int i = parent.childCount - 1; i >= 0; i--)
             Destroy(parent.GetChild(i).gameObject);
+    }
+
+    private void RefreshRecipeViewIfChanged()
+    {
+        if (viewType != MachineViewType.Constructor &&
+            viewType != MachineViewType.Smelter)
+        {
+            return;
+        }
+
+        RecipeData currentRecipe = GetCurrentRecipe();
+
+        if (AreEquivalentRecipes(lastDisplayedRecipe, currentRecipe))
+        {
+            return;
+        }
+
+        BuildRecipeDropdown();
+        BuildProductionSlots();
+        RefreshSlotAmounts();
     }
 
     private void RefreshSlotAmounts()
@@ -884,6 +936,8 @@ public class ProductionMachineUIController : MonoBehaviour
         if (inputInventory == null)
             return;
 
+        RecipeData recipeBeforeInput = GetCurrentRecipe();
+
         bool accepted =
             viewType == MachineViewType.Constructor
                 ? constructorBuilding != null &&
@@ -894,6 +948,14 @@ public class ProductionMachineUIController : MonoBehaviour
 
         if (!accepted)
             return;
+
+        RecipeData recipeAfterInput = GetCurrentRecipe();
+
+        if (!AreEquivalentRecipes(recipeBeforeInput, recipeAfterInput))
+        {
+            BuildRecipeDropdown();
+            BuildProductionSlots();
+        }
 
         int remaining = inputInventory.AddItem(itemType, amount);
         int movedAmount = amount - remaining;

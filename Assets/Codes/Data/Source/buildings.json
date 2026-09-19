@@ -8,7 +8,7 @@
       "displayOrder": 0,
       "prefabId": "Miner",
       "iconId": "",
-      "footprintWidth": 2,
+      "footprintWidth": 1,
       "footprintHeight": 1,
       "requireResourceOnAnchor": true,
       "allowRotation": true,
