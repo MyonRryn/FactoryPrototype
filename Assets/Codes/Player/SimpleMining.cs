@@ -12,7 +12,6 @@ public class SimpleMining : MonoBehaviour
     [SerializeField] private BuildingPlacer buildingPlacer;
 
     [Header("Mining Settings")]
-    [SerializeField] private int miningRange = 1;
     [SerializeField] private int miningAmount = 1;
     [SerializeField] private float miningCooldown = 0.5f;
 
@@ -27,7 +26,6 @@ public class SimpleMining : MonoBehaviour
     private PlayerMovement playerMovement;
     private float nextMiningTime;
 
-    public int MiningRange => miningRange;
     public ResourceMap ResourceMap => resourceMap;
 
     private void Awake()
@@ -63,6 +61,7 @@ public class SimpleMining : MonoBehaviour
     }
 
     public bool TryGetClosestMineableResource(
+        int interactionRange,
         out Vector3Int resourceCell,
         out ItemData resourceType
     )
@@ -79,11 +78,26 @@ public class SimpleMining : MonoBehaviour
 
         return resourceMap.TryFindClosestResourceCell(
             playerCell,
-            miningRange,
+            Mathf.Max(0, interactionRange),
             IsCellMineable,
             out resourceCell,
             out resourceType
         );
+    }
+
+    public bool TryGetMineableResourceAtCell(
+        Vector3Int resourceCell,
+        out ItemData resourceType
+    )
+    {
+        resourceType = default;
+
+        if (!IsCellMineable(resourceCell) || resourceMap == null)
+        {
+            return false;
+        }
+
+        return resourceMap.TryGetResourceItem(resourceCell, out resourceType);
     }
 
     public bool IsCellMineable(Vector3Int resourceCell)
@@ -100,16 +114,7 @@ public class SimpleMining : MonoBehaviour
             return false;
         }
 
-        if (grid == null)
-        {
-            return false;
-        }
-
-        Vector3Int playerCell = grid.WorldToCell(transform.position);
-        int dx = Mathf.Abs(resourceCell.x - playerCell.x);
-        int dy = Mathf.Abs(resourceCell.y - playerCell.y);
-
-        return dx <= miningRange && dy <= miningRange;
+        return true;
     }
 
     public bool TryMineCellWithCooldown(

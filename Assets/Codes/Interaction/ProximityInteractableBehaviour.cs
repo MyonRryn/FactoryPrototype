@@ -45,6 +45,56 @@ public abstract class ProximityInteractableBehaviour : MonoBehaviour, IProximity
         }
     }
 
+    /// <summary>
+    /// 월드 좌표가 실제로 이 상호작용 대상의 화면상 영역 위에 있는지 검사해.
+    /// Collider2D를 우선하고, Collider가 없거나 맞지 않으면 SpriteRenderer bounds를 사용해.
+    /// </summary>
+    public virtual bool ContainsPointer(Vector3 worldPosition)
+    {
+        Vector2 point = new Vector2(worldPosition.x, worldPosition.y);
+
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            Collider2D collider = colliders[i];
+
+            if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            if (collider.OverlapPoint(point))
+            {
+                return true;
+            }
+        }
+
+        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>(true);
+
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer renderer = renderers[i];
+
+            if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy)
+            {
+                continue;
+            }
+
+            Bounds bounds = renderer.bounds;
+
+            if (worldPosition.x >= bounds.min.x &&
+                worldPosition.x <= bounds.max.x &&
+                worldPosition.y >= bounds.min.y &&
+                worldPosition.y <= bounds.max.y)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     protected virtual void OnEnable()
     {
         ProximityInteractableRegistry.Register(this);
