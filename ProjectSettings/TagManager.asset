@@ -56,5 +56,11 @@ TagManager:
   - name: Floating
     uniqueID: 480101971
     locked: 0
+  - name: Interaction HIghlight
+    uniqueID: 38032259
+    locked: 0
+  - name: UI
+    uniqueID: 809041763
+    locked: 0
   m_RenderingLayers:
   - Default

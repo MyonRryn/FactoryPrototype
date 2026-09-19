@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 5736975994270897224}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1, y: 0, z: 0}
+  m_LocalPosition: {x: 0.5, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -152,7 +152,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48a2750f8a23718428057e39570c760b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MinerBuilding
-  producedItemType: 0
+  minerOutput: {fileID: 8885867213164776638}
+  producedItem: {fileID: 0}
   productionInterval: 1
   productionAmount: 1
   maxStorageAmount: 100
@@ -171,17 +172,8 @@ MonoBehaviour:
   grid: {fileID: 0}
   outputPoint: {fileID: 2580781669983625337}
   itemOnBeltPrefab: {fileID: 6284911826872970491, guid: 82ea7b37b2e42314088daf27d887a54f, type: 3}
-  outputItemType: 0
+  outputItemData: {fileID: 0}
   fallbackOutputItemIcon: {fileID: 0}
-  itemIcons:
-  - itemType: 0
-    icon: {fileID: 743383133111374819, guid: 7f3f0f481f828e348be4cf09a85b03fb, type: 3}
-  - itemType: 2
-    icon: {fileID: 465323259232421048, guid: a5facc69036a923488f24e71c8d9fa3a, type: 3}
-  - itemType: 3
-    icon: {fileID: -5544269312343571133, guid: 04d2c826015dced4db8da53f5db3cef2, type: 3}
-  - itemType: 1
-    icon: {fileID: 2179892525671600248, guid: 70b2d5abcdc1ec74a8fb3840b73a6d1a, type: 3}
   secondsPerOutput: 2
   storageCapacity: 100
   storedAmount: 0
@@ -246,11 +238,11 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 2, y: 1}
+    oldSize: {x: 1, y: 1}
     newSize: {x: 0.32, y: 0.16}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 2, y: 1}
+  m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0

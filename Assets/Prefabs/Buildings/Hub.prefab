@@ -195,29 +195,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingInventory
   slotCount: 12
   slots:
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
 --- !u!1 &898266199979712129
 GameObject:
@@ -336,7 +336,7 @@ Transform:
   m_GameObject: {fileID: 1828226297844312168}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1, y: 1.5, z: 0}
+  m_LocalPosition: {x: 1, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -385,7 +385,7 @@ Transform:
   m_GameObject: {fileID: 3670144331931408972}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1, y: 2, z: 0}
+  m_LocalPosition: {x: -1, y: 1.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -418,7 +418,7 @@ Transform:
   m_GameObject: {fileID: 5597370889359554504}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1, y: 1.5, z: 0}
+  m_LocalPosition: {x: -1, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -484,7 +484,7 @@ Transform:
   m_GameObject: {fileID: 7706451939860969247}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5, z: 0}
+  m_LocalPosition: {x: 0, y: 1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -507,15 +507,15 @@ MonoBehaviour:
   promptAnchor: {fileID: 0}
   automaticPromptPadding: 0.15
   availableRecipes:
-  - {fileID: 11400000, guid: 929ee293273246146864f68241752ee5, type: 2}
-  - {fileID: 11400000, guid: 7d37c75ce5f5e9e49b8f27518baa8cd4, type: 2}
-  - {fileID: 11400000, guid: b06c9aa573a11f349abcaea46747990f, type: 2}
-  - {fileID: 11400000, guid: ee497ff58a8434c4099d944fddfafabe, type: 2}
-  - {fileID: 11400000, guid: 0b6295d60507c224a89e1246d09e6d7b, type: 2}
-  - {fileID: 11400000, guid: 6a4d1ef034c73124899b50e538c144c9, type: 2}
-  - {fileID: 11400000, guid: 247d8b7986482764db7bf6156a86428d, type: 2}
-  - {fileID: 11400000, guid: b78d40bb505a7c642ac4debd347d2f36, type: 2}
-  - {fileID: 11400000, guid: 09f80b1f248220e4e8181329b7058e04, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   workbenchUI: {fileID: 0}
 --- !u!1 &8137912383684822146
 GameObject:
