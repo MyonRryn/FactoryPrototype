@@ -1,0 +1,20 @@
+{
+  "id": "copper_wire_constructor",
+  "name": "구리 전선",
+  "machineId": [
+    "constructor"
+  ],
+  "duration": 2.0,
+  "inputs": [
+    {
+      "itemId": "copper_ingot",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "copper_wire",
+      "amount": 2
+    }
+  ]
+}

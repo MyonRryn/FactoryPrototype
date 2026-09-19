@@ -17,22 +17,38 @@ public class GameDataAssetPostprocessor : AssetPostprocessor
             return;
         }
 
-        for (int i = 0; i < importedAssets.Length; i++)
+        if (!ContainsSourceData(importedAssets) &&
+            !ContainsSourceData(deletedAssets) &&
+            !ContainsSourceData(movedAssets) &&
+            !ContainsSourceData(movedFromAssetPaths))
         {
-            if (!GameDataCompiler.IsSourceDataPath(importedAssets[i]))
-            {
-                continue;
-            }
-
-            queued = true;
-            EditorApplication.delayCall += () =>
-            {
-                queued = false;
-                GameDataCompiler.CompileAll();
-            };
-
             return;
         }
+
+        queued = true;
+        EditorApplication.delayCall += () =>
+        {
+            queued = false;
+            GameDataCompiler.CompileAll();
+        };
+    }
+
+    private static bool ContainsSourceData(string[] assetPaths)
+    {
+        if (assetPaths == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < assetPaths.Length; i++)
+        {
+            if (GameDataCompiler.IsSourceDataPath(assetPaths[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 #endif

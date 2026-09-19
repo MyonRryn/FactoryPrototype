@@ -1,0 +1,20 @@
+{
+  "id": "concrete_workbench",
+  "name": "콘크리트",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.5,
+  "inputs": [
+    {
+      "itemId": "limestone",
+      "amount": 3
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "concrete",
+      "amount": 6
+    }
+  ]
+}

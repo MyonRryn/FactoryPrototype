@@ -1,0 +1,20 @@
+{
+  "id": "iron_ingot_refiner",
+  "name": "철 주괴",
+  "machineId": [
+    "refiner"
+  ],
+  "duration": 2.0,
+  "inputs": [
+    {
+      "itemId": "iron_ore",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "iron_ingot",
+      "amount": 1
+    }
+  ]
+}

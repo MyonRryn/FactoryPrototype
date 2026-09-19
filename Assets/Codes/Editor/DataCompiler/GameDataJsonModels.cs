@@ -21,13 +21,6 @@ public class ItemJsonData
 }
 
 [Serializable]
-public class RecipeJsonFile
-{
-    public int schemaVersion;
-    public RecipeJsonData[] recipes;
-}
-
-[Serializable]
 public class RecipeJsonData
 {
     public string id;

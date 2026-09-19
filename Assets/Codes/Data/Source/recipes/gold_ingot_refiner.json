@@ -1,0 +1,20 @@
+{
+  "id": "gold_ingot_refiner",
+  "name": "금 주괴",
+  "machineId": [
+    "refiner"
+  ],
+  "duration": 2.0,
+  "inputs": [
+    {
+      "itemId": "gold_ore",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "gold_ingot",
+      "amount": 1
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "copper_wire_workbench",
+  "name": "구리 전선",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.0,
+  "inputs": [
+    {
+      "itemId": "copper_ingot",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "copper_wire",
+      "amount": 2
+    }
+  ]
+}

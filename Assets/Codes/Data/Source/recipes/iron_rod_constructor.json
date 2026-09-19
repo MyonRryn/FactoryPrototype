@@ -1,0 +1,20 @@
+{
+  "id": "iron_rod_constructor",
+  "name": "철봉",
+  "machineId": [
+    "constructor"
+  ],
+  "duration": 2.0,
+  "inputs": [
+    {
+      "itemId": "iron_ingot",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "iron_rod",
+      "amount": 1
+    }
+  ]
+}

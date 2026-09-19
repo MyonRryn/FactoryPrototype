@@ -1,0 +1,20 @@
+{
+  "id": "iron_ingot_workbench",
+  "name": "철 주괴",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.0,
+  "inputs": [
+    {
+      "itemId": "iron_ore",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "iron_ingot",
+      "amount": 1
+    }
+  ]
+}

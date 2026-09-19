@@ -1,0 +1,20 @@
+{
+  "id": "gold_ingot_workbench",
+  "name": "금 주괴",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.0,
+  "inputs": [
+    {
+      "itemId": "gold_ore",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "gold_ingot",
+      "amount": 1
+    }
+  ]
+}

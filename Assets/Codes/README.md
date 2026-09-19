@@ -24,6 +24,7 @@ Codes/
 │  ├─ Catalogs/             # 데이터 카탈로그
 │  ├─ Runtime/              # 런타임 데이터 조회
 │  ├─ Source/               # 원본 JSON 데이터
+│  │  └─ recipes/           # 레시피별 개별 JSON
 │  └─ Generated/            # JSON으로 생성된 Unity 에셋
 ├─ Editor/
 │  └─ DataCompiler/         # JSON → ScriptableObject 컴파일러
@@ -62,9 +63,11 @@ Codes/
 
 ## 데이터 수정 흐름
 
-`Data/Source/*.json`이 원본 데이터이며 `Editor/DataCompiler`가 `Data/Generated`의 Unity 에셋을 만든다.
+`Data/Source`가 원본 데이터이며 `Editor/DataCompiler`가 `Data/Generated`의 Unity 에셋을 만든다.
 
-아이템을 새로 추가하거나 수정할 때는 가급적 JSON 원본을 수정한 뒤 데이터 컴파일러로 Generated 에셋을 갱신하는 흐름을 유지한다.
+아이템/건물/연구는 기존 단일 JSON을 사용하고, 레시피는 `Data/Source/recipes/*.json`에서 **파일 하나당 레시피 하나**를 읽는다. 레시피 JSON에는 `schemaVersion`이나 `recipes` 배열 래퍼가 필요 없다.
+
+원본 데이터를 새로 추가하거나 수정할 때는 JSON을 수정한 뒤 데이터 컴파일러로 Generated 에셋을 갱신하는 흐름을 유지한다.
 
 ## 시드 기반 생성
 

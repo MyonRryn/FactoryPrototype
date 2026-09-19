@@ -76,6 +76,15 @@ Codes/Building/<건물 이름>/
 6. 연구 재료 납품과 작업대/제작기/제련기 레시피 표시 확인
 7. 같은 `ItemId`를 가진 ItemData가 서로 다른 에셋 인스턴스여도 같은 아이템으로 처리되는지 확인
 
+
+## 레시피 소스 분리
+
+- 기존 `Data/Source/recipes.json` 단일 파일을 제거했다.
+- 레시피는 `Data/Source/recipes/<recipeId>.json` 형식으로 관리한다.
+- 각 파일의 루트에는 레시피 객체 하나만 둔다.
+- `MOTE/Data/Compile Recipes`와 자동 데이터 컴파일은 해당 폴더의 모든 `.json`을 합쳐 `RecipeCatalog`를 만든다.
+- 레시피 JSON 추가/수정/삭제/이동 시 자동 재컴파일 대상이 된다.
+
 ## 6. 정적 검사 결과
 
 정리 후 다음 항목을 확인했다.

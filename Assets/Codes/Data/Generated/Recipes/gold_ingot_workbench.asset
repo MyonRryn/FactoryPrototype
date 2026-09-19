@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 896bb1433762ff840b2150b64c332902, type: 3}
+  m_Name: gold_ingot_workbench
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeData
+  recipeId: gold_ingot_workbench
+  recipeName: "\uAE08 \uC8FC\uAD34"
+  machineType: 6
+  machineTypes: 06000000
+  craftTime: 1
+  inputs:
+  - item: {fileID: 11400000, guid: 758ad7afa3a9c8441938257a69cde9a6, type: 2}
+    amount: 1
+  outputs:
+  - item: {fileID: 11400000, guid: dbd6e3ba5648d104bb15e61d3c75922e, type: 2}
+    amount: 1
+  unlockTier: 0

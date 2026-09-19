@@ -1,0 +1,20 @@
+{
+  "id": "screws_workbench",
+  "name": "나사",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 2.0,
+  "inputs": [
+    {
+      "itemId": "iron_rod",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "screws",
+      "amount": 3
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "iron_rod_workbench",
+  "name": "철봉",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.0,
+  "inputs": [
+    {
+      "itemId": "iron_ingot",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "iron_rod",
+      "amount": 1
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "cable_workbench",
+  "name": "전선 케이블",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.0,
+  "inputs": [
+    {
+      "itemId": "copper_wire",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "cable",
+      "amount": 2
+    }
+  ]
+}

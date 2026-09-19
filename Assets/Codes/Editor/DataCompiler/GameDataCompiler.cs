@@ -8,7 +8,6 @@ using UnityEngine;
 public static class GameDataCompiler
 {
     private const int SupportedItemSchemaVersion = 1;
-    private const int SupportedRecipeSchemaVersion = 1;
     private const int SupportedBuildingSchemaVersion = 1;
     private const int SupportedResearchSchemaVersion = 1;
     private const string ItemCatalogPath = "Assets/Resources/MOTE/ItemCatalog.asset";
@@ -31,7 +30,7 @@ public static class GameDataCompiler
             isCompiling = true;
 
             string itemsPath = FindSourceJson("items.json");
-            string recipesPath = FindSourceJson("recipes.json", false);
+            string recipesFolder = FindSourceFolder("recipes", false);
             string buildingsPath = FindSourceJson("buildings.json", false);
             string researchPath = FindSourceJson("research.json", false);
 
@@ -44,9 +43,9 @@ public static class GameDataCompiler
 
             MigrateExistingRecipeItemReferences(items);
 
-            if (!string.IsNullOrEmpty(recipesPath))
+            if (!string.IsNullOrEmpty(recipesFolder))
             {
-                CompileRecipesInternal(recipesPath, items);
+                CompileRecipesInternal(recipesFolder, items);
             }
 
             if (!string.IsNullOrEmpty(buildingsPath))
@@ -63,7 +62,7 @@ public static class GameDataCompiler
             AssetDatabase.Refresh();
 
             Debug.Log($"[MOTE Data Compiler] 완료: 아이템 {items.Count}개" +
-                (string.IsNullOrEmpty(recipesPath) ? string.Empty : ", 레시피 포함") +
+                (string.IsNullOrEmpty(recipesFolder) ? string.Empty : ", 레시피 포함") +
                 (string.IsNullOrEmpty(buildingsPath) ? string.Empty : ", 건물 포함") +
                 (string.IsNullOrEmpty(researchPath) ? string.Empty : ", 연구 포함"));
         }
@@ -116,7 +115,7 @@ public static class GameDataCompiler
         try
         {
             isCompiling = true;
-            string recipesPath = FindSourceJson("recipes.json");
+            string recipesFolder = FindSourceFolder("recipes");
             List<ItemData> items = LoadCompiledItems();
 
             if (items.Count == 0)
@@ -125,7 +124,7 @@ public static class GameDataCompiler
                 return;
             }
 
-            CompileRecipesInternal(recipesPath, items);
+            CompileRecipesInternal(recipesFolder, items);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -203,9 +202,16 @@ public static class GameDataCompiler
             return false;
         }
 
-        string fileName = Path.GetFileName(assetPath);
+        string normalizedPath = assetPath.Replace('\\', '/');
+        string fileName = Path.GetFileName(normalizedPath);
+
+        if (string.Equals(Path.GetExtension(normalizedPath), ".json", StringComparison.OrdinalIgnoreCase) &&
+            IsInsideSourceFolder(normalizedPath, "recipes"))
+        {
+            return true;
+        }
+
         return string.Equals(fileName, "items.json", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(fileName, "recipes.json", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(fileName, "buildings.json", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(fileName, "research.json", StringComparison.OrdinalIgnoreCase);
     }
@@ -308,20 +314,15 @@ public static class GameDataCompiler
         return compiledItems;
     }
 
-    private static void CompileRecipesInternal(string sourcePath, List<ItemData> items)
+    private static void CompileRecipesInternal(string sourceFolder, List<ItemData> items)
     {
-        string json = File.ReadAllText(ToAbsolutePath(sourcePath));
-        RecipeJsonFile file = JsonUtility.FromJson<RecipeJsonFile>(json);
+        string absoluteFolder = ToAbsolutePath(sourceFolder);
+        string[] recipeFiles = Directory.GetFiles(absoluteFolder, "*.json", SearchOption.AllDirectories);
+        Array.Sort(recipeFiles, StringComparer.OrdinalIgnoreCase);
 
-        if (file == null || file.recipes == null)
+        if (recipeFiles.Length == 0)
         {
-            Debug.LogError($"[Recipe Compiler] JSON을 읽지 못했어: {sourcePath}");
-            return;
-        }
-
-        if (file.schemaVersion != SupportedRecipeSchemaVersion)
-        {
-            Debug.LogError($"[Recipe Compiler] 지원하지 않는 schemaVersion이야: {file.schemaVersion}");
+            Debug.LogError($"[Recipe Compiler] recipes 폴더에 JSON 파일이 없어: {sourceFolder}");
             return;
         }
 
@@ -337,7 +338,7 @@ public static class GameDataCompiler
             }
         }
 
-        string generatedFolder = GetGeneratedFolder(sourcePath, "Recipes");
+        string generatedFolder = GetGeneratedFolder(sourceFolder, "Recipes");
         EnsureAssetFolder(generatedFolder);
         EnsureAssetFolder("Assets/Resources/MOTE");
 
@@ -345,16 +346,35 @@ public static class GameDataCompiler
         HashSet<string> expectedAssetPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<RecipeData> compiledRecipes = new List<RecipeData>();
 
-        for (int i = 0; i < file.recipes.Length; i++)
+        for (int i = 0; i < recipeFiles.Length; i++)
         {
-            RecipeJsonData source = file.recipes[i];
+            string absolutePath = recipeFiles[i];
+            string sourcePath = ToAssetPath(absolutePath);
+            string json = File.ReadAllText(absolutePath);
+            RecipeJsonData source;
 
-            if (source == null || source.disabled)
+            try
+            {
+                source = JsonUtility.FromJson<RecipeJsonData>(json);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"[Recipe Compiler] JSON 형식이 잘못됐어: {sourcePath}\n{exception.Message}");
+                return;
+            }
+
+            if (source == null)
+            {
+                Debug.LogError($"[Recipe Compiler] JSON을 읽지 못했어: {sourcePath}");
+                return;
+            }
+
+            if (source.disabled)
             {
                 continue;
             }
 
-            if (!ValidateRecipe(source, ids, i))
+            if (!ValidateRecipe(source, ids, sourcePath))
             {
                 return;
             }
@@ -366,7 +386,7 @@ public static class GameDataCompiler
                     : string.Join(", ", source.machineId);
 
                 Debug.LogError(
-                    $"[Recipe Compiler] '{source.id}'의 machineId 배열이 잘못됐어: [{machineIdText}]"
+                    $"[Recipe Compiler] '{source.id}'의 machineId 배열이 잘못됐어: [{machineIdText}] ({sourcePath})"
                 );
                 return;
             }
@@ -417,7 +437,7 @@ public static class GameDataCompiler
         catalog.SetRecipes(compiledRecipes);
         EditorUtility.SetDirty(catalog);
 
-        Debug.Log($"[Recipe Compiler] {compiledRecipes.Count}개 레시피를 컴파일했어.");
+        Debug.Log($"[Recipe Compiler] {recipeFiles.Length}개 파일에서 {compiledRecipes.Count}개 레시피를 컴파일했어.");
     }
 
     private static void CompileBuildingsInternal(string sourcePath, List<ItemData> items)
@@ -918,11 +938,11 @@ public static class GameDataCompiler
         return true;
     }
 
-    private static bool ValidateRecipe(RecipeJsonData source, HashSet<string> ids, int index)
+    private static bool ValidateRecipe(RecipeJsonData source, HashSet<string> ids, string sourcePath)
     {
         if (string.IsNullOrWhiteSpace(source.id))
         {
-            Debug.LogError($"[Recipe Compiler] recipes[{index}]의 id가 비어 있어.");
+            Debug.LogError($"[Recipe Compiler] id가 비어 있어: {sourcePath}");
             return false;
         }
 
@@ -1256,6 +1276,70 @@ public static class GameDataCompiler
         return new List<ItemData>(catalog.Items);
     }
 
+    private static string FindSourceFolder(string folderName, bool required = true)
+    {
+        string[] guids = AssetDatabase.FindAssets(folderName);
+        List<string> matches = new List<string>();
+
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guids[i]).Replace('\\', '/');
+
+            if (!AssetDatabase.IsValidFolder(path) ||
+                !string.Equals(Path.GetFileName(path), folderName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+
+            if (parent != null &&
+                string.Equals(Path.GetFileName(parent), "Source", StringComparison.OrdinalIgnoreCase))
+            {
+                matches.Add(path);
+            }
+        }
+
+        matches.Sort(StringComparer.Ordinal);
+
+        if (matches.Count == 0)
+        {
+            if (required)
+            {
+                throw new DirectoryNotFoundException($"Assets 안의 Source 폴더에서 {folderName} 폴더를 찾지 못했어.");
+            }
+
+            return null;
+        }
+
+        if (matches.Count > 1)
+        {
+            Debug.LogWarning($"[MOTE Data Compiler] {folderName} 폴더가 여러 개라 첫 번째 폴더를 사용해: {matches[0]}");
+        }
+
+        return matches[0];
+    }
+
+    private static bool IsInsideSourceFolder(string assetPath, string folderName)
+    {
+        string normalized = assetPath.Replace('\\', '/');
+        string directory = Path.GetDirectoryName(normalized)?.Replace('\\', '/');
+
+        while (!string.IsNullOrEmpty(directory))
+        {
+            if (string.Equals(Path.GetFileName(directory), folderName, StringComparison.OrdinalIgnoreCase))
+            {
+                string parent = Path.GetDirectoryName(directory)?.Replace('\\', '/');
+                return parent != null &&
+                       string.Equals(Path.GetFileName(parent), "Source", StringComparison.OrdinalIgnoreCase);
+            }
+
+            directory = Path.GetDirectoryName(directory)?.Replace('\\', '/');
+        }
+
+        return false;
+    }
+
     private static string FindSourceJson(string fileName, bool required = true)
     {
         string[] guids = AssetDatabase.FindAssets(Path.GetFileNameWithoutExtension(fileName));
@@ -1365,6 +1449,19 @@ public static class GameDataCompiler
     private static string NullIfWhiteSpace(string value)
     {
         return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+    }
+
+    private static string ToAssetPath(string absolutePath)
+    {
+        string normalizedAbsolute = Path.GetFullPath(absolutePath).Replace('\\', '/');
+        string normalizedAssets = Path.GetFullPath(Application.dataPath).Replace('\\', '/').TrimEnd('/');
+
+        if (normalizedAbsolute.StartsWith(normalizedAssets + "/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Assets/" + normalizedAbsolute.Substring(normalizedAssets.Length + 1);
+        }
+
+        return normalizedAbsolute;
     }
 
     private static string ToAbsolutePath(string assetPath)

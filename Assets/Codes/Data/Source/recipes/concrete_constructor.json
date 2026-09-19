@@ -1,0 +1,20 @@
+{
+  "id": "concrete_constructor",
+  "name": "콘크리트",
+  "machineId": [
+    "constructor"
+  ],
+  "duration": 3.0,
+  "inputs": [
+    {
+      "itemId": "limestone",
+      "amount": 3
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "concrete",
+      "amount": 6
+    }
+  ]
+}

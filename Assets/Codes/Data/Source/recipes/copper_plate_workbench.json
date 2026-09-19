@@ -1,0 +1,20 @@
+{
+  "id": "copper_plate_workbench",
+  "name": "구리판",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 2.0,
+  "inputs": [
+    {
+      "itemId": "copper_ingot",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "copper_plate",
+      "amount": 1
+    }
+  ]
+}
