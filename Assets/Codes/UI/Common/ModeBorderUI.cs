@@ -17,6 +17,8 @@ public class ModeBorderUI : MonoBehaviour
         Dismantle
     }
 
+    public Mode CurrentMode { get; private set; } = Mode.None;
+
     private void Awake()
     {
         SetMode(Mode.None);
@@ -24,6 +26,8 @@ public class ModeBorderUI : MonoBehaviour
 
     public void SetMode(Mode mode)
     {
+        CurrentMode = mode;
+
         if (borderImage == null) return;
 
         switch (mode)

@@ -8,6 +8,15 @@ using UnityEngine;
 [RequireComponent(typeof(SimpleMining))]
 public class PlayerInteractionController : MonoBehaviour
 {
+    public enum GuideTargetType
+    {
+        None,
+        Object,
+        Mining
+    }
+
+    public GuideTargetType CurrentGuideTarget { get; private set; } = GuideTargetType.None;
+
     [Header("References")]
     [SerializeField] private PlayerInventory playerInventory;
     [SerializeField] private SimpleMining simpleMining;
@@ -81,6 +90,8 @@ public class PlayerInteractionController : MonoBehaviour
 
     private void Update()
     {
+        CurrentGuideTarget = GuideTargetType.None;
+
         if (GameUIState.IsModalOpen)
         {
             HidePrompt();
@@ -124,6 +135,8 @@ public class PlayerInteractionController : MonoBehaviour
 
         if (objectTarget != null)
         {
+            CurrentGuideTarget = GuideTargetType.Object;
+
             ShowPrompt(
                 objectTarget.PromptWorldPosition,
                 "[" + interactionKey + "] " + objectTarget.InteractionName
@@ -182,6 +195,8 @@ public class PlayerInteractionController : MonoBehaviour
 
         if (hasResourceTarget)
         {
+            CurrentGuideTarget = GuideTargetType.Mining;
+
             ResourceMap resourceMap = simpleMining.ResourceMap;
             Vector3 promptPosition = transform.position + Vector3.up;
 
