@@ -17,7 +17,7 @@ MonoBehaviour:
   category: "\uBB3C\uB958"
   categoryOrder: 1
   displayOrder: 2
-  quickSlot: 4
+  quickSlot: 0
   prefab: {fileID: 138678815292618831, guid: 97157847f0f676747ac6306551023f77, type: 3}
   icon: {fileID: 21300000, guid: ed1ec9bfcbb1f8343922bb0e7343fbb1, type: 3}
   footprintSize: {x: 1, y: 1}

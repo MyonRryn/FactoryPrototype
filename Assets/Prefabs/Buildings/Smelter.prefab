@@ -46,7 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingInventory
   slotCount: 1
   slots:
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
 --- !u!1 &3210660519000520180
 GameObject:
@@ -94,7 +94,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingInventory
   slotCount: 1
   slots:
-  - itemType: 0
+  - item: {fileID: 0}
     amount: 0
 --- !u!1 &4480362299305050218
 GameObject:
@@ -110,6 +110,8 @@ GameObject:
   - component: {fileID: 8796578064103081444}
   - component: {fileID: 5254887087116416941}
   - component: {fileID: 7033071453367211513}
+  - component: {fileID: 3543079143709020798}
+  - component: {fileID: 3327909780970944416}
   m_Layer: 0
   m_Name: Smelter
   m_TagString: Untagged
@@ -130,6 +132,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1673258682228576175}
   - {fileID: 7785126414768076793}
   - {fileID: 628365693370473973}
   m_Father: {fileID: 0}
@@ -290,3 +293,62 @@ MonoBehaviour:
   - {fileID: -1169232860, guid: 60c110e5daecdd0428285be9bcaf64c6, type: 3}
   - {fileID: -1246565274, guid: 60c110e5daecdd0428285be9bcaf64c6, type: 3}
   framesPerSecond: 8
+--- !u!114 &3543079143709020798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4480362299305050218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 767d65c1d48c8704ba310ec59f019b1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PowerNode
+  maxConnections: 2
+  connectionPoint: {fileID: 1673258682228576175}
+--- !u!114 &3327909780970944416
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4480362299305050218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292ef26956c696a4a9a1c992277a9086, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PowerConsumer
+  maxConsumption: 5
+  wantsPower: 1
+--- !u!1 &6017008308997268364
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1673258682228576175}
+  m_Layer: 0
+  m_Name: ConnectionPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1673258682228576175
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6017008308997268364}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.75, y: 0.44, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6972455802538188140}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

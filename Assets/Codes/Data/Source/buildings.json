@@ -23,7 +23,6 @@
         }
       ],
       "categoryOrder": 0,
-      "quickSlot": 1,
       "unlockResearchId": "basic_mining"
     },
     {
@@ -47,7 +46,6 @@
         }
       ],
       "categoryOrder": 1,
-      "quickSlot": 2,
       "unlockResearchId": "basic_logistics"
     },
     {
@@ -75,7 +73,6 @@
         }
       ],
       "categoryOrder": 1,
-      "quickSlot": 3,
       "unlockResearchId": "basic_logistics"
     },
     {
@@ -103,7 +100,6 @@
         }
       ],
       "categoryOrder": 1,
-      "quickSlot": 4,
       "unlockResearchId": "basic_logistics"
     },
     {
@@ -127,7 +123,6 @@
         }
       ],
       "categoryOrder": 2,
-      "quickSlot": 5,
       "unlockResearchId": "basic_mining"
     },
     {
@@ -151,7 +146,6 @@
         }
       ],
       "categoryOrder": 3,
-      "quickSlot": 6,
       "unlockResearchId": "basic_mining"
     },
     {
@@ -175,7 +169,6 @@
         }
       ],
       "categoryOrder": 3,
-      "quickSlot": 7,
       "unlockResearchId": "basic_mining"
     },
     {
@@ -194,8 +187,27 @@
           "amount": 10
         }
       ],
-      "categoryOrder": 4,
-      "quickSlot": 8
+      "categoryOrder": 4
+    },
+    {
+      "id": "power_pole",
+      "name": "전신주",
+      "category": "전력",
+      "displayOrder": 0,
+      "prefabId": "PowerPole",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "requireResourceOnAnchor": true,
+      "allowRotation": false,
+      "costs": [
+        {
+          "itemId": "iron_ore",
+          "amount": 1
+        }
+      ],
+      "categoryOrder": 0,
+      "unlockResearchId": "basic_mining"
     }
   ]
 }

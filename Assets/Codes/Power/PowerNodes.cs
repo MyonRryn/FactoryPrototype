@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class PowerNode : MonoBehaviour
+{
+    [Header("Connection")]
+    [SerializeField, Min(1)]
+    private int maxConnections = 1;
+
+    [SerializeField]
+    private Transform connectionPoint;
+
+    private readonly List<PowerNode> connections = new();
+
+
+    public int MaxConnections => maxConnections;
+
+    public int ConnectionCount => connections.Count;
+
+    public bool HasFreeConnection =>
+        connections.Count < maxConnections;
+
+    public IReadOnlyList<PowerNode> Connections =>
+        connections;
+
+    public Vector3 ConnectionPosition =>
+        connectionPoint != null
+            ? connectionPoint.position
+            : transform.position;
+
+    public PowerNetwork Network { get; private set; }
+
+
+    public bool CanConnect(PowerNode target)
+    {
+        if (target == null)
+            return false;
+
+        if (target == this)
+            return false;
+
+        if (IsConnectedTo(target))
+            return false;
+
+        if (!HasFreeConnection)
+            return false;
+
+        if (!target.HasFreeConnection)
+            return false;
+
+        return true;
+    }
+
+
+    public bool IsConnectedTo(PowerNode target)
+    {
+        return target != null &&
+               connections.Contains(target);
+    }
+
+
+    internal bool RegisterConnection(PowerNode target)
+    {
+        if (target == null)
+            return false;
+
+        if (connections.Contains(target))
+            return false;
+
+        connections.Add(target);
+
+        return true;
+    }
+
+
+    internal bool UnregisterConnection(PowerNode target)
+    {
+        if (target == null)
+            return false;
+
+        return connections.Remove(target);
+    }
+
+
+    internal void SetNetwork(PowerNetwork network)
+    {
+        Network = network;
+    }
+}

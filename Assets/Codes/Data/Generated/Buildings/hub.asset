@@ -17,7 +17,7 @@ MonoBehaviour:
   category: "\uD2B9\uC218"
   categoryOrder: 4
   displayOrder: 0
-  quickSlot: 8
+  quickSlot: 0
   prefab: {fileID: 655637276300602491, guid: 59fe35bf28def764ab5a8b375683b1ff, type: 3}
   icon: {fileID: -8428418361068460951, guid: 817f986bb67a9a542a244a73bcd9fe08, type: 3}
   footprintSize: {x: 5, y: 3}

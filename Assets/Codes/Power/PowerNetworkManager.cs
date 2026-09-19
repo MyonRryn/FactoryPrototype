@@ -1,0 +1,269 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class PowerNetworkManager : MonoBehaviour
+{
+    public static PowerNetworkManager Instance { get; private set; }
+
+    private readonly List<PowerNetwork> networks = new();
+
+    public IReadOnlyList<PowerNetwork> Networks => networks;
+
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+    }
+
+
+    private void Update()
+    {
+        // 0.2 초기 구현에서는 매 프레임 계산해.
+        // 이후 최적화할 때 상태 변경 시점 기반으로 바꿀 수 있어.
+        foreach (PowerNetwork network in networks)
+        {
+            network?.RecalculatePower();
+        }
+    }
+
+
+    public void RegisterNode(PowerNode node)
+    {
+        if (node == null)
+            return;
+
+        if (node.Network != null)
+            return;
+
+        PowerNetwork network =
+            new PowerNetwork();
+
+        network.AddNode(node);
+
+        networks.Add(network);
+    }
+
+
+    public void UnregisterNode(PowerNode node)
+    {
+        if (node == null)
+            return;
+
+        PowerNode[] connectedNodes =
+            new PowerNode[node.ConnectionCount];
+
+        for (int i = 0; i < node.ConnectionCount; i++)
+        {
+            connectedNodes[i] = node.Connections[i];
+        }
+
+
+        foreach (PowerNode connected in connectedNodes)
+        {
+            Disconnect(node, connected);
+        }
+
+
+        PowerNetwork network =
+            node.Network;
+
+        if (network == null)
+            return;
+
+        network.RemoveNode(node);
+
+
+        if (network.IsEmpty)
+        {
+            networks.Remove(network);
+        }
+    }
+
+
+    public bool Connect(
+        PowerNode nodeA,
+        PowerNode nodeB)
+    {
+        if (nodeA == null || nodeB == null)
+            return false;
+
+        if (!nodeA.CanConnect(nodeB))
+            return false;
+
+
+        nodeA.RegisterConnection(nodeB);
+        nodeB.RegisterConnection(nodeA);
+
+
+        PowerNetwork networkA =
+            nodeA.Network;
+
+        PowerNetwork networkB =
+            nodeB.Network;
+
+
+        if (networkA == null &&
+            networkB == null)
+        {
+            PowerNetwork newNetwork =
+                new PowerNetwork();
+
+            newNetwork.AddNode(nodeA);
+            newNetwork.AddNode(nodeB);
+
+            networks.Add(newNetwork);
+
+            return true;
+        }
+
+
+        if (networkA == null)
+        {
+            networkB.AddNode(nodeA);
+            networkB.RecalculatePower();
+
+            return true;
+        }
+
+
+        if (networkB == null)
+        {
+            networkA.AddNode(nodeB);
+            networkA.RecalculatePower();
+
+            return true;
+        }
+
+
+        if (networkA == networkB)
+        {
+            networkA.RecalculatePower();
+            return true;
+        }
+
+
+        networkA.Merge(networkB);
+
+        networks.Remove(networkB);
+
+        networkA.RecalculatePower();
+
+        return true;
+    }
+
+
+    public bool Disconnect(
+        PowerNode nodeA,
+        PowerNode nodeB)
+    {
+        if (nodeA == null || nodeB == null)
+            return false;
+
+        if (!nodeA.IsConnectedTo(nodeB))
+            return false;
+
+
+        PowerNetwork previousNetwork =
+            nodeA.Network;
+
+
+        nodeA.UnregisterConnection(nodeB);
+        nodeB.UnregisterConnection(nodeA);
+
+
+        if (previousNetwork != null)
+        {
+            RebuildNetwork(previousNetwork);
+        }
+
+
+        return true;
+    }
+
+
+    private void RebuildNetwork(
+        PowerNetwork oldNetwork)
+    {
+        if (oldNetwork == null)
+            return;
+
+
+        List<PowerNode> oldNodes =
+            new List<PowerNode>();
+
+
+        foreach (PowerNode node in oldNetwork.Nodes)
+        {
+            if (node != null)
+                oldNodes.Add(node);
+        }
+
+
+        networks.Remove(oldNetwork);
+
+        oldNetwork.Clear();
+
+
+        HashSet<PowerNode> allowedNodes =
+            new HashSet<PowerNode>(oldNodes);
+
+        HashSet<PowerNode> visited =
+            new HashSet<PowerNode>();
+
+
+        foreach (PowerNode startNode in oldNodes)
+        {
+            if (startNode == null)
+                continue;
+
+            if (visited.Contains(startNode))
+                continue;
+
+
+            PowerNetwork newNetwork =
+                new PowerNetwork();
+
+            Queue<PowerNode> queue =
+                new Queue<PowerNode>();
+
+
+            queue.Enqueue(startNode);
+            visited.Add(startNode);
+
+
+            while (queue.Count > 0)
+            {
+                PowerNode current =
+                    queue.Dequeue();
+
+                newNetwork.AddNode(current);
+
+
+                foreach (PowerNode connected in current.Connections)
+                {
+                    if (connected == null)
+                        continue;
+
+                    if (!allowedNodes.Contains(connected))
+                        continue;
+
+                    if (visited.Contains(connected))
+                        continue;
+
+                    visited.Add(connected);
+                    queue.Enqueue(connected);
+                }
+            }
+
+
+            newNetwork.RecalculatePower();
+            networks.Add(newNetwork);
+        }
+    }
+}

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8bb7c508086dd4b93eac2d70ba4ac8, type: 3}
+  m_Name: power_pole
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: power_pole
+  buildingName: "\uC804\uC2E0\uC8FC"
+  category: "\uC804\uB825"
+  categoryOrder: 0
+  displayOrder: 0
+  quickSlot: 0
+  prefab: {fileID: 0}
+  icon: {fileID: 0}
+  footprintSize: {x: 1, y: 1}
+  requireResourceOnAnchor: 1
+  allowRotation: 0
+  costs:
+  - item: {fileID: 11400000, guid: cd0340d5c7dd5d64d9cb6a588ead0e22, type: 2}
+    amount: 1
+  unlockResearchId: basic_mining
+  unlockTier: 0
+  description: 

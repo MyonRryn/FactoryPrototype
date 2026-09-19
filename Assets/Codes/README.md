@@ -32,6 +32,7 @@ Codes/
 ├─ Logistics/               # 아이템 운송 공통 기능
 ├─ Player/                  # 플레이어 조작, 채굴, 인벤토리
 │  └─ Companion/            # 동행 로봇
+├─ Power/                   # 전력
 ├─ Research/                # 연구 진행 상태
 ├─ System/                  # 전역 시스템
 │  ├─ Audio/
