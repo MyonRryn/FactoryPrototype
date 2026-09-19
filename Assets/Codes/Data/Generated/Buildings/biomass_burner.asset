@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8bb7c508086dd4b93eac2d70ba4ac8, type: 3}
+  m_Name: biomass_burner
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: biomass_burner
+  buildingName: "\uBC14\uC774\uC624\uB9E4\uC2A4 \uC5F0\uC18C\uAE30"
+  category: "\uC804\uB825"
+  categoryOrder: 2
+  displayOrder: 0
+  quickSlot: 0
+  prefab: {fileID: 4014953968148881943, guid: 0f8b4e37bcbc97d489c4e408cc837a58, type: 3}
+  icon: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
+  footprintSize: {x: 1, y: 1}
+  requireResourceOnAnchor: 0
+  allowRotation: 0
+  costs:
+  - item: {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
+    amount: 15
+  - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 3e2d1403e2a3dcc498fac01fe402bc02, type: 2}
+    amount: 10
+  unlockResearchId: basic_power
+  unlockTier: 0
+  description: 

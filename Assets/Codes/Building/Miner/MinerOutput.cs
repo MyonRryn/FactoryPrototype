@@ -11,6 +11,7 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     [SerializeField] private Transform outputPoint;
 
     [SerializeField] private ItemOnBelt itemOnBeltPrefab;
+    [SerializeField] private PowerConsumer powerConsumer;
 
     [Header("Output Item")]
     [SerializeField] private ItemData outputItemData;
@@ -40,10 +41,26 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     private void Awake()
     {
         ResolveGrid();
+        ResolvePowerConsumer();
+    }
+
+    private void OnDisable()
+    {
+        SetPowerDemand(false);
     }
 
     private void Update()
     {
+        ResolvePowerConsumer();
+
+        bool wantsPower = CanProduceNow();
+        SetPowerDemand(wantsPower);
+
+        if (!wantsPower || !HasPowerForProduction())
+        {
+            return;
+        }
+
         outputTimer += Time.deltaTime;
 
         if (outputTimer < secondsPerOutput)
@@ -291,6 +308,65 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
         storedAmount++;
     }
 
+    private bool CanProduceNow()
+    {
+        if (outputItemData == null)
+        {
+            return false;
+        }
+
+        if (storedAmount < storageCapacity)
+        {
+            return true;
+        }
+
+        ResolveGrid();
+
+        if (grid == null)
+        {
+            return false;
+        }
+
+        return LogisticsRegistry.TryGetReceiver(
+            GetOutputCell(),
+            out _
+        );
+    }
+
+    private void ResolvePowerConsumer()
+    {
+        if (powerConsumer != null)
+        {
+            return;
+        }
+
+        powerConsumer = GetComponent<PowerConsumer>();
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInParent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInChildren<PowerConsumer>(true);
+        }
+    }
+
+    private void SetPowerDemand(bool value)
+    {
+        if (powerConsumer != null)
+        {
+            powerConsumer.SetPowerDemand(value);
+        }
+    }
+
+    private bool HasPowerForProduction()
+    {
+        // 구형 프리팹에 PowerConsumer가 없으면 기존 동작을 유지해.
+        return powerConsumer == null || powerConsumer.HasPower;
+    }
+
     private void ResolveGrid()
     {
         if (grid != null)
@@ -303,6 +379,8 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
 
     private void OnValidate()
     {
+        ResolvePowerConsumer();
+
         secondsPerOutput = Mathf.Max(0.05f, secondsPerOutput);
         storageCapacity = Mathf.Max(0, storageCapacity);
         storedAmount = Mathf.Clamp(storedAmount, 0, storageCapacity);

@@ -19,6 +19,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     [SerializeField] private BuildingInventory outputInventory;
     [SerializeField] private ItemOnBelt itemOnBeltPrefab;
     [SerializeField] private Transform internalItemParent;
+    [SerializeField] private PowerConsumer powerConsumer;
 
     [Header("Recipe")]
     [Tooltip("Machine Type이 Constructor인 레시피를 연결해.")]
@@ -95,6 +96,7 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
 
     private void OnDisable()
     {
+        SetPowerDemand(false);
         Unregister();
     }
 
@@ -102,19 +104,31 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     {
         TryApplyOutputLock();
 
-        // 출력 버퍼에 아이템이 있어도 제작 자체는 막지 않아.
-        // 연결된 물류가 있다면 매 프레임 한 개씩 내보내고,
-        // 남은 출력 공간이 있는 동안에는 다음 제작 사이클을 계속 진행해.
+        // 완성되어 출력 버퍼에 들어간 아이템의 배출은 전력과 분리해.
         TrySendOneOutput();
+
+        ResolveReferences();
 
         if (isCrafting)
         {
-            UpdateCrafting();
+            SetPowerDemand(true);
+
+            // 정전이면 내부 아이템과 진행도를 현재 위치에서 그대로 멈춰.
+            if (HasPowerForProduction())
+            {
+                UpdateCrafting();
+            }
         }
 
         if (!isCrafting)
         {
-            TryStartCraft();
+            bool canStart = CanStartCraftNow();
+            SetPowerDemand(canStart);
+
+            if (canStart && HasPowerForProduction())
+            {
+                TryStartCraft();
+            }
         }
     }
 
@@ -212,6 +226,36 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
 
         Destroy(item.gameObject);
         return true;
+    }
+
+    private bool CanStartCraftNow()
+    {
+        EnsureFallbackSetup();
+
+        if (!IsValidRecipe() ||
+            inputInventory == null ||
+            outputInventory == null ||
+            itemOnBeltPrefab == null)
+        {
+            return false;
+        }
+
+        return HasRequiredInputs() &&
+            CanStoreAllOutputs();
+    }
+
+    private void SetPowerDemand(bool value)
+    {
+        if (powerConsumer != null)
+        {
+            powerConsumer.SetPowerDemand(value);
+        }
+    }
+
+    private bool HasPowerForProduction()
+    {
+        // PowerConsumer가 없는 구형 프리팹은 기존 동작을 유지해.
+        return powerConsumer == null || powerConsumer.HasPower;
     }
 
     private void TryStartCraft()
@@ -1089,6 +1133,21 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
         if (internalItemParent == null)
         {
             internalItemParent = transform;
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInParent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInChildren<PowerConsumer>(true);
         }
     }
 

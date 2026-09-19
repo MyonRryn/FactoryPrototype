@@ -33,7 +33,9 @@
         { "itemId": "copper_wire", "amount": 100 }
       ],
       "unlockBuildingIds": [
-        "biomass_burner"
+        "biomass_burner",
+        "power_line",
+        "power_pole"
       ],
       "unlockFeatureIds": [
         "basic_power"

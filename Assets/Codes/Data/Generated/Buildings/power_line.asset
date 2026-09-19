@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: power_line
   buildingName: "\uC804\uC120"
   category: "\uC804\uB825"
-  categoryOrder: 0
+  categoryOrder: 1
   displayOrder: 0
   quickSlot: 0
   prefab: {fileID: 0}
@@ -26,6 +26,6 @@ MonoBehaviour:
   costs:
   - item: {fileID: 11400000, guid: cd0340d5c7dd5d64d9cb6a588ead0e22, type: 2}
     amount: 1
-  unlockResearchId: 
+  unlockResearchId: basic_power
   unlockTier: 0
   description: 

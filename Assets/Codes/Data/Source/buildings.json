@@ -202,12 +202,20 @@
       "allowRotation": false,
       "costs": [
         {
-          "itemId": "iron_ore",
+          "itemId": "iron_rod",
+          "amount": 1
+        },
+        {
+          "itemId": "copper_wire",
+          "amount": 3
+        },
+        {
+          "itemId": "concrete",
           "amount": 1
         }
       ],
       "categoryOrder": 0,
-      "unlockResearchId": ""
+      "unlockResearchId": "basic_power"
     },
     {
       "id": "power_line",
@@ -226,8 +234,36 @@
           "amount": 1
         }
       ],
-      "categoryOrder": 0,
-      "unlockResearchId": ""
+      "categoryOrder": 1,
+      "unlockResearchId": "basic_power"
+    },
+    {
+      "id": "biomass_burner",
+      "name": "바이오매스 연소기",
+      "category": "전력",
+      "displayOrder": 0,
+      "prefabId": "BiomassBurner",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "requireResourceOnAnchor": false,
+      "allowRotation": false,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 15
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 10
+        },
+        {
+          "itemId": "copper_wire",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 2,
+      "unlockResearchId": "basic_power"
     }
   ]
 }

@@ -24,8 +24,12 @@ MonoBehaviour:
   requireResourceOnAnchor: 0
   allowRotation: 0
   costs:
-  - item: {fileID: 11400000, guid: cd0340d5c7dd5d64d9cb6a588ead0e22, type: 2}
+  - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
     amount: 1
-  unlockResearchId: 
+  - item: {fileID: 11400000, guid: 3e2d1403e2a3dcc498fac01fe402bc02, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: a2be1d7c605b1a64dbcc465784642cdf, type: 2}
+    amount: 1
+  unlockResearchId: basic_power
   unlockTier: 0
   description: 

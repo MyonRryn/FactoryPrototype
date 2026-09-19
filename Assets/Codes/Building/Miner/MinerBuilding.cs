@@ -10,6 +10,7 @@ public class MinerBuilding : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private MinerOutput minerOutput;
+    [SerializeField] private PowerConsumer powerConsumer;
 
     [Header("Production Fallback")]
     [SerializeField] private ItemData producedItem;
@@ -46,10 +47,36 @@ public class MinerBuilding : MonoBehaviour
         ResolveReferences();
     }
 
+    private void OnDisable()
+    {
+        if (minerOutput == null && powerConsumer != null)
+        {
+            powerConsumer.SetPowerDemand(false);
+        }
+    }
+
     private void Update()
     {
-        // MinerOutput이 있으면 실제 생산은 그쪽에서만 진행해.
+        // MinerOutput이 있으면 전력 수요와 실제 생산 모두 그쪽에서 담당해.
         if (minerOutput != null)
+        {
+            return;
+        }
+
+        bool wantsPower =
+            producedItem != null &&
+            storedAmount < maxStorageAmount;
+
+        if (powerConsumer != null)
+        {
+            powerConsumer.SetPowerDemand(wantsPower);
+
+            if (!wantsPower || !powerConsumer.HasPower)
+            {
+                return;
+            }
+        }
+        else if (!wantsPower)
         {
             return;
         }
@@ -135,6 +162,16 @@ public class MinerBuilding : MonoBehaviour
         {
             minerOutput = GetComponent<MinerOutput>();
         }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInParent<PowerConsumer>();
+        }
     }
 
 #if UNITY_EDITOR
@@ -147,6 +184,16 @@ public class MinerBuilding : MonoBehaviour
         if (minerOutput == null)
         {
             minerOutput = GetComponent<MinerOutput>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInParent<PowerConsumer>();
         }
     }
 #endif

@@ -26,6 +26,8 @@ MonoBehaviour:
     amount: 100
   unlockBuildingIds:
   - biomass_burner
+  - power_line
+  - power_pole
   unlockFeatureIds:
   - basic_power
   unlockTier: 0

@@ -12362,6 +12362,8 @@ MonoBehaviour:
     m_Bits: 4294967295
   cablePrefab: {fileID: 2865437753144046011, guid: 099acb79226ba8a479ced2cebe8335e5, type: 3}
   cableParent: {fileID: 0}
+  playerInventory: {fileID: 0}
+  cableItemId: cable
   previewLine: {fileID: 0}
   previewWidth: 0.06
   previewColor: {r: 0.95643735, g: 1, b: 0.10196078, a: 1}
@@ -14684,10 +14686,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModeBorderUI
   borderImage: {fileID: 1099462684}
-  noneColor: {r: 1, g: 1, b: 1, a: 0}
-  buildColor: {r: 0.3, g: 0.7, b: 1, a: 0.35}
-  dismantleColor: {r: 1, g: 0.5160672, b: 0.25098038, a: 0.35}
-  powerColor: {r: 1, g: 0.92169636, b: 0.10196078, a: 0.34901962}
+  noneColor:
+    r: 1
+    g: 1
+    b: 1
+    a: 0
+  buildColor:
+    r: 0.3
+    g: 0.7
+    b: 1
+    a: 0.35
+  dismantleColor:
+    r: 1
+    g: 0.5160672
+    b: 0.25098038
+    a: 0.35
+  powerColor:
+    r: 1
+    g: 0.92169636
+    b: 0.10196078
+    a: 0.34901962
 --- !u!1 &1108893658
 GameObject:
   m_ObjectHideFlags: 0
@@ -19739,7 +19757,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 2909b63316c4571408d24c4604785ee4, type: 3}
+  m_Sprite: {fileID: 7185253795544875346, guid: 417bec4da89e61a45afe534841bc859f, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1

@@ -466,6 +466,7 @@ GameObject:
   - component: {fileID: 1782998398134526182}
   - component: {fileID: 205262226109908104}
   - component: {fileID: 5243535606407705050}
+  - component: {fileID: 5011977767009542713}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -537,12 +538,12 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 2243857674391133780, guid: bbaf8de267fced9479a25979f919ff47, type: 3}
+  m_Sprite: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.16, y: 0.16}
+  m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -586,13 +587,33 @@ BoxCollider2D:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
     oldSize: {x: 1, y: 1}
-    newSize: {x: 0.16, y: 0.16}
+    newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &5011977767009542713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4804627687816897575}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f92b2785cf64e44a94349ea73091c46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProductionMachineVisual
+  spriteRenderer: {fileID: 205262226109908104}
+  idleSprite: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
+  activeFrames:
+  - {fileID: -8306310717439332753, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -480807569, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -1449790265, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -1753192641, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  framesPerSecond: 8
 --- !u!1 &5597370889359554504
 GameObject:
   m_ObjectHideFlags: 0
@@ -671,6 +692,7 @@ GameObject:
   - component: {fileID: 3298365186642256849}
   - component: {fileID: 3250752683903715068}
   - component: {fileID: 1113115783092896951}
+  - component: {fileID: 2042028880929104173}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -742,12 +764,12 @@ SpriteRenderer:
   m_SortingLayer: 2
   m_SortingOrder: 1
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 2243857674391133780, guid: bbaf8de267fced9479a25979f919ff47, type: 3}
+  m_Sprite: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 0.16, y: 0.16}
+  m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -791,13 +813,33 @@ BoxCollider2D:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
     oldSize: {x: 1, y: 1}
-    newSize: {x: 0.16, y: 0.16}
+    newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &2042028880929104173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6638770249756842477}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f92b2785cf64e44a94349ea73091c46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProductionMachineVisual
+  spriteRenderer: {fileID: 3250752683903715068}
+  idleSprite: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
+  activeFrames:
+  - {fileID: -8306310717439332753, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -480807569, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -1449790265, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -1753192641, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  framesPerSecond: 8
 --- !u!1 &6928810200495109138
 GameObject:
   m_ObjectHideFlags: 0
@@ -810,6 +852,8 @@ GameObject:
   - component: {fileID: 8800616553502538875}
   - component: {fileID: 3087186286849604990}
   - component: {fileID: 878148260465539836}
+  - component: {fileID: 7514663487840159351}
+  - component: {fileID: 1641436608110742854}
   m_Layer: 0
   m_Name: Biomass1
   m_TagString: Untagged
@@ -878,6 +922,48 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerProducer
   maxGeneration: 30
   isProducing: 0
+--- !u!114 &7514663487840159351
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6928810200495109138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1351c03d8bab00469620d6f0082363e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiomassBurner
+  fuelInventory: {fileID: 3087186286849604990}
+  powerProducer: {fileID: 878148260465539836}
+  powerNode: {fileID: 8800616553502538875}
+  machineVisual: {fileID: 2042028880929104173}
+  generationMW: 30
+  burnOnlyWhenPowerRequested: 0
+  fuels:
+  - itemId: grass
+    burnSeconds: 1
+  - itemId: wood
+    burnSeconds: 2
+  - itemId: coal
+    burnSeconds: 4
+--- !u!114 &1641436608110742854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6928810200495109138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54dcd4419cdbd514293eea5dfe9b473a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiomassBurnerInteractable
+  interactionPoint: {fileID: 0}
+  promptAnchor: {fileID: 0}
+  automaticPromptPadding: 0.15
+  fuelInventory: {fileID: 3087186286849604990}
+  chestUI: {fileID: 0}
 --- !u!1 &7148153602979890709
 GameObject:
   m_ObjectHideFlags: 0
@@ -890,6 +976,8 @@ GameObject:
   - component: {fileID: 1532336893024625626}
   - component: {fileID: 8791445967030117238}
   - component: {fileID: 365858053907618027}
+  - component: {fileID: 7513933465384293097}
+  - component: {fileID: 1958677409788446811}
   m_Layer: 0
   m_Name: Biomass2
   m_TagString: Untagged
@@ -958,6 +1046,48 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerProducer
   maxGeneration: 30
   isProducing: 0
+--- !u!114 &7513933465384293097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7148153602979890709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1351c03d8bab00469620d6f0082363e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiomassBurner
+  fuelInventory: {fileID: 8791445967030117238}
+  powerProducer: {fileID: 365858053907618027}
+  powerNode: {fileID: 1532336893024625626}
+  machineVisual: {fileID: 5011977767009542713}
+  generationMW: 30
+  burnOnlyWhenPowerRequested: 0
+  fuels:
+  - itemId: grass
+    burnSeconds: 1
+  - itemId: wood
+    burnSeconds: 2
+  - itemId: coal
+    burnSeconds: 4
+--- !u!114 &1958677409788446811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7148153602979890709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54dcd4419cdbd514293eea5dfe9b473a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiomassBurnerInteractable
+  interactionPoint: {fileID: 0}
+  promptAnchor: {fileID: 0}
+  automaticPromptPadding: 0.15
+  fuelInventory: {fileID: 8791445967030117238}
+  chestUI: {fileID: 0}
 --- !u!1 &7706451939860969247
 GameObject:
   m_ObjectHideFlags: 0

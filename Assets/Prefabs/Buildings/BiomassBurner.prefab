@@ -14,6 +14,9 @@ GameObject:
   - component: {fileID: 3245736617915266221}
   - component: {fileID: 9194885161635597551}
   - component: {fileID: 897131956795793891}
+  - component: {fileID: 4425589822303880738}
+  - component: {fileID: 8293315161583168782}
+  - component: {fileID: 6039733697239011966}
   m_Layer: 0
   m_Name: BiomassBurner
   m_TagString: Untagged
@@ -152,6 +155,68 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PowerProducer
   maxGeneration: 30
   isProducing: 0
+--- !u!114 &4425589822303880738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014953968148881943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1351c03d8bab00469620d6f0082363e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiomassBurner
+  fuelInventory: {fileID: 3245736617915266221}
+  powerProducer: {fileID: 897131956795793891}
+  powerNode: {fileID: 6164078765636369350}
+  machineVisual: {fileID: 6039733697239011966}
+  generationMW: 30
+  burnOnlyWhenPowerRequested: 0
+  fuels:
+  - itemId: grass
+    burnSeconds: 1
+  - itemId: wood
+    burnSeconds: 2
+  - itemId: coal
+    burnSeconds: 4
+--- !u!114 &8293315161583168782
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014953968148881943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54dcd4419cdbd514293eea5dfe9b473a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiomassBurnerInteractable
+  interactionPoint: {fileID: 0}
+  promptAnchor: {fileID: 0}
+  automaticPromptPadding: 0.15
+  fuelInventory: {fileID: 3245736617915266221}
+  chestUI: {fileID: 0}
+--- !u!114 &6039733697239011966
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4014953968148881943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f92b2785cf64e44a94349ea73091c46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ProductionMachineVisual
+  spriteRenderer: {fileID: 9194885161635597551}
+  idleSprite: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
+  activeFrames:
+  - {fileID: -8306310717439332753, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -480807569, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -1449790265, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  - {fileID: -1753192641, guid: b104b3dfd878d124b8e66e4f105ce249, type: 3}
+  framesPerSecond: 8
 --- !u!1 &8489726973194348536
 GameObject:
   m_ObjectHideFlags: 0

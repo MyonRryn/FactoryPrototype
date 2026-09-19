@@ -15,12 +15,11 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
     [SerializeField] private BuildingInventory inputInventory;
     [SerializeField] private BuildingInventory outputInventory;
     [SerializeField] private ItemOnBelt itemOnBeltPrefab;
+    [SerializeField] private PowerConsumer powerConsumer;
 
     [Header("Recipe")]
-    [Tooltip("비워두면 첫 입력 아이템을 기준으로 Refiner 레시피를 자동 선택해.")]
+    [Tooltip("Machine Type이 Refiner인 레시피를 연결해.")]
     [SerializeField] private RecipeData recipe;
-
-    private RecipeCatalog recipeCatalog;
 
     [Header("Visual")]
     [SerializeField] private ProductionMachineVisual machineVisual;
@@ -80,6 +79,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
 
     private void OnDisable()
     {
+        SetPowerDemand(false);
         Unregister();
     }
 
@@ -150,7 +150,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
 
         ResolveReferences();
 
-        if (inputInventory == null)
+        if (inputInventory == null || !IsValidRecipe())
         {
             return false;
         }
@@ -193,14 +193,26 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         {
             if (!HasRequiredInputs() || !CanStoreAllOutputs())
             {
+                SetPowerDemand(false);
                 SetActiveVisual(false);
                 return;
             }
 
             isProducing = true;
             craftProgress = 0f;
-            SetActiveVisual(true);
         }
+
+        // 생산 사이클이 준비됐거나 진행 중일 때만 전력을 요청해.
+        SetPowerDemand(true);
+
+        // 정전 중에는 진행도를 유지한 채 멈춰.
+        if (!HasPowerForProduction())
+        {
+            SetActiveVisual(false);
+            return;
+        }
+
+        SetActiveVisual(true);
 
         float craftTime = Mathf.Max(0.05f, recipe.craftTime);
         craftProgress += Time.deltaTime;
@@ -272,6 +284,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
 
     private void StopProduction(bool resetProgress)
     {
+        SetPowerDemand(false);
         isProducing = false;
 
         if (resetProgress)
@@ -335,126 +348,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
     /// </summary>
     public bool CanAcceptInput(ItemData itemType)
     {
-        if (itemType == null)
-        {
-            return false;
-        }
-
-        if (IsValidRecipe())
-        {
-            return recipe.AcceptsInput(itemType);
-        }
-
-        if (!TryFindUniqueRecipeForInput(itemType, out RecipeData matchedRecipe))
-        {
-            return false;
-        }
-
-        SetRecipe(matchedRecipe);
-        return true;
-    }
-
-    /// <summary>
-    /// 아직 레시피가 정해지지 않은 제련기에 첫 입력이 들어올 때 사용해.
-    /// 현재 해금된 Refiner 레시피 중 해당 아이템을 입력으로 사용하는 레시피가
-    /// 정확히 하나일 때만 자동으로 선택해.
-    /// </summary>
-    private bool TryFindUniqueRecipeForInput(
-        ItemData itemType,
-        out RecipeData matchedRecipe
-    )
-    {
-        matchedRecipe = null;
-
-        if (itemType == null)
-        {
-            return false;
-        }
-
-        ResolveRecipeCatalog();
-
-        if (recipeCatalog == null || recipeCatalog.Recipes == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < recipeCatalog.Recipes.Count; i++)
-        {
-            RecipeData candidate = recipeCatalog.Recipes[i];
-
-            if (candidate == null ||
-                !candidate.CanCraftAt(MachineType.Refiner) ||
-                !candidate.AcceptsInput(itemType))
-            {
-                continue;
-            }
-
-            if (candidate.unlockTier > 1 &&
-                !ResearchProgression.IsTierUnlocked(candidate.unlockTier))
-            {
-                continue;
-            }
-
-            if (matchedRecipe != null &&
-                !AreEquivalentRecipes(matchedRecipe, candidate))
-            {
-                if (showDebugLog)
-                {
-                    Debug.Log(
-                        $"{name}: {itemType.DisplayName}을(를) 입력으로 쓰는 " +
-                        "Refiner 레시피가 둘 이상이라 자동 선택하지 않아."
-                    );
-                }
-
-                matchedRecipe = null;
-                return false;
-            }
-
-            matchedRecipe = candidate;
-        }
-
-        if (matchedRecipe != null && showDebugLog)
-        {
-            Debug.Log(
-                $"{name}: {itemType.DisplayName} 입력으로 " +
-                $"{matchedRecipe.recipeName} 레시피를 자동 선택했어."
-            );
-        }
-
-        return matchedRecipe != null;
-    }
-
-    private void ResolveRecipeCatalog()
-    {
-        if (recipeCatalog == null)
-        {
-            recipeCatalog = Resources.Load<RecipeCatalog>("MOTE/RecipeCatalog");
-        }
-    }
-
-    private static bool AreEquivalentRecipes(RecipeData a, RecipeData b)
-    {
-        if (a == b)
-        {
-            return true;
-        }
-
-        if (a == null || b == null)
-        {
-            return false;
-        }
-
-        if (!string.IsNullOrWhiteSpace(a.recipeId) &&
-            !string.IsNullOrWhiteSpace(b.recipeId))
-        {
-            return string.Equals(
-                a.recipeId.Trim(),
-                b.recipeId.Trim(),
-                System.StringComparison.OrdinalIgnoreCase
-            );
-        }
-
-        return false;
+        return IsValidRecipe() && recipe.AcceptsInput(itemType);
     }
 
     private bool IsValidRecipe()
@@ -774,6 +668,20 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         machineVisual.SetActive(active);
     }
 
+    private void SetPowerDemand(bool value)
+    {
+        if (powerConsumer != null)
+        {
+            powerConsumer.SetPowerDemand(value);
+        }
+    }
+
+    private bool HasPowerForProduction()
+    {
+        // PowerConsumer가 없는 구형 프리팹은 기존 방식으로 계속 동작해.
+        return powerConsumer == null || powerConsumer.HasPower;
+    }
+
     private void ResolveGrid()
     {
         if (grid == null)
@@ -789,6 +697,21 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         if (machineVisual == null)
         {
             machineVisual = GetComponentInChildren<ProductionMachineVisual>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInParent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInChildren<PowerConsumer>(true);
         }
     }
 

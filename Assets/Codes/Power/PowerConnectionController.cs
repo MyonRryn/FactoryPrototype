@@ -17,6 +17,12 @@ public class PowerConnectionController : MonoBehaviour
     [SerializeField]
     private Transform cableParent;
 
+    [SerializeField]
+    private PlayerInventory playerInventory;
+
+    [SerializeField]
+    private string cableItemId = "cable";
+
 
     [Header("Preview")]
     [SerializeField]
@@ -57,6 +63,11 @@ public class PowerConnectionController : MonoBehaviour
         if (modeBorderUI == null)
         {
             modeBorderUI = FindObjectOfType<ModeBorderUI>();
+        }
+
+        if (playerInventory == null)
+        {
+            playerInventory = FindObjectOfType<PlayerInventory>();
         }
 
         SetupPreviewLine();
@@ -237,6 +248,53 @@ public class PowerConnectionController : MonoBehaviour
             return;
         }
 
+
+        int cableCost =
+            PowerConnectionRules.GetCableCost(
+                selectedStartNode,
+                targetNode,
+                maxConnectionDistance
+            );
+
+
+        if (!TryGetCableItem(
+                out ItemData cableItem))
+        {
+            Debug.LogWarning(
+                "[Power] 케이블 ItemData를 찾지 못했어. " +
+                $"Item ID: {cableItemId}"
+            );
+
+            return;
+        }
+
+
+        if (playerInventory == null)
+        {
+            Debug.LogWarning(
+                "[Power] PlayerInventory를 찾지 못했어."
+            );
+
+            return;
+        }
+
+
+        int ownedCable =
+            playerInventory.GetItemCount(
+                cableItem
+            );
+
+        if (ownedCable < cableCost)
+        {
+            Debug.Log(
+                "[Power] 케이블이 부족해. " +
+                $"필요: {cableCost} / 보유: {ownedCable}"
+            );
+
+            return;
+        }
+
+
         if (PowerNetworkManager.Instance == null)
         {
             Debug.LogWarning(
@@ -246,9 +304,14 @@ public class PowerConnectionController : MonoBehaviour
             return;
         }
 
+
+        PowerNode startNode =
+            selectedStartNode;
+
+
         bool connected =
             PowerNetworkManager.Instance.Connect(
-                selectedStartNode,
+                startNode,
                 targetNode
             );
 
@@ -264,29 +327,70 @@ public class PowerConnectionController : MonoBehaviour
             return;
         }
 
+
+        // 연결 성공 후 실제 비용을 차감해.
+        // 예상치 못하게 차감에 실패하면 연결도 되돌려서
+        // 무료 전선이 생기지 않게 해.
+        bool paid =
+            playerInventory.RemoveItem(
+                cableItem,
+                cableCost
+            );
+
+        if (!paid)
+        {
+            PowerNetworkManager.Instance.Disconnect(
+                startNode,
+                targetNode
+            );
+
+            Debug.LogWarning(
+                "[Power] 케이블 비용 차감에 실패해서 " +
+                "전력 연결을 취소했어."
+            );
+
+            return;
+        }
+
+
         CreateCable(
-            selectedStartNode,
+            startNode,
             targetNode
         );
 
-        int cableCost =
-            PowerConnectionRules.GetCableCost(
-                selectedStartNode,
-                targetNode,
-                maxConnectionDistance
-            );
 
         if (showDebugLog)
         {
             Debug.Log(
                 $"[Power] 전선 연결 완료: " +
-                $"{selectedStartNode.name} -> {targetNode.name} " +
-                $"(케이블 비용 {cableCost})"
+                $"{startNode.name} -> {targetNode.name} " +
+                $"(케이블 {cableCost}개 사용 / " +
+                $"남은 수량 {playerInventory.GetItemCount(cableItem)})"
             );
         }
 
+
         selectedStartNode = null;
         HidePreview();
+    }
+
+
+    private bool TryGetCableItem(
+        out ItemData cableItem)
+    {
+        cableItem = null;
+
+        if (ItemDatabase.Instance == null)
+        {
+            return false;
+        }
+
+        cableItem =
+            ItemDatabase.Instance.GetItemData(
+                cableItemId
+            );
+
+        return cableItem != null;
     }
 
 
