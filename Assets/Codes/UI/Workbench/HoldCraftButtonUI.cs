@@ -9,6 +9,7 @@ public class HoldCraftButtonUI :
     IPointerUpHandler,
     IPointerExitHandler
 {
+    [Header("Progress Bar")]
     [SerializeField] private Image progressFill;
     [SerializeField] private TMP_Text progressText;
 
@@ -161,17 +162,16 @@ public class HoldCraftButtonUI :
 
         if (progressText != null)
         {
-            if (normalized > 0f)
-            {
-                progressText.text =
-                    $"{Mathf.CeilToInt(normalized * 100f)}%";
-            }
-            else if (isAutoCrafting)
+            if (isAutoCrafting)
             {
                 progressText.text = controller != null &&
                     controller.CanCraftSelectedRecipe()
                         ? "자동 제작 중"
                         : "자동 제작 대기";
+            }
+            else if (isPointerHolding && normalized > 0f)
+            {
+                progressText.text = "제작 중";
             }
             else
             {

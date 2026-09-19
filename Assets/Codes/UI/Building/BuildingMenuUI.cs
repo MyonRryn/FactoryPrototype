@@ -69,6 +69,12 @@ public class BuildingMenuUI : MonoBehaviour
 
     private void Update()
     {
+        if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
+        {
+            Close();
+            return;
+        }
+
         if (!Input.GetKeyDown(toggleKey))
         {
             return;

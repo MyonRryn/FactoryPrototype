@@ -46,6 +46,7 @@ public sealed class ResearchUIController : MonoBehaviour
     private ResearchData selectedResearch;
     private int selectedTier = 1;
     private float nextTimerRefresh;
+    private int openedFrame = -1;
 
     public bool IsOpen => root != null && root.activeSelf;
 
@@ -88,6 +89,13 @@ public sealed class ResearchUIController : MonoBehaviour
             return;
         }
 
+        if (Time.frameCount != openedFrame && Input.GetKeyDown(KeyCode.E))
+        {
+            GameUIState.BlockPlayerInteractionForCurrentFrame();
+            Close();
+            return;
+        }
+
         if (Time.unscaledTime >= nextTimerRefresh)
         {
             nextTimerRefresh = Time.unscaledTime + 0.2f;
@@ -109,6 +117,8 @@ public sealed class ResearchUIController : MonoBehaviour
         {
             return;
         }
+
+        openedFrame = Time.frameCount;
 
         InventoryUI ordinaryInventoryUI =
             FindFirstObjectByType<InventoryUI>();

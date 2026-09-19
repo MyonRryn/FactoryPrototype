@@ -23,6 +23,7 @@ public class PlayerInteractionController : MonoBehaviour
     [SerializeField] private InteractionPromptUI interactionPromptUI;
     [SerializeField] private Grid grid;
     [SerializeField] private Camera worldCamera;
+    [SerializeField] private BuildingPlacer buildingPlacer;
 
     [Header("Interaction")]
     [SerializeField] private KeyCode interactionKey = KeyCode.E;
@@ -92,6 +93,11 @@ public class PlayerInteractionController : MonoBehaviour
             worldCamera = Camera.main;
         }
 
+        if (buildingPlacer == null)
+        {
+            buildingPlacer = FindFirstObjectByType<BuildingPlacer>();
+        }
+
         if (selectionHighlight == null)
         {
             Transform child = transform.Find("InteractionHighlight");
@@ -131,7 +137,28 @@ public class PlayerInteractionController : MonoBehaviour
     {
         CurrentGuideTarget = GuideTargetType.None;
 
+        // 건물 UI를 E로 닫은 프레임에는 같은 E 입력으로
+        // 바로 다시 건물을 여는 일이 없도록 상호작용을 한 프레임 막아.
+        if (GameUIState.IsPlayerInteractionBlockedThisFrame)
+        {
+            ResetMiningHold();
+            HidePrompt();
+            HideSelectionHighlight();
+            return;
+        }
+
         if (GameUIState.IsModalOpen)
+        {
+            CancelAutoMining();
+            ResetMiningHold();
+            HidePrompt();
+            HideSelectionHighlight();
+            return;
+        }
+
+        // 건축/해체 모드에서는 E 상호작용과 채굴을 완전히 막아.
+        // 모드 중 기존 자동 채굴이 남아 있었다면 즉시 해제해.
+        if (buildingPlacer != null && buildingPlacer.BlocksPlayerInteraction)
         {
             CancelAutoMining();
             ResetMiningHold();

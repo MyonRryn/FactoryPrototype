@@ -1,8 +1,22 @@
+using UnityEngine;
+
 public static class GameUIState
 {
     private static object modalOwner;
+    private static int blockedPlayerInteractionFrame = -1;
 
     public static bool IsModalOpen => modalOwner != null;
+
+    /// <summary>
+    /// UI가 E로 닫힌 바로 그 프레임에 플레이어 상호작용이 다시 실행되는 걸 막아.
+    /// </summary>
+    public static bool IsPlayerInteractionBlockedThisFrame =>
+        blockedPlayerInteractionFrame == Time.frameCount;
+
+    public static void BlockPlayerInteractionForCurrentFrame()
+    {
+        blockedPlayerInteractionFrame = Time.frameCount;
+    }
 
     public static bool TryOpenModal(object owner)
     {

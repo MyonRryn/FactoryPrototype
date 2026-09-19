@@ -83,6 +83,9 @@ public class BuildingPlacer : MonoBehaviour
     }
 
     public IReadOnlyList<BuildingData> AvailableBuildings => buildingRecipes;
+    public bool IsBuildMode => isBuildMode;
+    public bool IsDismantleMode => isDismantleMode;
+    public bool BlocksPlayerInteraction => isBuildMode || isDismantleMode;
 
     private void Awake()
     {

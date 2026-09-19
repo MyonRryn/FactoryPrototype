@@ -89,6 +89,7 @@ public class ProductionMachineUIController : MonoBehaviour
     private float nextAmountRefreshTime;
     private bool rebuildingDropdown;
     private RecipeData lastDisplayedRecipe;
+    private int openedFrame = -1;
 
     public bool IsOpen => root != null && root.activeSelf;
 
@@ -119,6 +120,13 @@ public class ProductionMachineUIController : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
+            Close();
+            return;
+        }
+
+        if (Time.frameCount != openedFrame && Input.GetKeyDown(KeyCode.E))
+        {
+            GameUIState.BlockPlayerInteractionForCurrentFrame();
             Close();
             return;
         }
@@ -183,6 +191,8 @@ public class ProductionMachineUIController : MonoBehaviour
                     : MovePlayerStackToMachine
             );
         }
+
+        openedFrame = Time.frameCount;
 
         nextAmountRefreshTime = 0f;
         RefreshSlotAmounts();
@@ -526,11 +536,39 @@ public class ProductionMachineUIController : MonoBehaviour
 
         RecipeData selectedRecipe = dropdownRecipes[index];
 
+        // 같은 레시피를 다시 고른 경우에는 버퍼를 회수하지 않아.
+        if (AreEquivalentRecipes(GetCurrentRecipe(), selectedRecipe))
+        {
+            return;
+        }
+
+        // 레시피를 바꾸기 전에 기존 레시피 기준으로
+        // 진행 중 재료 + 입력 버퍼 + 완성된 출력물을 전부 플레이어에게 돌려줘.
+        CollectCurrentMachineItemsToPlayer();
         ApplyRecipeToCurrentMachine(selectedRecipe);
 
         BuildProductionSlots();
         RefreshSlotAmounts();
         RefreshProgressAndStatus();
+    }
+
+    private void CollectCurrentMachineItemsToPlayer()
+    {
+        if (playerInventory == null)
+        {
+            return;
+        }
+
+        if (viewType == MachineViewType.Constructor &&
+            constructorBuilding != null)
+        {
+            constructorBuilding.CollectAllToInventory(playerInventory);
+        }
+        else if (viewType == MachineViewType.Smelter &&
+                 smelterBuilding != null)
+        {
+            smelterBuilding.CollectAllToInventory(playerInventory);
+        }
     }
 
     private void ApplyRecipeToCurrentMachine(RecipeData recipe)

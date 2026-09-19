@@ -15,6 +15,7 @@ public class ChestUIController : MonoBehaviour
 
     private BuildingInventory chestInventory;
     private PlayerInventory playerInventory;
+    private int openedFrame = -1;
 
     public bool IsOpen => root != null && root.activeSelf;
 
@@ -39,8 +40,20 @@ public class ChestUIController : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
+        if (!IsOpen)
         {
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            Close();
+            return;
+        }
+
+        if (Time.frameCount != openedFrame && Input.GetKeyDown(KeyCode.E))
+        {
+            GameUIState.BlockPlayerInteractionForCurrentFrame();
             Close();
         }
     }
@@ -59,6 +72,8 @@ public class ChestUIController : MonoBehaviour
         {
             return;
         }
+
+        openedFrame = Time.frameCount;
 
         InventoryUI ordinaryInventoryUI =
             FindFirstObjectByType<InventoryUI>();

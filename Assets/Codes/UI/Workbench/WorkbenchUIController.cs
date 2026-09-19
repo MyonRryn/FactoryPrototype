@@ -36,6 +36,7 @@ public class WorkbenchUIController : MonoBehaviour
 
     private PlayerInventory playerInventory;
     private List<RecipeData> recipes = new List<RecipeData>();
+    private int openedFrame = -1;
 
     public RecipeData SelectedRecipe { get; private set; }
     public bool IsOpen => root != null && root.activeSelf;
@@ -73,6 +74,13 @@ public class WorkbenchUIController : MonoBehaviour
             return;
         }
 
+        if (Time.frameCount != openedFrame && Input.GetKeyDown(KeyCode.E))
+        {
+            GameUIState.BlockPlayerInteractionForCurrentFrame();
+            Close();
+            return;
+        }
+
         if (holdCraftButton != null &&
             Input.GetKeyDown(autoCraftKey))
         {
@@ -94,6 +102,8 @@ public class WorkbenchUIController : MonoBehaviour
         {
             return;
         }
+
+        openedFrame = Time.frameCount;
 
         InventoryUI ordinaryInventoryUI =
             FindFirstObjectByType<InventoryUI>();

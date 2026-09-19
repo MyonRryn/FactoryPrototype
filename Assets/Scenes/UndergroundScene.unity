@@ -484,19 +484,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.45709425, b: 0, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: 7185253795544875346, guid: 417bec4da89e61a45afe534841bc859f, type: 3}
+  m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
+  m_FillMethod: 0
+  m_FillAmount: 0
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
@@ -2046,6 +2046,7 @@ MonoBehaviour:
   interactionPromptUI: {fileID: 0}
   grid: {fileID: 0}
   worldCamera: {fileID: 0}
+  buildingPlacer: {fileID: 0}
   interactionKey: 101
   objectInteractionRange: 1
   mouseInteractionRange: 5
@@ -9784,6 +9785,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 546853267}
   - {fileID: 119427753}
   - {fileID: 2037987875}
   m_Father: {fileID: 833151014}
@@ -10094,7 +10096,7 @@ MonoBehaviour:
     maxNodesPerVein: 13
     maxRadius: 4
     minCenterDistance: 7
-  - resourceItem: {fileID: 11400000, guid: 10ccdb3bef9a267448bf76b0fcd3180e, type: 2}
+  - resourceItem: {fileID: 11400000, guid: 27cda7dc5d3e7814b8b4a8c42e5b1eb7, type: 2}
     nodePrefab: {fileID: 7878109623689657728, guid: c6b340de6362c5f4882f9a799dff5504, type: 3}
     seedOffset: 0
     veinCount: 13
@@ -10631,8 +10633,8 @@ MonoBehaviour:
   commonText: 
   defaultText: "[E] \uC0C1\uD638\uC791\uC6A9\n[Q] \uAC74\uCD95\n[F] \uD574\uCCB4
     \uBAA8\uB4DC"
-  buildModeText: "[\uC88C\uD074\uB9AD] \uAC74\uCD95\n[\uC6B0\uD074\uB9AD] \uAC74\uCD95
-    \uCDE8\uC18C"
+  buildModeText: "[\uC88C\uD074\uB9AD] \uAC74\uCD95\n[R] \uD68C\uC804\n[\uC6B0\uD074\uB9AD]
+    \uAC74\uCD95 \uCDE8\uC18C"
   dismantleModeText: "[\uC88C\uD074\uB9AD] \uD574\uCCB4\n[\uC6B0\uD074\uB9AD] \uD574\uCCB4
     \uCDE8\uC18C"
   objectInteractionText: "[E] \uC0C1\uD638\uC791\uC6A9\n[Q] \uAC74\uCD95\n[F] \uD574\uCCB4
@@ -11483,6 +11485,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 535447190}
+  m_CullTransparentMesh: 1
+--- !u!1 &546853266
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 546853267}
+  - component: {fileID: 546853269}
+  - component: {fileID: 546853268}
+  m_Layer: 5
+  m_Name: ProgressBackground
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &546853267
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 546853266}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 422460261}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &546853268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 546853266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.509434, g: 0.509434, b: 0.509434, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &546853269
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 546853266}
   m_CullTransparentMesh: 1
 --- !u!1 &581670027
 GameObject:
@@ -15290,7 +15367,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 2909b63316c4571408d24c4604785ee4, type: 3}
+  m_Sprite: {fileID: 7185253795544875346, guid: 417bec4da89e61a45afe534841bc859f, type: 3}
   m_Type: 3
   m_PreserveAspect: 0
   m_FillCenter: 1
