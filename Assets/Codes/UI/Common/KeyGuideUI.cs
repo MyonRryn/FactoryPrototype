@@ -37,6 +37,11 @@ public class KeyGuideUI : MonoBehaviour
     [TextArea(2, 8)]
     [SerializeField] private string dismantleModeText = "";
 
+    [Tooltip("전선 연결 모드일 때 표시할 문구야.")]
+    [TextArea(2, 8)]
+    [SerializeField] private string powerModeText =
+        "좌클릭 : 연결 대상 선택\n우클릭 / ESC : 취소";
+
     [Tooltip("작업대·상자·생산 건물처럼 상호작용 가능한 오브젝트가 선택됐을 때 표시할 문구야.")]
     [TextArea(2, 8)]
     [SerializeField] private string objectInteractionText = "";
@@ -110,6 +115,9 @@ public class KeyGuideUI : MonoBehaviour
 
                 case ModeBorderUI.Mode.Dismantle:
                     return dismantleModeText;
+
+                case ModeBorderUI.Mode.Power:
+                    return powerModeText;
             }
         }
 

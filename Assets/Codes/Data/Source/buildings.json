@@ -197,8 +197,8 @@
       "prefabId": "PowerPole",
       "iconId": "",
       "footprintWidth": 1,
-      "footprintHeight": 1,
-      "requireResourceOnAnchor": true,
+      "footprintHeight": 2,
+      "requireResourceOnAnchor": false,
       "allowRotation": false,
       "costs": [
         {
@@ -207,7 +207,27 @@
         }
       ],
       "categoryOrder": 0,
-      "unlockResearchId": "basic_mining"
+      "unlockResearchId": ""
+    },
+    {
+      "id": "power_line",
+      "name": "전선",
+      "category": "전력",
+      "displayOrder": 0,
+      "prefabId": "",
+      "iconId": "powerline",
+      "footprintWidth": 0,
+      "footprintHeight": 0,
+      "requireResourceOnAnchor": false,
+      "allowRotation": false,
+      "costs": [
+        {
+          "itemId": "iron_ore",
+          "amount": 1
+        }
+      ],
+      "categoryOrder": 0,
+      "unlockResearchId": ""
     }
   ]
 }

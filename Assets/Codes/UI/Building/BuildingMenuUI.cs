@@ -8,6 +8,7 @@ public class BuildingMenuUI : MonoBehaviour
     [Header("References")]
     [SerializeField] private GameObject root;
     [SerializeField] private BuildingPlacer buildingPlacer;
+    [SerializeField] private PowerConnectionController powerConnectionController;
 
     [Header("Left Category Area")]
     [Tooltip("왼쪽 세로 카테고리 목록의 Content를 연결해.")]
@@ -69,12 +70,6 @@ public class BuildingMenuUI : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
-        {
-            Close();
-            return;
-        }
-
         if (!Input.GetKeyDown(toggleKey))
         {
             return;
@@ -105,6 +100,12 @@ public class BuildingMenuUI : MonoBehaviour
         if (buildingPlacer != null)
         {
             buildingPlacer.CancelCurrentMode();
+        }
+
+        if (powerConnectionController != null &&
+            powerConnectionController.IsConnectionMode)
+        {
+            powerConnectionController.EndConnectionMode();
         }
 
         ReloadBuildings();
@@ -325,7 +326,44 @@ public class BuildingMenuUI : MonoBehaviour
 
     private void SelectBuilding(BuildingData building)
     {
+        if (building == null)
+        {
+            return;
+        }
+
         Close();
+
+        if (string.Equals(
+                building.BuildingId,
+                "power_line",
+                StringComparison.OrdinalIgnoreCase
+            ))
+        {
+            if (buildingPlacer != null)
+            {
+                buildingPlacer.CancelCurrentMode();
+            }
+
+            if (powerConnectionController != null)
+            {
+                powerConnectionController.BeginConnectionMode();
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "BuildingMenuUI의 Power Connection Controller가 연결되어 있지 않아.",
+                    this
+                );
+            }
+
+            return;
+        }
+
+        if (powerConnectionController != null &&
+            powerConnectionController.IsConnectionMode)
+        {
+            powerConnectionController.EndConnectionMode();
+        }
 
         if (buildingPlacer != null)
         {

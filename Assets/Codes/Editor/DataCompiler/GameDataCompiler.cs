@@ -497,9 +497,15 @@ public static class GameDataCompiler
                 return;
             }
 
+            bool isPowerLine = string.Equals(
+                source.id,
+                "power_line",
+                StringComparison.OrdinalIgnoreCase
+            );
+
             GameObject prefab = FindPrefab(source.prefabId);
 
-            if (prefab == null)
+            if (prefab == null && !isPowerLine)
             {
                 Debug.LogWarning($"[Building Compiler] '{source.id}'의 prefabId 프리팹을 찾지 못했어: {source.prefabId}");
             }
@@ -874,13 +880,20 @@ public static class GameDataCompiler
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(source.prefabId))
+        bool isPowerLine = string.Equals(
+            source.id,
+            "power_line",
+            StringComparison.OrdinalIgnoreCase
+        );
+
+        if (string.IsNullOrWhiteSpace(source.prefabId) && !isPowerLine)
         {
             Debug.LogError($"[Building Compiler] '{source.id}'의 prefabId가 비어 있어.");
             return false;
         }
 
-        if (source.footprintWidth <= 0 || source.footprintHeight <= 0)
+        if ((source.footprintWidth <= 0 || source.footprintHeight <= 0) &&
+            !isPowerLine)
         {
             Debug.LogError($"[Building Compiler] '{source.id}'의 footprint 크기는 1 이상이어야 해.");
             return false;

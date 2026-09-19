@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: BuildingCatalog
   m_EditorClassIdentifier: Assembly-CSharp::BuildingCatalog
   buildings:
+  - {fileID: 11400000, guid: f5e9d0ceb71fb4a4d939bd6a42076e57, type: 2}
   - {fileID: 11400000, guid: 0d5489f08d120c54e9e3860683757f05, type: 2}
   - {fileID: 11400000, guid: 854776314fec5994ab602bdfc54ef5ec, type: 2}
   - {fileID: 11400000, guid: be873a9d9c3b5854faee559defa8c589, type: 2}

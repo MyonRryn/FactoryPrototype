@@ -1152,12 +1152,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 179764011}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -2.65792, y: -0.18455, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1508564433}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &211952385
 GameObject:
@@ -10668,7 +10668,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeyGuideUI
   guideText: {fileID: 476835587}
-  modeBorderUI: {fileID: 1099462686}
+  modeBorderUI: {fileID: 0}
   interactionController: {fileID: 295742361}
   hideWhenModalOpen: 1
   sectionSeparator: '
@@ -10680,6 +10680,8 @@ MonoBehaviour:
   buildModeText: "[\uC88C\uD074\uB9AD] \uAC74\uCD95\n[R] \uD68C\uC804\n[\uC6B0\uD074\uB9AD]
     \uAC74\uCD95 \uCDE8\uC18C"
   dismantleModeText: "[\uC88C\uD074\uB9AD] \uD574\uCCB4\n[\uC6B0\uD074\uB9AD] \uD574\uCCB4
+    \uCDE8\uC18C"
+  powerModeText: "[\uC88C\uD074\uB9AD] \uC5F0\uACB0 \uB300\uC0C1 \uC120\uD0DD\n[\uC6B0\uD074\uB9AD]
     \uCDE8\uC18C"
   objectInteractionText: "[E] \uC0C1\uD638\uC791\uC6A9\n[Q] \uAC74\uCD95\n[F] \uD574\uCCB4
     \uBAA8\uB4DC"
@@ -10770,7 +10772,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 617.90234, y: 0, z: 0, w: 0}
+  m_margin: {x: 425.94165, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -12325,6 +12327,63 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1 &682627895
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 682627897}
+  - component: {fileID: 682627896}
+  m_Layer: 0
+  m_Name: PowerConnectionController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &682627896
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 682627895}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 850fc7bf3734c8b4186da0a8d25318d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PowerConnectionController
+  maxConnectionDistance: 6
+  selectableLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  cablePrefab: {fileID: 2865437753144046011, guid: 099acb79226ba8a479ced2cebe8335e5, type: 3}
+  cableParent: {fileID: 0}
+  previewLine: {fileID: 0}
+  previewWidth: 0.06
+  previewColor: {r: 0.95643735, g: 1, b: 0.10196078, a: 1}
+  previewMaterial: {fileID: 0}
+  previewSortingOrderOffset: 1
+  modeBorderUI: {fileID: 0}
+  showDebugLog: 1
+--- !u!4 &682627897
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 682627895}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -1.3329899, y: 0.047130004, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1508564433}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &692681879
 GameObject:
   m_ObjectHideFlags: 0
@@ -14621,13 +14680,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 1099462682}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1a186972a6a7e194d89dd9e29c18e9e1, type: 3}
+  m_Script: {fileID: 11500000, guid: 401c58173d93ff14b9bb7d161aa6ec38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModeBorderUI
   borderImage: {fileID: 1099462684}
   noneColor: {r: 1, g: 1, b: 1, a: 0}
   buildColor: {r: 0.3, g: 0.7, b: 1, a: 0.35}
-  dismantleColor: {r: 1, g: 0.627451, b: 0.25098038, a: 0.35}
+  dismantleColor: {r: 1, g: 0.5160672, b: 0.25098038, a: 0.35}
+  powerColor: {r: 1, g: 0.92169636, b: 0.10196078, a: 0.34901962}
 --- !u!1 &1108893658
 GameObject:
   m_ObjectHideFlags: 0
@@ -15480,6 +15540,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingMenuUI
   root: {fileID: 1308659510}
   buildingPlacer: {fileID: 428975964}
+  powerConnectionController: {fileID: 682627896}
   categoryContainer: {fileID: 1478042474}
   categoryButtonPrefab: {fileID: 7083029963103081041, guid: d6ccb2e720301c041a73b02989a463e9, type: 3}
   buildingContainer: {fileID: 1715686891}
@@ -16758,6 +16819,39 @@ MonoBehaviour:
   m_Spacing: {x: 8, y: 8}
   m_Constraint: 2
   m_ConstraintCount: 6
+--- !u!1 &1508564432
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1508564433}
+  m_Layer: 0
+  m_Name: GameSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1508564433
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1508564432}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.65792, y: 0.18455, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 179764013}
+  - {fileID: 682627897}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1510862337
 GameObject:
   m_ObjectHideFlags: 0
@@ -21322,7 +21416,7 @@ SceneRoots:
   - {fileID: 360671684}
   - {fileID: 1738785178}
   - {fileID: 33896578}
+  - {fileID: 1508564433}
   - {fileID: 1939609930}
   - {fileID: 1313433862}
   - {fileID: 2117576647}
-  - {fileID: 179764013}
