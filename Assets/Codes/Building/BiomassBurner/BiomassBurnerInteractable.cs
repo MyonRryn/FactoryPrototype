@@ -1,17 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// 바이오매스 연소기에 E로 접근해서
-/// 기존 상자 UI를 재사용해 연료를 넣고 빼게 해.
+/// 바이오매스 연소기에 붙여서
+/// E 키로 발전기 전용 UI를 열게 해.
 /// </summary>
 public class BiomassBurnerInteractable
     : ProximityInteractableBehaviour
 {
     [SerializeField]
-    private BuildingInventory fuelInventory;
-
-    [SerializeField]
-    private ChestUIController chestUI;
+    private GeneratorUIController generatorUI;
 
     private BuildingInstance buildingInstance;
 
@@ -47,28 +44,22 @@ public class BiomassBurnerInteractable
     {
         ResolveReferences();
 
-        if (fuelInventory == null)
+        if (generatorUI == null)
         {
             Debug.LogWarning(
-                "[BiomassBurner] " +
-                "BuildingInventory가 없어."
+                "씬에 GeneratorUIController가 없어."
             );
 
             return;
         }
 
-        if (chestUI == null)
-        {
-            Debug.LogWarning(
-                "[BiomassBurner] " +
-                "씬에 ChestUIController가 없어."
-            );
+        GameObject targetBuilding =
+            buildingInstance != null
+                ? buildingInstance.gameObject
+                : gameObject;
 
-            return;
-        }
-
-        chestUI.Open(
-            fuelInventory,
+        generatorUI.Open(
+            targetBuilding,
             playerInventory
         );
     }
@@ -76,20 +67,6 @@ public class BiomassBurnerInteractable
 
     private void ResolveReferences()
     {
-        if (fuelInventory == null)
-        {
-            fuelInventory =
-                GetComponent<BuildingInventory>();
-
-            if (fuelInventory == null)
-            {
-                fuelInventory =
-                    GetComponentInChildren<
-                        BuildingInventory
-                    >(true);
-            }
-        }
-
         if (buildingInstance == null)
         {
             buildingInstance =
@@ -104,11 +81,11 @@ public class BiomassBurnerInteractable
             }
         }
 
-        if (chestUI == null)
+        if (generatorUI == null)
         {
-            chestUI =
+            generatorUI =
                 FindFirstObjectByType<
-                    ChestUIController
+                    GeneratorUIController
                 >();
         }
     }

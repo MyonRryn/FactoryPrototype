@@ -83,6 +83,17 @@ public class BiomassBurner : MonoBehaviour
     public float RemainingBurnTime =>
         Mathf.Max(0f, remainingBurnTime);
 
+    public float CurrentFuelBurnDuration =>
+        currentFuel != null
+            ? Mathf.Max(0.05f, currentFuel.burnSeconds)
+            : 0f;
+
+    public BuildingInventory FuelInventory =>
+        fuelInventory;
+
+    public PowerNode PowerNode =>
+        powerNode;
+
 
     private void Awake()
     {
@@ -185,6 +196,78 @@ public class BiomassBurner : MonoBehaviour
                 SetProducing(false);
             }
         }
+    }
+
+
+    public bool IsFuel(ItemData itemData)
+    {
+        if (itemData == null)
+        {
+            return false;
+        }
+
+        if (!fuelItemsResolved)
+        {
+            ResolveFuelItems();
+        }
+
+        for (int i = 0; i < fuels.Count; i++)
+        {
+            FuelDefinition fuel = fuels[i];
+
+            if (fuel == null ||
+                fuel.itemData == null)
+            {
+                continue;
+            }
+
+            if (ItemDataIdentity.Same(
+                    fuel.itemData,
+                    itemData))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+    public float GetFuelBurnSeconds(
+        ItemData itemData)
+    {
+        if (itemData == null)
+        {
+            return 0f;
+        }
+
+        if (!fuelItemsResolved)
+        {
+            ResolveFuelItems();
+        }
+
+        for (int i = 0; i < fuels.Count; i++)
+        {
+            FuelDefinition fuel = fuels[i];
+
+            if (fuel == null ||
+                fuel.itemData == null)
+            {
+                continue;
+            }
+
+            if (ItemDataIdentity.Same(
+                    fuel.itemData,
+                    itemData))
+            {
+                return Mathf.Max(
+                    0.05f,
+                    fuel.burnSeconds
+                );
+            }
+        }
+
+        return 0f;
     }
 
 
