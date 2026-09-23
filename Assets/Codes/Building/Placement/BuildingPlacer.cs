@@ -1150,7 +1150,8 @@ public class BuildingPlacer : MonoBehaviour
 
         Direction outputDirection = GetDirectionFromRotationIndex(rotationIndex);
 
-        if (minerOutput != null)
+        if (minerOutput != null &&
+            (minerBuilding == null || minerBuilding.SupportsConveyorOutput))
         {
             minerOutput.InitializeOutput(
                 anchorCell,

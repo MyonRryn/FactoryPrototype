@@ -1664,7 +1664,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 1375, y: 540}
+  m_AnchoredPosition: {x: 1475, y: 490}
   m_SizeDelta: {x: 300, y: 500}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &290100692
@@ -10372,7 +10372,7 @@ MonoBehaviour:
   defaultBuildingColliderOffset: {x: 0, y: 0}
   defaultHubPartColliderSize: {x: 0.9, y: 0.9}
   defaultHubPartColliderOffset: {x: 0, y: 0}
-  modeBorderUI: {fileID: 1099462686}
+  modeBorderUI: {fileID: 0}
   buildingCostUI: {fileID: 1153855881}
 --- !u!4 &428975965
 Transform:
@@ -15623,30 +15623,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 1099462682}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 401c58173d93ff14b9bb7d161aa6ec38, type: 3}
+  m_Script: {fileID: 11500000, guid: 1a186972a6a7e194d89dd9e29c18e9e1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ModeBorderUI
   borderImage: {fileID: 1099462684}
-  noneColor:
-    r: 1
-    g: 1
-    b: 1
-    a: 0
-  buildColor:
-    r: 0.3
-    g: 0.7
-    b: 1
-    a: 0.35
-  dismantleColor:
-    r: 1
-    g: 0.65770733
-    b: 0.25098038
-    a: 0.35
-  powerColor:
-    r: 1
-    g: 0.92169636
-    b: 0.10196078
-    a: 0.34901962
+  noneColor: {r: 1, g: 1, b: 1, a: 0}
+  buildColor: {r: 0.3, g: 0.7, b: 1, a: 0.35}
+  dismantleColor: {r: 1, g: 0.49768773, b: 0.25098038, a: 0.35}
+  powerColor: {r: 0.9528302, g: 0.7102011, b: 0.049439307, a: 0.25}
 --- !u!1 &1108893658
 GameObject:
   m_ObjectHideFlags: 0
@@ -21856,7 +21840,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -400, y: -290}
+  m_AnchoredPosition: {x: -500, y: -240}
   m_SizeDelta: {x: 40, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1962267787

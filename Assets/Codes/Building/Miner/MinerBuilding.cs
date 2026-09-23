@@ -1,55 +1,94 @@
 using UnityEngine;
 
+public enum MinerMode
+{
+    // 기존 프리팹과의 직렬화 호환을 위해 0번은 반드시 Powered로 유지해.
+    Powered = 0,
+    Temporary = 1
+}
+
 /// <summary>
 /// 채굴기의 플레이어 상호작용용 래퍼야.
-/// MinerOutput이 함께 있으면 실제 생산/저장은 MinerOutput 하나만 담당해서
-/// 생산이 이중으로 진행되지 않게 해.
-/// MinerOutput이 없는 구형 프리팹에서는 기존 자체 생산 방식을 유지해.
+///
+/// Powered:
+/// - MinerOutput이 있으면 실제 생산/저장/컨베이어 출력은 MinerOutput이 담당해.
+/// - PowerConsumer가 있으면 전력이 있어야 생산해.
+///
+/// Temporary:
+/// - 전력을 사용하지 않아.
+/// - MinerOutput을 사용하지 않고 MinerBuilding 내부 저장소에만 쌓아.
+/// - 컨베이어 출력이 없어.
+/// - 플레이어가 직접 회수해야 해.
 /// </summary>
 public class MinerBuilding : MonoBehaviour
 {
+    [Header("Mode")]
+    [SerializeField] private MinerMode minerMode = MinerMode.Powered;
+
     [Header("References")]
     [SerializeField] private MinerOutput minerOutput;
     [SerializeField] private PowerConsumer powerConsumer;
 
-    [Header("Production Fallback")]
+    [Header("Local Production / Temporary Miner")]
+    [Tooltip("Temporary 모드 또는 MinerOutput이 없는 fallback 채굴기의 생산 간격이야.")]
     [SerializeField] private ItemData producedItem;
-    [SerializeField] private float productionInterval = 1f;
+    [SerializeField] private float productionInterval = 5f;
     [SerializeField] private int productionAmount = 1;
 
-    [Header("Storage Fallback")]
-    [SerializeField] private int maxStorageAmount = 100;
+    [Header("Local Storage / Temporary Miner")]
+    [SerializeField] private int maxStorageAmount = 20;
 
     private int storedAmount;
     private float productionTimer;
 
+    public MinerMode Mode => minerMode;
+    public bool IsTemporary => minerMode == MinerMode.Temporary;
+
+    /// <summary>
+    /// BuildingPlacer가 MinerOutput을 초기화해도 되는지 판단할 때 사용해.
+    /// Temporary는 항상 false야.
+    /// </summary>
+    public bool SupportsConveyorOutput =>
+        minerMode == MinerMode.Powered && minerOutput != null;
+
+    private bool UsesExternalOutput => SupportsConveyorOutput;
+
     public ItemData ProducedItem =>
-        minerOutput != null ? minerOutput.OutputItem : producedItem;
+        UsesExternalOutput ? minerOutput.OutputItem : producedItem;
 
     public int StoredAmount =>
-        minerOutput != null ? minerOutput.StoredAmount : storedAmount;
+        UsesExternalOutput ? minerOutput.StoredAmount : storedAmount;
 
     public int MaxStorageAmount =>
-        minerOutput != null ? minerOutput.StorageCapacity : maxStorageAmount;
+        UsesExternalOutput ? minerOutput.StorageCapacity : maxStorageAmount;
 
     public float ProductionInterval =>
-        minerOutput != null ? minerOutput.SecondsPerOutput : Mathf.Max(0.05f, productionInterval);
+        UsesExternalOutput
+            ? minerOutput.SecondsPerOutput
+            : Mathf.Max(0.05f, productionInterval);
 
     public int ProductionAmount => Mathf.Max(1, productionAmount);
 
     public float NormalizedProductionProgress =>
-        minerOutput != null
+        UsesExternalOutput
             ? minerOutput.NormalizedProductionProgress
             : Mathf.Clamp01(productionTimer / ProductionInterval);
 
     private void Awake()
     {
         ResolveReferences();
+        ApplyMode();
+    }
+
+    private void OnEnable()
+    {
+        ResolveReferences();
+        ApplyMode();
     }
 
     private void OnDisable()
     {
-        if (minerOutput == null && powerConsumer != null)
+        if (powerConsumer != null)
         {
             powerConsumer.SetPowerDemand(false);
         }
@@ -57,34 +96,53 @@ public class MinerBuilding : MonoBehaviour
 
     private void Update()
     {
-        // MinerOutput이 있으면 전력 수요와 실제 생산 모두 그쪽에서 담당해.
-        if (minerOutput != null)
+        // 정식 채굴기는 MinerOutput이 실제 생산을 담당해.
+        if (UsesExternalOutput)
         {
             return;
         }
 
-        bool wantsPower =
+        bool canProduce =
             producedItem != null &&
             storedAmount < maxStorageAmount;
 
-        if (powerConsumer != null)
+        if (!canProduce)
         {
-            powerConsumer.SetPowerDemand(wantsPower);
-
-            if (!wantsPower || !powerConsumer.HasPower)
+            // 정식 채굴기의 fallback 상태라면 수요도 내려줘.
+            if (minerMode == MinerMode.Powered && powerConsumer != null)
             {
-                return;
+                powerConsumer.SetPowerDemand(false);
             }
-        }
-        else if (!wantsPower)
-        {
+
             return;
         }
 
-        ProduceFallback();
+        if (minerMode == MinerMode.Powered)
+        {
+            // 정식 채굴기인데 MinerOutput이 없는 구형 프리팹용 fallback이야.
+            if (powerConsumer != null)
+            {
+                powerConsumer.SetPowerDemand(true);
+
+                if (!powerConsumer.HasPower)
+                {
+                    return;
+                }
+            }
+        }
+        else
+        {
+            // 임시 채굴기는 어떤 경우에도 전력을 요구하지 않아.
+            if (powerConsumer != null)
+            {
+                powerConsumer.SetPowerDemand(false);
+            }
+        }
+
+        ProduceLocal();
     }
 
-    private void ProduceFallback()
+    private void ProduceLocal()
     {
         if (storedAmount >= maxStorageAmount)
         {
@@ -108,8 +166,9 @@ public class MinerBuilding : MonoBehaviour
     {
         producedItem = item;
         ResolveReferences();
+        ApplyMode();
 
-        if (minerOutput != null)
+        if (UsesExternalOutput)
         {
             minerOutput.SetOutputItem(item);
         }
@@ -125,7 +184,7 @@ public class MinerBuilding : MonoBehaviour
 
         ResolveReferences();
 
-        if (minerOutput != null)
+        if (UsesExternalOutput)
         {
             int collected = minerOutput.CollectTo(inventory);
 
@@ -143,6 +202,12 @@ public class MinerBuilding : MonoBehaviour
             return;
         }
 
+        if (producedItem == null)
+        {
+            Debug.LogWarning("채굴기의 생산 아이템이 설정되지 않았어.");
+            return;
+        }
+
         inventory.AddItem(producedItem, storedAmount);
         Debug.Log("채굴기 회수: " + producedItem + " +" + storedAmount);
         storedAmount = 0;
@@ -151,8 +216,8 @@ public class MinerBuilding : MonoBehaviour
     public void PrintStorage()
     {
         Debug.Log(
-            "채굴기 저장량: " +
-            StoredAmount + " / " + MaxStorageAmount
+            (IsTemporary ? "임시 채굴기" : "채굴기") +
+            " 저장량: " + StoredAmount + " / " + MaxStorageAmount
         );
     }
 
@@ -163,6 +228,11 @@ public class MinerBuilding : MonoBehaviour
             minerOutput = GetComponent<MinerOutput>();
         }
 
+        if (minerOutput == null)
+        {
+            minerOutput = GetComponentInChildren<MinerOutput>(true);
+        }
+
         if (powerConsumer == null)
         {
             powerConsumer = GetComponent<PowerConsumer>();
@@ -171,6 +241,26 @@ public class MinerBuilding : MonoBehaviour
         if (powerConsumer == null)
         {
             powerConsumer = GetComponentInParent<PowerConsumer>();
+        }
+
+        if (powerConsumer == null)
+        {
+            powerConsumer = GetComponentInChildren<PowerConsumer>(true);
+        }
+    }
+
+    private void ApplyMode()
+    {
+        // Temporary 프리팹을 기존 Miner에서 복제했더라도
+        // MinerOutput이 독립적으로 생산하지 못하게 막아.
+        if (minerOutput != null)
+        {
+            minerOutput.enabled = minerMode == MinerMode.Powered;
+        }
+
+        if (minerMode == MinerMode.Temporary && powerConsumer != null)
+        {
+            powerConsumer.SetPowerDemand(false);
         }
     }
 
@@ -180,21 +270,9 @@ public class MinerBuilding : MonoBehaviour
         productionInterval = Mathf.Max(0.05f, productionInterval);
         productionAmount = Mathf.Max(1, productionAmount);
         maxStorageAmount = Mathf.Max(1, maxStorageAmount);
+        storedAmount = Mathf.Clamp(storedAmount, 0, maxStorageAmount);
 
-        if (minerOutput == null)
-        {
-            minerOutput = GetComponent<MinerOutput>();
-        }
-
-        if (powerConsumer == null)
-        {
-            powerConsumer = GetComponent<PowerConsumer>();
-        }
-
-        if (powerConsumer == null)
-        {
-            powerConsumer = GetComponentInParent<PowerConsumer>();
-        }
+        ResolveReferences();
     }
 #endif
 }

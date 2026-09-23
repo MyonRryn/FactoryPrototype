@@ -14,11 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingCatalog
   buildings:
   - {fileID: 11400000, guid: 0d5489f08d120c54e9e3860683757f05, type: 2}
-  - {fileID: 11400000, guid: 854776314fec5994ab602bdfc54ef5ec, type: 2}
+  - {fileID: 11400000, guid: 09af5df0fc5e315468e6b2f66b0a3d57, type: 2}
   - {fileID: 11400000, guid: be873a9d9c3b5854faee559defa8c589, type: 2}
   - {fileID: 11400000, guid: d3cbafc692974124a84bf270a8b2bdfd, type: 2}
   - {fileID: 11400000, guid: dbf5e1824fa6bf643be78645ae26d9c4, type: 2}
   - {fileID: 11400000, guid: f5e9d0ceb71fb4a4d939bd6a42076e57, type: 2}
+  - {fileID: 11400000, guid: 854776314fec5994ab602bdfc54ef5ec, type: 2}
   - {fileID: 11400000, guid: 96eef25ed2e393443a93c4edb833fb49, type: 2}
   - {fileID: 11400000, guid: bfaeb0e63ef681640b1f37fdd3cf75a2, type: 2}
   - {fileID: 11400000, guid: 828e7081d92b0e74f934d8b7455a0777, type: 2}

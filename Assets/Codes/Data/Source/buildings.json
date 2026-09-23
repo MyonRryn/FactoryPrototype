@@ -22,7 +22,7 @@
           "amount": 10
         }
       ],
-      "categoryOrder": 0,
+      "categoryOrder": 1,
       "unlockResearchId": "basic_mining"
     },
     {
@@ -264,6 +264,29 @@
       ],
       "categoryOrder": 2,
       "unlockResearchId": "basic_power"
+    },
+    {
+      "id": "tempminer",
+      "name": "임시 채굴기",
+      "category": "채굴",
+      "displayOrder": 0,
+      "prefabId": "TempMiner",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "requireResourceOnAnchor": true,
+      "allowRotation": false,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 2
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 2
+        }
+      ],
+      "categoryOrder": 0
     }
   ]
 }

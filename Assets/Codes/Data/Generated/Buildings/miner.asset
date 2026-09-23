@@ -15,7 +15,7 @@ MonoBehaviour:
   buildingId: miner
   buildingName: "\uCC44\uAD74\uAE30"
   category: "\uCC44\uAD74"
-  categoryOrder: 0
+  categoryOrder: 1
   displayOrder: 0
   quickSlot: 0
   prefab: {fileID: 8212285052874463210, guid: d4af3711578e07441a9e7d28b8d1a221, type: 3}

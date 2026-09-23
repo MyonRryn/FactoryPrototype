@@ -1,0 +1,29 @@
+{
+  "id": "temporary_miner",
+  "name": "임시 채굴기",
+  "category": "채굴",
+  "displayOrder": 0,
+  "prefabId": "TemporaryMiner",
+  "iconId": "",
+  "footprintWidth": 1,
+  "footprintHeight": 1,
+  "requireResourceOnAnchor": true,
+  "allowRotation": false,
+  "costs": [
+    {
+      "itemId": "iron_plate",
+      "amount": 2
+    },
+    {
+      "itemId": "iron_rod",
+      "amount": 2
+    },
+    {
+      "itemId": "concrete",
+      "amount": 1
+    }
+  ],
+  "categoryOrder": 0,
+  "quickSlot": 0,
+  "description": "전력과 물류 연결 없이 광물을 천천히 채굴해 내부에 저장한다."
+}

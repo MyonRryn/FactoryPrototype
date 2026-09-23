@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8bb7c508086dd4b93eac2d70ba4ac8, type: 3}
+  m_Name: tempminer
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: tempminer
+  buildingName: "\uC784\uC2DC \uCC44\uAD74\uAE30"
+  category: "\uCC44\uAD74"
+  categoryOrder: 0
+  displayOrder: 0
+  quickSlot: 0
+  prefab: {fileID: 8212285052874463210, guid: 72732fd150f789b468e0dc4c91ebcf42, type: 3}
+  icon: {fileID: 840820458954600477, guid: 21db9743e2b37d44985cb89204d6925f, type: 3}
+  footprintSize: {x: 1, y: 1}
+  requireResourceOnAnchor: 1
+  allowRotation: 0
+  costs:
+  - item: {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
+    amount: 2
+  unlockResearchId: 
+  unlockTier: 0
+  description: 
