@@ -1,0 +1,28 @@
+{
+  "id": "accurate_circuit_electric_constructor",
+  "name": "정밀 기판",
+  "machineId": [
+    "electricconstructor"
+  ],
+  "duration": 6.0,
+  "inputs": [
+    {
+      "itemId": "circuit",
+      "amount": 1
+    },
+    {
+      "itemId": "copper_wire",
+      "amount": 3
+    },
+    {
+      "itemId": "accurate_part",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "accurate_circuit",
+      "amount": 1
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "frame_beginning_constructor",
+  "name": "프레임",
+  "machineId": [
+    "beginningconstructor"
+  ],
+  "duration": 12.0,
+  "inputs": [
+    {
+      "itemId": "iron_rod",
+      "amount": 2
+    },
+    {
+      "itemId": "screws",
+      "amount": 6
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "frame",
+      "amount": 1
+    }
+  ]
+}

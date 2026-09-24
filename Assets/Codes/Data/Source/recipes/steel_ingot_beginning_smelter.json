@@ -1,0 +1,24 @@
+{
+  "id": "steel_ingot_beginning_smelter",
+  "name": "강철 주괴",
+  "machineId": [
+    "beginningsmelter"
+  ],
+  "duration": 3,
+  "inputs": [
+    {
+      "itemId": "iron_ore",
+      "amount": 1
+    },
+    {
+      "itemId": "coal",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "steel_ingot",
+      "amount": 1
+    }
+  ]
+}

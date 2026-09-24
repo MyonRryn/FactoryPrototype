@@ -1,0 +1,24 @@
+{
+  "id": "circuit_beginning_constructor",
+  "name": "회로 기판",
+  "machineId": [
+    "beginningconstructor"
+  ],
+  "duration": 4.0,
+  "inputs": [
+    {
+      "itemId": "copper_wire",
+      "amount": 2
+    },
+    {
+      "itemId": "copper_plate",
+      "amount": 1
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "circuit",
+      "amount": 1
+    }
+  ]
+}

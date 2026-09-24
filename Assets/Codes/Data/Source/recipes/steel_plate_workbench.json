@@ -1,0 +1,20 @@
+{
+  "id": "steel_plate_workbench",
+  "name": "강판",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 1.5,
+  "inputs": [
+    {
+      "itemId": "steel_ingot",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "steel_plate",
+      "amount": 3
+    }
+  ]
+}

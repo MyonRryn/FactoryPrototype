@@ -1,0 +1,24 @@
+{
+  "id": "accurate_part_workbench",
+  "name": "정밀 부품",
+  "machineId": [
+    "workbench"
+  ],
+  "duration": 3.0,
+  "inputs": [
+    {
+      "itemId": "circuit",
+      "amount": 1
+    },
+    {
+      "itemId": "copper_wire",
+      "amount": 3
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "accurate_part",
+      "amount": 1
+    }
+  ]
+}
