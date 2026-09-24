@@ -176,6 +176,14 @@
       "maxStack": 200,
       "iconId": "item_steelingot",
       "worldSpriteId": "item_steelingot"
+    },
+    {
+      "id": "speed_wire",
+      "name": "고속 전선",
+      "category": "component",
+      "maxStack": 200,
+      "iconId": "item_speedwire",
+      "worldSpriteId": "item_speedwire"
     }
   ]
 }

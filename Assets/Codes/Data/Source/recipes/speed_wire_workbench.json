@@ -1,0 +1,20 @@
+{
+  "id": "speed_wire_workbench",
+  "name": "고속 전선",
+  "machineId": [
+    "constructor"
+  ],
+  "duration": 3.0,
+  "inputs": [
+    {
+      "itemId": "gold_ingot",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "speed_wire",
+      "amount": 6
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "speed_wire_electric_constructor",
+  "name": "고속 전선",
+  "machineId": [
+    "electric_constructor"
+  ],
+  "duration": 6.0,
+  "inputs": [
+    {
+      "itemId": "gold_ingot",
+      "amount": 2
+    }
+  ],
+  "outputs": [
+    {
+      "itemId": "speed_wire",
+      "amount": 6
+    }
+  ]
+}
