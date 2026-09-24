@@ -287,6 +287,62 @@
         }
       ],
       "categoryOrder": 0
+    },
+    {
+      "id": "beginningconstructor",
+      "name": "초급 제작기",
+      "category": "제작",
+      "displayOrder": 0,
+      "prefabId": "BeginningConstructor",
+      "iconId": "",
+      "footprintWidth": 3,
+      "footprintHeight": 2,
+      "requireResourceOnAnchor": false,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 15
+        },
+        {
+          "itemId": "frame",
+          "amount": 5
+        },
+        {
+          "itemId": "screws",
+          "amount": 20
+        }
+      ],
+      "categoryOrder": 4,
+      "unlockResearchId": "hub_extendtion_1"
+    },
+    {
+      "id": "electricconstructor",
+      "name": "전자 제작기",
+      "category": "제작",
+      "displayOrder": 0,
+      "prefabId": "ElectricConstructor",
+      "iconId": "",
+      "footprintWidth": 3,
+      "footprintHeight": 3,
+      "requireResourceOnAnchor": false,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "reinforced_plate",
+          "amount": 10
+        },
+        {
+          "itemId": "circuit",
+          "amount": 5
+        },
+        {
+          "itemId": "cable",
+          "amount": 10
+        }
+      ],
+      "categoryOrder": 5,
+      "unlockResearchId": "electric_produce"
     }
   ]
 }
