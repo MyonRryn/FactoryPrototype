@@ -19,7 +19,7 @@
       "unlockFeatureIds": [],
       "unlockTier": 0,
       "iconId": "",
-      "description": "기초적인 채굴과 자동 생산 설비를 해금해."
+      "description": "기초적인 채굴과 자동 생산 설비를 해금합니다."
     },
     {
       "id": "basic_power",
@@ -28,9 +28,9 @@
       "displayOrder": 1,
       "rechargeSeconds": 600,
       "requirements": [
-        { "itemId": "iron_plate", "amount": 100 },
-        { "itemId": "iron_rod", "amount": 100 },
-        { "itemId": "copper_wire", "amount": 100 }
+        { "itemId": "iron_plate", "amount": 20 },
+        { "itemId": "iron_rod", "amount": 40 },
+        { "itemId": "copper_wire", "amount": 50 }
       ],
       "unlockBuildingIds": [
         "biomass_burner",
@@ -42,7 +42,7 @@
       ],
       "unlockTier": 0,
       "iconId": "",
-      "description": "바이오매스 연소기를 사용할 수 있게 해."
+      "description": "바이오매스 연소기를 사용할 수 있습니다."
     },
     {
       "id": "basic_exploration",
@@ -60,7 +60,7 @@
       ],
       "unlockTier": 0,
       "iconId": "",
-      "description": "주변 자원을 탐색하는 스캔 기능을 해금해."
+      "description": "주변 자원을 탐색하는 스캔 기능을 해금합니다."
     },
     {
       "id": "hub_expansion_1",
@@ -81,7 +81,7 @@
       ],
       "unlockTier": 0,
       "iconId": "",
-      "description": "허브를 확장하고 플레이어 인벤토리 칸을 6칸 늘려."
+      "description": "허브를 확장하고 플레이어 인벤토리 칸을 6칸 늘립니다."
     },
     {
       "id": "tier_2",
@@ -100,7 +100,7 @@
       ],
       "unlockTier": 2,
       "iconId": "",
-      "description": "2티어 연구와 콘텐츠를 해금해."
+      "description": "2티어 연구와 콘텐츠를 해금합니다."
     }
   ]
 }

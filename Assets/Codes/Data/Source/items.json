@@ -85,7 +85,7 @@
       "id": "screws",
       "name": "나사",
       "category": "component",
-      "maxStack": 300,
+      "maxStack": 400,
       "iconId": "item_screws",
       "worldSpriteId": "item_screws"
     },
@@ -93,7 +93,7 @@
       "id": "copper_wire",
       "name": "구리 전선",
       "category": "component",
-      "maxStack": 200,
+      "maxStack": 400,
       "iconId": "item_copperwire",
       "worldSpriteId": "item_copperwire"
     },
@@ -117,7 +117,7 @@
       "id": "frame",
       "name": "프레임",
       "category": "component",
-      "maxStack": 200,
+      "maxStack": 100,
       "iconId": "item_frame",
       "worldSpriteId": "item_frame"
     },
@@ -125,7 +125,7 @@
       "id": "concrete",
       "name": "콘크리트",
       "category": "component",
-      "maxStack": 500,
+      "maxStack": 400,
       "iconId": "item_concrete",
       "worldSpriteId": "item_concrete"
     },
@@ -181,7 +181,7 @@
       "id": "speed_wire",
       "name": "고속 전선",
       "category": "component",
-      "maxStack": 200,
+      "maxStack": 400,
       "iconId": "item_speedwire",
       "worldSpriteId": "item_speedwire"
     }
