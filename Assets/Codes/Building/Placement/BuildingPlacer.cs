@@ -1515,8 +1515,14 @@ public class BuildingPlacer : MonoBehaviour
             BoxCollider2D collider =
                 hubPart.gameObject.AddComponent<BoxCollider2D>();
 
-            collider.size = defaultHubPartColliderSize;
-            collider.offset = defaultHubPartColliderOffset;
+            // 연소기는 위쪽 경계를 0.2칸 낮추고 아래쪽 경계는 유지해.
+            bool isBurner = hubPart is BiomassBurner;
+            collider.size = isBurner
+                ? new Vector2(0.9f, 0.7f)
+                : defaultHubPartColliderSize;
+            collider.offset = isBurner
+                ? new Vector2(0f, -0.1f)
+                : defaultHubPartColliderOffset;
             collider.isTrigger = false;
 
             colliders = new Collider2D[] { collider };

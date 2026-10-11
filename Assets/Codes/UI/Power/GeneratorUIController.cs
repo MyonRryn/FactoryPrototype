@@ -97,6 +97,12 @@ public class GeneratorUIController : MonoBehaviour
             return;
         }
 
+        if (Input.GetKeyDown(KeyCode.R) && burner != null &&
+            burner.PowerNode != null && burner.PowerNode.Network != null)
+        {
+            burner.PowerNode.Network.TryRestart();
+        }
+
         RefreshGeneratorState();
         RefreshFuelProgress();
     }
@@ -292,6 +298,11 @@ public class GeneratorUIController : MonoBehaviour
             stateText = "전력망 연결 안 됨";
             stateColor = stoppedColor;
         }
+        else if (network != null && network.IsTripped)
+        {
+            stateText = "과부하 정지 · [R] 재가동";
+            stateColor = stoppedColor;
+        }
         else if (burner.IsBurning)
         {
             stateText = "발전 중";
@@ -307,6 +318,13 @@ public class GeneratorUIController : MonoBehaviour
         {
             stateText = "연료 없음";
             stateColor = stoppedColor;
+        }
+
+        if (fuelHintText != null)
+        {
+            fuelHintText.text = network != null && network.IsTripped
+                ? "부하를 줄이거나 발전 용량·연료를 확보한 뒤 R로 재가동해."
+                : "연료만 투입할 수 있어.";
         }
 
         if (statusText != null)

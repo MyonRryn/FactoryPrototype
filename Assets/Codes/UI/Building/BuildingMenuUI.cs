@@ -97,6 +97,13 @@ public class BuildingMenuUI : MonoBehaviour
             return;
         }
 
+        // 일반 인벤토리는 모달 소유자가 아니므로 Q 창을 열 때 직접 닫아.
+        InventoryUI inventoryUI = FindFirstObjectByType<InventoryUI>();
+        if (inventoryUI != null)
+        {
+            inventoryUI.Close();
+        }
+
         if (buildingPlacer != null)
         {
             buildingPlacer.CancelCurrentMode();
@@ -397,3 +404,4 @@ public class BuildingMenuUI : MonoBehaviour
         buildingButtons.Clear();
     }
 }
+

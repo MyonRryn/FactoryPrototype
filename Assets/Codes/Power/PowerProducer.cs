@@ -11,13 +11,22 @@ public class PowerProducer : MonoBehaviour
     private bool isProducing = true;
 
     private PowerNode powerNode;
+    private BiomassBurner biomassBurner;
+
+    public bool IsTripped { get; private set; }
 
     public float MaxGeneration => maxGeneration;
 
     public float CurrentGeneration =>
-        isProducing ? maxGeneration : 0f;
+        isProducing && !IsTripped ? maxGeneration : 0f;
 
-    public bool IsProducing => isProducing;
+    public bool IsProducing => isProducing && !IsTripped;
+
+    // 재가동 판정은 실제 출력이 아닌, 연료가 준비된 발전 가능량으로 해.
+    public float AvailableGeneration => !isActiveAndEnabled ? 0f :
+        biomassBurner != null
+            ? (biomassBurner.CanGeneratePower ? maxGeneration : 0f)
+            : maxGeneration;
 
     public PowerNode PowerNode => powerNode;
 
@@ -25,6 +34,7 @@ public class PowerProducer : MonoBehaviour
     private void Awake()
     {
         powerNode = GetComponent<PowerNode>();
+        biomassBurner = GetComponent<BiomassBurner>();
     }
 
 
@@ -34,9 +44,25 @@ public class PowerProducer : MonoBehaviour
     /// </summary>
     public void SetProducing(bool value)
     {
-        isProducing = value;
+        isProducing = value && !IsTripped;
     }
 
+
+    internal void Trip()
+    {
+        IsTripped = true;
+        isProducing = false;
+        if (biomassBurner != null)
+            biomassBurner.StopForPowerTrip();
+    }
+
+    internal void ResetTrip()
+    {
+        IsTripped = false;
+        // 연소기는 다음 Update에서 연료와 수요를 확인하고 켜져.
+        if (biomassBurner == null)
+            isProducing = true;
+    }
 
     /// <summary>
     /// 발전기의 최대 발전량을 변경해.
@@ -47,3 +73,4 @@ public class PowerProducer : MonoBehaviour
         maxGeneration = Mathf.Max(0f, value);
     }
 }
+

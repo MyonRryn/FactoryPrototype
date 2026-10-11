@@ -69,6 +69,33 @@ public class BiomassBurner : MonoBehaviour
 
     public float GenerationMW => generationMW;
 
+    public bool CanGeneratePower
+    {
+        get
+        {
+            if (!isActiveAndEnabled)
+                return false;
+            if (currentFuel != null && remainingBurnTime > 0f)
+                return true;
+            if (fuelInventory == null)
+                return false;
+            if (!fuelItemsResolved)
+                ResolveFuelItems();
+            foreach (FuelDefinition fuel in fuels)
+            {
+                if (fuel != null && fuel.itemData != null &&
+                    fuelInventory.HasItem(fuel.itemData, 1))
+                    return true;
+            }
+            return false;
+        }
+    }
+
+    internal void StopForPowerTrip()
+    {
+        SetProducing(false);
+    }
+
     public bool IsBurning =>
         currentFuel != null &&
         remainingBurnTime > 0f &&
@@ -146,6 +173,14 @@ public class BiomassBurner : MonoBehaviour
             return;
         }
 
+
+        // 부하가 줄거나 전선을 다시 연결해도 수동 재가동 전에는 멈춰.
+        if (powerProducer.IsTripped ||
+            (powerNode.Network != null && powerNode.Network.IsTripped))
+        {
+            SetProducing(false);
+            return;
+        }
 
         // 전선조차 연결되지 않았다면 연료를 소모하지 않아.
         if (powerNode.ConnectionCount <= 0)
@@ -478,3 +513,4 @@ public class BiomassBurner : MonoBehaviour
     }
 #endif
 }
+

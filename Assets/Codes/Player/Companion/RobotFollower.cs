@@ -44,6 +44,7 @@ public sealed class RobotFollower : MonoBehaviour
     [Tooltip("원본 스프라이트가 오른쪽을 바라보고 있는지 설정해")]
     [SerializeField] private bool spriteFacesRight = true;
 
+    private PlayerMovement playerMovement;
     private Rigidbody2D rb;
     private Transform dockPoint;
     private bool followMovementActive;
@@ -149,7 +150,18 @@ public sealed class RobotFollower : MonoBehaviour
         }
 
         Vector2 moveDirection = offset / distance;
-        rb.linearVelocity = moveDirection * moveSpeed;
+        if (playerMovement == null || playerMovement.transform != player)
+        {
+            playerMovement = player.GetComponent<PlayerMovement>();
+        }
+
+        // 기존 씬의 속도 3 설정이 남아 있어도 플레이어를 따라잡을 수 있어.
+        float followSpeed = playerMovement != null
+            ? Mathf.Max(moveSpeed, playerMovement.MoveSpeed * 1.2f)
+            : moveSpeed;
+        float approachSpeed = Mathf.Max(0f, distance - stopDistance) /
+                              Time.fixedDeltaTime;
+        rb.linearVelocity = moveDirection * Mathf.Min(followSpeed, approachSpeed);
         UpdateSpriteDirection(moveDirection);
     }
 
@@ -412,3 +424,4 @@ public sealed class RobotFollower : MonoBehaviour
         );
     }
 }
+

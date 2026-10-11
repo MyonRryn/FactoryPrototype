@@ -23,6 +23,8 @@ public class PlayerMovement : MonoBehaviour
     [Header("Facing")]
     [SerializeField] private bool spriteFacesRightByDefault = true;
 
+    public float MoveSpeed => Mathf.Max(0f, moveSpeed);
+
     private Rigidbody2D rb;
     private Collider2D playerCollider;
 
