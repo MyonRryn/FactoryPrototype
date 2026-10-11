@@ -24,6 +24,7 @@ public class PlayerInteractionController : MonoBehaviour
     [SerializeField] private Grid grid;
     [SerializeField] private Camera worldCamera;
     [SerializeField] private BuildingPlacer buildingPlacer;
+    private PowerConnectionController powerConnectionController;
 
     [Header("Interaction")]
     [SerializeField] private KeyCode interactionKey = KeyCode.E;
@@ -68,6 +69,8 @@ public class PlayerInteractionController : MonoBehaviour
 
     private void Awake()
     {
+        powerConnectionController = FindFirstObjectByType<PowerConnectionController>();
+
         if (playerInventory == null)
         {
             playerInventory = GetComponent<PlayerInventory>();
@@ -158,7 +161,8 @@ public class PlayerInteractionController : MonoBehaviour
 
         // 건축/해체 모드에서는 E 상호작용과 채굴을 완전히 막아.
         // 모드 중 기존 자동 채굴이 남아 있었다면 즉시 해제해.
-        if (buildingPlacer != null && buildingPlacer.BlocksPlayerInteraction)
+        if ((buildingPlacer != null && buildingPlacer.BlocksPlayerInteraction) ||
+            (powerConnectionController != null && powerConnectionController.IsConnectionMode))
         {
             CancelAutoMining();
             ResetMiningHold();
@@ -601,3 +605,4 @@ public class PlayerInteractionController : MonoBehaviour
         }
     }
 }
+

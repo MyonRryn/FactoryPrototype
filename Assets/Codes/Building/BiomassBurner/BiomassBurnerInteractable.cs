@@ -11,6 +11,16 @@ public class BiomassBurnerInteractable
     private GeneratorUIController generatorUI;
 
     private BuildingInstance buildingInstance;
+    public override bool SupportsAutomaticSelection => false;
+
+
+    public override bool ContainsPointer(Vector3 worldPosition)
+    {
+        // 충돌용 콜라이더나 근접 자동 선택으로 옆 칸까지 선택하지 않아.
+        Vector3 localPoint = transform.InverseTransformPoint(worldPosition);
+        return localPoint.x >= -0.5f && localPoint.x < 0.5f &&
+               localPoint.y >= -0.5f && localPoint.y < 0.5f;
+    }
 
 
     public override string InteractionName
@@ -53,13 +63,8 @@ public class BiomassBurnerInteractable
             return;
         }
 
-        GameObject targetBuilding =
-            buildingInstance != null
-                ? buildingInstance.gameObject
-                : gameObject;
-
         generatorUI.Open(
-            targetBuilding,
+            gameObject,
             playerInventory
         );
     }
@@ -71,14 +76,6 @@ public class BiomassBurnerInteractable
         {
             buildingInstance =
                 GetComponent<BuildingInstance>();
-
-            if (buildingInstance == null)
-            {
-                buildingInstance =
-                    GetComponentInParent<
-                        BuildingInstance
-                    >();
-            }
         }
 
         if (generatorUI == null)
@@ -98,3 +95,4 @@ public class BiomassBurnerInteractable
     }
 #endif
 }
+

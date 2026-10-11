@@ -114,7 +114,8 @@ public static class ProximityInteractableRegistry
                 continue;
             }
 
-            if (!candidate.CanInteract(playerInventory))
+            if (!candidate.SupportsAutomaticSelection ||
+                !candidate.CanInteract(playerInventory))
             {
                 continue;
             }
@@ -218,7 +219,8 @@ public static class ProximityInteractableRegistry
                 continue;
             }
 
-            if (!candidate.CanInteract(playerInventory))
+            if (!candidate.SupportsAutomaticSelection ||
+                !candidate.CanInteract(playerInventory))
             {
                 continue;
             }
@@ -258,3 +260,4 @@ public static class ProximityInteractableRegistry
         return dx <= range && dy <= range;
     }
 }
+

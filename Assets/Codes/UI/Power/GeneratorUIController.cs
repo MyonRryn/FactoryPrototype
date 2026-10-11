@@ -247,10 +247,7 @@ public class GeneratorUIController : MonoBehaviour
             return;
         }
 
-        string displayName =
-            targetBuilding != null
-                ? targetBuilding.name
-                : "발전기";
+        string displayName = "바이오매스 연소기";
 
         if (targetBuilding != null)
         {

@@ -53,6 +53,7 @@ public class BuildingPlacer : MonoBehaviour
     private int selectedRecipeIndex = -1;
     private int placementRotationIndex = 0;
     private GameObject ghostObject;
+    private PowerConnectionController powerConnectionController;
 
     private Vector3Int currentAnchorCell;
     private List<Vector3Int> currentFootprint = new List<Vector3Int>();
@@ -90,6 +91,24 @@ public class BuildingPlacer : MonoBehaviour
     private void Awake()
     {
         LoadCompiledBuildings();
+        ResolveModeControllers();
+    }
+
+    private void ResolveModeControllers()
+    {
+        if (modeBorderUI == null)
+            modeBorderUI = FindFirstObjectByType<ModeBorderUI>(FindObjectsInactive.Include);
+
+        if (powerConnectionController == null)
+            powerConnectionController = FindFirstObjectByType<PowerConnectionController>();
+    }
+
+    private void EndPowerConnectionMode()
+    {
+        ResolveModeControllers();
+
+        if (powerConnectionController != null && powerConnectionController.IsConnectionMode)
+            powerConnectionController.EndConnectionMode();
     }
 
     private void LoadCompiledBuildings()
@@ -146,6 +165,8 @@ public class BuildingPlacer : MonoBehaviour
         {
             CancelBuildMode();
         }
+
+        EndPowerConnectionMode();
 
         if (isDismantleMode)
         {
@@ -581,6 +602,8 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        EndPowerConnectionMode();
+
         if (isDismantleMode)
         {
             CancelDismantleMode();
@@ -612,6 +635,8 @@ public class BuildingPlacer : MonoBehaviour
 
     private void StartDismantleMode()
     {
+        EndPowerConnectionMode();
+
         if (isBuildMode)
         {
             CancelBuildMode();
@@ -664,6 +689,8 @@ public class BuildingPlacer : MonoBehaviour
 
     private void UpdateModeUI()
     {
+        ResolveModeControllers();
+
         if (modeBorderUI == null)
         {
             return;
@@ -1394,7 +1421,9 @@ public class BuildingPlacer : MonoBehaviour
         if (colliders.Length == 0 && addColliderIfMissing)
         {
             BoxCollider2D boxCollider = building.AddComponent<BoxCollider2D>();
-            boxCollider.size = defaultBuildingColliderSize;
+            boxCollider.size = building.GetComponent<BiomassBurner>() != null
+                ? Vector2.one
+                : defaultBuildingColliderSize;
             boxCollider.offset = defaultBuildingColliderOffset;
             boxCollider.isTrigger = false;
 

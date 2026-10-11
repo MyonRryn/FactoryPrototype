@@ -1,6 +1,9 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using System.Collections.Generic;
 
+[DefaultExecutionOrder(100)]
 public class PowerConnectionController : MonoBehaviour
 {
     [Header("Connection")]
@@ -54,6 +57,10 @@ public class PowerConnectionController : MonoBehaviour
 
     private bool isConnectionMode;
     private PowerNode selectedStartNode;
+    private BuildingPlacer buildingPlacer;
+    private Grid selectionGrid;
+    private int modeStartedFrame = -1;
+    private readonly List<RaycastResult> uiRaycastResults = new();
 
     public bool IsConnectionMode => isConnectionMode;
     public PowerNode SelectedStartNode => selectedStartNode;
@@ -61,6 +68,9 @@ public class PowerConnectionController : MonoBehaviour
 
     private void Awake()
     {
+        buildingPlacer = FindFirstObjectByType<BuildingPlacer>();
+        selectionGrid = FindFirstObjectByType<Grid>();
+
         if (modeBorderUI == null)
         {
             modeBorderUI = FindObjectOfType<ModeBorderUI>();
@@ -97,6 +107,15 @@ public class PowerConnectionController : MonoBehaviour
         if (!isConnectionMode)
             return;
 
+        if (buildingPlacer != null && buildingPlacer.BlocksPlayerInteraction)
+        {
+            EndConnectionMode();
+            return;
+        }
+
+        if (Time.frameCount == modeStartedFrame)
+            return;
+
         if (GameUIState.IsModalOpen ||
             GameUIState.IsPlayerInteractionBlockedThisFrame)
         {
@@ -115,8 +134,7 @@ public class PowerConnectionController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
-            if (EventSystem.current != null &&
-                EventSystem.current.IsPointerOverGameObject())
+            if (IsPointerOverUI())
             {
                 return;
             }
@@ -133,8 +151,15 @@ public class PowerConnectionController : MonoBehaviour
 
     public void BeginConnectionMode()
     {
+        if (buildingPlacer == null)
+            buildingPlacer = FindFirstObjectByType<BuildingPlacer>();
+
+        if (buildingPlacer != null)
+            buildingPlacer.CancelCurrentMode();
+
         isConnectionMode = true;
         selectedStartNode = null;
+        modeStartedFrame = Time.frameCount;
 
         HidePreview();
 
@@ -200,6 +225,9 @@ public class PowerConnectionController : MonoBehaviour
 
     private void TryHandleLeftClick()
     {
+        if (GameUIState.IsModalOpen || IsPointerOverUI())
+            return;
+
         PowerNode clickedNode = FindNodeUnderMouse();
 
         if (clickedNode == null)
@@ -412,246 +440,106 @@ public class PowerConnectionController : MonoBehaviour
     }
 
 
-    private PowerNode FindNodeUnderMouse()
+    private bool IsPointerOverUI()
     {
-        Camera cam = Camera.main;
-
-        if (cam == null)
-        {
-            if (showDebugLog)
-            {
-                Debug.LogWarning(
-                    "[Power] Main Camera를 찾지 못했어."
-                );
-            }
-
-            return null;
-        }
-
-        Vector3 mouseWorld =
-            cam.ScreenToWorldPoint(
-                Input.mousePosition
-            );
-
-        Vector2 point =
-            new Vector2(
-                mouseWorld.x,
-                mouseWorld.y
-            );
-
-
-        // 1차:
-        // 클릭 위치에 있는 모든 Collider를 검사.
-        Collider2D[] hits =
-            Physics2D.OverlapPointAll(
-                point,
-                selectableLayers
-            );
-
-        PowerNode bestNode = null;
-        float bestDistance = float.MaxValue;
-
-        if (hits != null)
-        {
-            for (int i = 0; i < hits.Length; i++)
-            {
-                Collider2D hit = hits[i];
-
-                if (hit == null)
-                    continue;
-
-                PowerNode node =
-                    FindPowerNodeFromCollider(hit);
-
-                if (node == null || !node.isActiveAndEnabled)
-                    continue;
-
-                float distance =
-                    Vector2.Distance(
-                        point,
-                        node.ConnectionPosition
-                    );
-
-                if (distance < bestDistance)
-                {
-                    bestDistance = distance;
-                    bestNode = node;
-                }
-            }
-        }
-
-
-        if (bestNode != null)
-        {
-            if (showDebugLog)
-            {
-                Debug.Log(
-                    $"[Power] PowerNode 감지(Collider): {bestNode.name}"
-                );
-            }
-
-            return bestNode;
-        }
-
-
-        // 2차:
-        // Collider에 걸리지 않았더라도,
-        // PowerNode가 속한 건물의 모든 SpriteRenderer 영역을 검사.
-        //
-        // 전신주처럼 점유/Collider는 1x1인데
-        // 실제 그림은 1x2인 경우에도 그림 아무 곳이나 클릭 가능.
-        PowerNode[] allNodes =
-            FindObjectsOfType<PowerNode>();
-
-        for (int i = 0; i < allNodes.Length; i++)
-        {
-            PowerNode node = allNodes[i];
-
-            if (node == null ||
-                !node.isActiveAndEnabled)
-            {
-                continue;
-            }
-
-            if (!IsPointInsideNodeVisual(
-                    node,
-                    point))
-            {
-                continue;
-            }
-
-            float distance =
-                Vector2.Distance(
-                    point,
-                    node.ConnectionPosition
-                );
-
-            if (distance < bestDistance)
-            {
-                bestDistance = distance;
-                bestNode = node;
-            }
-        }
-
-
-        if (bestNode != null)
-        {
-            if (showDebugLog)
-            {
-                Debug.Log(
-                    $"[Power] PowerNode 감지(Visual): {bestNode.name}"
-                );
-            }
-
-            return bestNode;
-        }
-
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                $"[Power] 클릭 위치 {point}에서 PowerNode를 찾지 못했어."
-            );
-        }
-
-        return null;
-    }
-
-
-    private bool IsPointInsideNodeVisual(
-        PowerNode node,
-        Vector2 point)
-    {
-        if (node == null)
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
             return false;
 
-
-        // BuildingInstance가 있다면 해당 건물 전체를 기준으로 보고,
-        // 없다면 PowerNode가 붙은 오브젝트 아래를 기준으로 해.
-        BuildingInstance building =
-            node.GetComponentInParent<BuildingInstance>();
-
-        Transform visualRoot =
-            building != null
-                ? building.transform
-                : node.transform;
-
-
-        SpriteRenderer[] renderers =
-            visualRoot.GetComponentsInChildren<SpriteRenderer>(
-                true
-            );
-
-        if (renderers == null ||
-            renderers.Length == 0)
+        // 현재 마우스 위치를 즉시 검사해서 EventSystem의 갱신 순서에 의존하지 않아.
+        PointerEventData pointer = new PointerEventData(eventSystem)
         {
-            return false;
-        }
+            position = Input.mousePosition
+        };
+        uiRaycastResults.Clear();
+        eventSystem.RaycastAll(pointer, uiRaycastResults);
 
-
-        for (int i = 0; i < renderers.Length; i++)
+        foreach (RaycastResult result in uiRaycastResults)
         {
-            SpriteRenderer renderer =
-                renderers[i];
-
-            if (renderer == null ||
-                !renderer.enabled ||
-                renderer.sprite == null)
-            {
-                continue;
-            }
-
-            Bounds bounds =
-                renderer.bounds;
-
-            if (point.x >= bounds.min.x &&
-                point.x <= bounds.max.x &&
-                point.y >= bounds.min.y &&
-                point.y <= bounds.max.y)
-            {
+            if (result.module is GraphicRaycaster)
                 return true;
-            }
         }
 
         return false;
     }
 
 
-    private PowerNode FindPowerNodeFromCollider(Collider2D hit)
+    private PowerNode FindNodeUnderMouse()
     {
-        if (hit == null)
+        Camera cam = Camera.main;
+        if (cam == null)
             return null;
 
-        // 1. Collider가 붙은 오브젝트 자체
-        PowerNode node =
-            hit.GetComponent<PowerNode>();
+        Vector3 point = cam.ScreenToWorldPoint(Input.mousePosition);
+        point.z = 0f;
+        if (selectionGrid == null)
+            selectionGrid = FindFirstObjectByType<Grid>();
 
-        if (node != null)
-            return node;
+        PowerNode bestNode = null;
+        int bestPriority = int.MaxValue;
+        float bestDistance = float.MaxValue;
 
-        // 2. Collider의 부모 계층
-        node =
-            hit.GetComponentInParent<PowerNode>();
-
-        if (node != null)
-            return node;
-
-        // 3. MOTE 건물 루트(BuildingInstance)를 찾은 뒤
-        //    그 건물 내부의 PowerNode 탐색.
-        //    Collider와 PowerNode가 서로 다른 자식에 있어도 동작해.
-        BuildingInstance building =
-            hit.GetComponentInParent<BuildingInstance>();
-
-        if (building != null)
+        foreach (PowerNode node in FindObjectsByType<PowerNode>(FindObjectsSortMode.None))
         {
-            node =
-                building.GetComponentInChildren<PowerNode>(true);
+            if (!node.isActiveAndEnabled ||
+                (selectableLayers.value & (1 << node.gameObject.layer)) == 0)
+                continue;
 
-            if (node != null)
-                return node;
+            int priority = GetPointerSelectionPriority(node, point);
+            if (priority < 0)
+                continue;
+
+            float distance = Vector2.Distance(point, node.ConnectionPosition);
+            if (priority < bestPriority ||
+                (priority == bestPriority && distance < bestDistance))
+            {
+                bestNode = node;
+                bestPriority = priority;
+                bestDistance = distance;
+            }
         }
 
-        return null;
+        return bestNode;
+    }
+
+
+    private int GetPointerSelectionPriority(PowerNode node, Vector3 point)
+    {
+        BiomassBurnerInteractable burner = node.GetComponent<BiomassBurnerInteractable>();
+        if (burner != null)
+            return burner.ContainsPointer(point) ? 0 : -1;
+
+        // 루트 건물은 모든 점유 칸에서 선택해. 허브의 자식 발전기는 위에서 따로 처리해.
+        BuildingInstance building = node.GetComponent<BuildingInstance>();
+        if (building != null && selectionGrid != null)
+        {
+            Vector3Int pointerCell = selectionGrid.WorldToCell(point);
+            foreach (Vector3Int cell in building.OccupiedCells)
+            {
+                if (cell == pointerCell)
+                    return 0;
+            }
+        }
+
+        // 전신주처럼 그림이 점유 칸보다 큰 건물도 그림 전체에서 선택해.
+        foreach (SpriteRenderer renderer in node.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (!renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.sprite == null)
+                continue;
+
+            Bounds bounds = renderer.bounds;
+            if (point.x >= bounds.min.x && point.x <= bounds.max.x &&
+                point.y >= bounds.min.y && point.y <= bounds.max.y)
+                return 1;
+        }
+
+        foreach (Collider2D collider in node.GetComponentsInChildren<Collider2D>(true))
+        {
+            if (collider.enabled && collider.gameObject.activeInHierarchy && collider.OverlapPoint(point))
+                return 2;
+        }
+
+        return -1;
     }
 
 

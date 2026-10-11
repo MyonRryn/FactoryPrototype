@@ -837,9 +837,28 @@ public class ProductionMachineUIController : MonoBehaviour
 
     private MachineStatus GetCurrentStatus()
     {
+        PowerConsumer consumer = targetBuilding != null
+            ? targetBuilding.GetComponent<PowerConsumer>()
+            : null;
+
+        bool isTemporaryMiner = viewType == MachineViewType.Miner &&
+            minerBuilding != null && minerBuilding.IsTemporary;
+
+        if (consumer != null && !isTemporaryMiner)
+        {
+            PowerNode node = consumer.PowerNode;
+            if (!consumer.isActiveAndEnabled || node == null ||
+                node.ConnectionCount == 0 || node.Network == null)
+                return MachineStatus.Blocked;
+
+            if (!consumer.HasPower)
+                return consumer.WantsPower ? MachineStatus.Blocked : MachineStatus.Waiting;
+        }
+
         if (viewType == MachineViewType.Miner)
         {
-            if (minerBuilding == null || minerBuilding.MaxStorageAmount <= 0)
+            if (minerBuilding == null || minerBuilding.ProducedItem == null ||
+                minerBuilding.MaxStorageAmount <= 0)
                 return MachineStatus.Blocked;
 
             return minerBuilding.StoredAmount >= minerBuilding.MaxStorageAmount
@@ -1150,3 +1169,4 @@ public class ProductionMachineUIController : MonoBehaviour
             Close();
     }
 }
+

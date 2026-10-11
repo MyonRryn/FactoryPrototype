@@ -16,6 +16,7 @@ public abstract class ProximityInteractableBehaviour : MonoBehaviour, IProximity
     [SerializeField] private float automaticPromptPadding = 0.15f;
 
     public abstract string InteractionName { get; }
+    public virtual bool SupportsAutomaticSelection => true;
 
     public Vector3 InteractionWorldPosition =>
         interactionPoint != null ? interactionPoint.position : transform.position;
@@ -112,3 +113,4 @@ public abstract class ProximityInteractableBehaviour : MonoBehaviour, IProximity
 
     public abstract void Interact(PlayerInventory playerInventory);
 }
+
