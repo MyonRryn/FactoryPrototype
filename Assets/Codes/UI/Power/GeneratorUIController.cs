@@ -49,6 +49,7 @@ public class GeneratorUIController : MonoBehaviour
     private BuildingInventory fuelInventory;
     private PlayerInventory playerInventory;
     private GameObject targetBuilding;
+    private int openedFrame = -1;
 
     public bool IsOpen =>
         root != null &&
@@ -80,6 +81,11 @@ public class GeneratorUIController : MonoBehaviour
     private void Update()
     {
         if (!IsOpen)
+        {
+            return;
+        }
+
+        if (Time.frameCount == openedFrame)
         {
             return;
         }
@@ -189,6 +195,8 @@ public class GeneratorUIController : MonoBehaviour
             root.SetActive(true);
         }
 
+        openedFrame = Time.frameCount;
+
         RefreshGeneratorState();
         RefreshFuelProgress();
     }
@@ -196,6 +204,11 @@ public class GeneratorUIController : MonoBehaviour
 
     public void Close()
     {
+        if (GameUIState.IsOwnedBy(this))
+        {
+            GameUIState.BlockPlayerInteractionForCurrentFrame();
+        }
+
         if (fuelGrid != null)
         {
             fuelGrid.Unbind();
@@ -471,3 +484,4 @@ public class GeneratorUIController : MonoBehaviour
         }
     }
 }
+

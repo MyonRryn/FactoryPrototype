@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class PowerConnectionController : MonoBehaviour
 {
@@ -84,6 +85,10 @@ public class PowerConnectionController : MonoBehaviour
                 ModeBorderUI.Mode.None
             );
         }
+
+        selectedStartNode = null;
+        isConnectionMode = false;
+        HidePreview();
     }
 
 
@@ -91,6 +96,13 @@ public class PowerConnectionController : MonoBehaviour
     {
         if (!isConnectionMode)
             return;
+
+        if (GameUIState.IsModalOpen ||
+            GameUIState.IsPlayerInteractionBlockedThisFrame)
+        {
+            HidePreview();
+            return;
+        }
 
         if (Input.GetKeyDown(KeyCode.Escape) ||
             Input.GetMouseButtonDown(1))
@@ -103,6 +115,12 @@ public class PowerConnectionController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject())
+            {
+                return;
+            }
+
             if (showDebugLog)
             {
                 Debug.Log("[Power] 좌클릭 입력 감지.");
@@ -445,7 +463,7 @@ public class PowerConnectionController : MonoBehaviour
                 PowerNode node =
                     FindPowerNodeFromCollider(hit);
 
-                if (node == null)
+                if (node == null || !node.isActiveAndEnabled)
                     continue;
 
                 float distance =
@@ -490,7 +508,7 @@ public class PowerConnectionController : MonoBehaviour
             PowerNode node = allNodes[i];
 
             if (node == null ||
-                !node.gameObject.activeInHierarchy)
+                !node.isActiveAndEnabled)
             {
                 continue;
             }
@@ -880,3 +898,4 @@ public class PowerConnectionController : MonoBehaviour
         }
     }
 }
+

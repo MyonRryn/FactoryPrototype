@@ -1836,6 +1836,17 @@ public class BuildingPlacer : MonoBehaviour
 
     private void DisableGhostGameplayComponents(GameObject ghost)
     {
+        // 설치 미리보기는 전력망에 등록하거나 발전하면 안 돼.
+        foreach (PowerNode node in ghost.GetComponentsInChildren<PowerNode>(true))
+        {
+            node.enabled = false;
+        }
+
+        foreach (BiomassBurner burner in ghost.GetComponentsInChildren<BiomassBurner>(true))
+        {
+            burner.enabled = false;
+        }
+
         MinerBuilding[] minerBuildings = ghost.GetComponentsInChildren<MinerBuilding>(true);
 
         for (int i = 0; i < minerBuildings.Length; i++)

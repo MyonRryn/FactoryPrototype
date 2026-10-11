@@ -11,6 +11,56 @@ public class PowerNode : MonoBehaviour
     private Transform connectionPoint;
 
     private readonly List<PowerNode> connections = new();
+    private bool hasStarted;
+
+
+    private void Start()
+    {
+        hasStarted = true;
+        if (PowerNetworkManager.Instance != null)
+        {
+            PowerNetworkManager.Instance.RegisterNode(this);
+        }
+    }
+
+
+    private void OnEnable()
+    {
+        if (hasStarted && PowerNetworkManager.Instance != null)
+        {
+            PowerNetworkManager.Instance.RegisterNode(this);
+        }
+    }
+
+
+    private void OnDisable()
+    {
+        if (ConnectionCount > 0)
+        {
+            PowerCable[] cables = FindObjectsByType<PowerCable>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None
+            );
+
+            foreach (PowerCable cable in cables)
+            {
+                if (cable.NodeA == this || cable.NodeB == this)
+                {
+                    cable.DisconnectAndDestroy();
+                }
+            }
+        }
+
+        if (PowerNetworkManager.Instance != null)
+        {
+            PowerNetworkManager.Instance.UnregisterNode(this);
+        }
+
+        if (TryGetComponent(out PowerConsumer consumer))
+        {
+            consumer.SetPowerState(false);
+        }
+    }
 
 
     public int MaxConnections => maxConnections;
@@ -37,6 +87,9 @@ public class PowerNode : MonoBehaviour
             return false;
 
         if (target == this)
+            return false;
+
+        if (!isActiveAndEnabled || !target.isActiveAndEnabled)
             return false;
 
         if (IsConnectedTo(target))

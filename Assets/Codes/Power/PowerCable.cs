@@ -74,6 +74,24 @@ public class PowerCable : MonoBehaviour
     /// </summary>
     public void DisconnectAndDestroy()
     {
+        DisconnectNetwork();
+        Destroy(gameObject);
+    }
+
+
+    private void OnDestroy()
+    {
+        DisconnectNetwork();
+    }
+
+
+    private void DisconnectNetwork()
+    {
+        if (!initialized)
+            return;
+
+        initialized = false;
+
         if (NodeA != null &&
             NodeB != null &&
             PowerNetworkManager.Instance != null &&
@@ -84,7 +102,6 @@ public class PowerCable : MonoBehaviour
                 NodeB
             );
         }
-
-        Destroy(gameObject);
     }
 }
+
