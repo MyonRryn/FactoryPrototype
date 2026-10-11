@@ -1459,6 +1459,9 @@ public class BuildingPlacer : MonoBehaviour
         HubChest[] chests =
             hubObject.GetComponentsInChildren<HubChest>(true);
 
+        BiomassBurner[] burners =
+            hubObject.GetComponentsInChildren<BiomassBurner>(true);
+
         HubRobotDockZone[] robotDockZones =
             hubObject.GetComponentsInChildren<HubRobotDockZone>(true);
 
@@ -1475,6 +1478,12 @@ public class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < chests.Length; i++)
         {
             EnableHubPartColliders(chests[i]);
+        }
+
+        // 바닥과 함께 꺼졌던 발전기 콜라이더도 다른 허브 기능물처럼 복구해.
+        for (int i = 0; i < burners.Length; i++)
+        {
+            EnableHubPartColliders(burners[i]);
         }
 
         // RobotDockZone은 자기 자신에게 붙은 Collider만 켜.

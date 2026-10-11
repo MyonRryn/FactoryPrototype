@@ -59,6 +59,8 @@ public class PowerConnectionController : MonoBehaviour
     private PowerNode selectedStartNode;
     private BuildingPlacer buildingPlacer;
     private Grid selectionGrid;
+    private InventoryUI ordinaryInventoryUI;
+    private string blockingUIName;
     private int modeStartedFrame = -1;
     private readonly List<RaycastResult> uiRaycastResults = new();
 
@@ -70,6 +72,7 @@ public class PowerConnectionController : MonoBehaviour
     {
         buildingPlacer = FindFirstObjectByType<BuildingPlacer>();
         selectionGrid = FindFirstObjectByType<Grid>();
+        ordinaryInventoryUI = FindFirstObjectByType<InventoryUI>();
 
         if (modeBorderUI == null)
         {
@@ -107,6 +110,10 @@ public class PowerConnectionController : MonoBehaviour
         if (!isConnectionMode)
             return;
 
+        bool leftClicked = Input.GetMouseButtonDown(0);
+        if (leftClicked && showDebugLog)
+            Debug.Log("[Power] 좌클릭 입력 감지.");
+
         if (buildingPlacer != null && buildingPlacer.BlocksPlayerInteraction)
         {
             EndConnectionMode();
@@ -117,8 +124,12 @@ public class PowerConnectionController : MonoBehaviour
             return;
 
         if (GameUIState.IsModalOpen ||
+            (ordinaryInventoryUI != null && ordinaryInventoryUI.IsOpen) ||
             GameUIState.IsPlayerInteractionBlockedThisFrame)
         {
+            if (leftClicked && showDebugLog)
+                Debug.Log("[Power] 열린 UI 또는 UI 전환 프레임이라 월드 입력을 차단했어.");
+
             HidePreview();
             return;
         }
@@ -132,16 +143,14 @@ public class PowerConnectionController : MonoBehaviour
 
         UpdatePreview();
 
-        if (Input.GetMouseButtonDown(0))
+        if (leftClicked)
         {
             if (IsPointerOverUI())
             {
-                return;
-            }
+                if (showDebugLog)
+                    Debug.Log($"[Power] UI 클릭 차단: {blockingUIName}");
 
-            if (showDebugLog)
-            {
-                Debug.Log("[Power] 좌클릭 입력 감지.");
+                return;
             }
 
             TryHandleLeftClick();
@@ -442,6 +451,7 @@ public class PowerConnectionController : MonoBehaviour
 
     private bool IsPointerOverUI()
     {
+        blockingUIName = string.Empty;
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null)
             return false;
@@ -456,8 +466,19 @@ public class PowerConnectionController : MonoBehaviour
 
         foreach (RaycastResult result in uiRaycastResults)
         {
-            if (result.module is GraphicRaycaster)
+            if (!(result.module is GraphicRaycaster) || result.gameObject == null)
+                continue;
+
+            // HUD의 글자·장식 이미지가 건물 위를 덮어도 월드 클릭은 허용해.
+            // 열린 패널은 모달/인벤토리 상태로 막고, 여기서는 실제 UI 조작부만 막아.
+            Selectable control = result.gameObject.GetComponentInParent<Selectable>();
+            ScrollRect scroll = result.gameObject.GetComponentInParent<ScrollRect>();
+            if ((control != null && control.IsActive()) ||
+                (scroll != null && scroll.isActiveAndEnabled))
+            {
+                blockingUIName = result.gameObject.name;
                 return true;
+            }
         }
 
         return false;
