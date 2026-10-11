@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: frame
   itemName: "\uD504\uB808\uC784"
-  icon: {fileID: 0}
-  worldSprite: {fileID: 0}
+  icon: {fileID: 840548727104698715, guid: f64ce42c64b25e74791d3402ba9a4d35, type: 3}
+  worldSprite: {fileID: 840548727104698715, guid: f64ce42c64b25e74791d3402ba9a4d35, type: 3}
   category: 2
   tier: 0
-  maxStack: 200
+  maxStack: 100
   description: 

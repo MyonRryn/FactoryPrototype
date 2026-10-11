@@ -18,5 +18,5 @@ MonoBehaviour:
   worldSprite: {fileID: 3239706955976295671, guid: 76cb44def24fbbb43b81ff435afb5dc1, type: 3}
   category: 2
   tier: 0
-  maxStack: 300
+  maxStack: 400
   description: 

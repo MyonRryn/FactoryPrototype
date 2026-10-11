@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7c246f568f232e4e97c5b42d8edd149, type: 3}
+  m_Name: steel_plate
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: steel_plate
+  itemName: "\uAC15\uD540"
+  icon: {fileID: -5501151514626016578, guid: c7e3579555de6514d8400a09feaf73a8, type: 3}
+  worldSprite: {fileID: -5501151514626016578, guid: c7e3579555de6514d8400a09feaf73a8, type: 3}
+  category: 2
+  tier: 0
+  maxStack: 200
+  description: 

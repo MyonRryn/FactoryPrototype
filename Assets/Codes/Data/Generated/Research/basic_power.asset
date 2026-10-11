@@ -19,11 +19,11 @@ MonoBehaviour:
   rechargeSeconds: 600
   requirements:
   - item: {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
-    amount: 100
+    amount: 20
   - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
-    amount: 100
+    amount: 40
   - item: {fileID: 11400000, guid: 3e2d1403e2a3dcc498fac01fe402bc02, type: 2}
-    amount: 100
+    amount: 50
   unlockBuildingIds:
   - biomass_burner
   - power_line
@@ -33,4 +33,4 @@ MonoBehaviour:
   unlockTier: 0
   icon: {fileID: 0}
   description: "\uBC14\uC774\uC624\uB9E4\uC2A4 \uC5F0\uC18C\uAE30\uB97C \uC0AC\uC6A9\uD560
-    \uC218 \uC788\uAC8C \uD574."
+    \uC218 \uC788\uC2B5\uB2C8\uB2E4."

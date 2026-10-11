@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: ItemCatalog
   m_EditorClassIdentifier: Assembly-CSharp::ItemCatalog
   items:
+  - {fileID: 11400000, guid: 404db189280294f478dc9889dd678f9b, type: 2}
+  - {fileID: 11400000, guid: e02103668604703418e7700e10062d5c, type: 2}
   - {fileID: 11400000, guid: 24b8d7e8a3c33d046a727990c5b79ad7, type: 2}
+  - {fileID: 11400000, guid: 91a4a6f48cb5e8c4c8187c13c0447e80, type: 2}
   - {fileID: 11400000, guid: 9ec02265342dafb499bbc1f663c09796, type: 2}
   - {fileID: 11400000, guid: a2be1d7c605b1a64dbcc465784642cdf, type: 2}
   - {fileID: 11400000, guid: 1ba846ab40af4d74c9128b9a2c139775, type: 2}
@@ -28,4 +31,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 106d2eb361400f440b4b46adb2154ed1, type: 2}
   - {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
   - {fileID: 11400000, guid: 27cda7dc5d3e7814b8b4a8c42e5b1eb7, type: 2}
+  - {fileID: 11400000, guid: 2515111e3eae8e148a6ae186f9ecc42e, type: 2}
   - {fileID: 11400000, guid: 0f4d4bc43c89b0640b087a817c731a20, type: 2}
+  - {fileID: 11400000, guid: f006fd32866a6914e94ea3e435a16301, type: 2}
+  - {fileID: 11400000, guid: 8f156cff98c2e5a4fa840d927f3ab635, type: 2}
+  - {fileID: 11400000, guid: 07bee096c373be94684680fff50e8235, type: 2}
