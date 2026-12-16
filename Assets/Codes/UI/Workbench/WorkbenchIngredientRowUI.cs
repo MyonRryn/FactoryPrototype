@@ -27,12 +27,14 @@ public class WorkbenchIngredientRowUI : MonoBehaviour
                 ? item.DisplayName
                 : "알 수 없는 아이템";
 
-            itemNameText.text =
-                $"{itemName} x {requiredAmount}";
+            itemNameText.text = itemName;
         }
 
         if (amountText != null)
         {
+            var theme = MoteTheme.Shared;
+            if (theme != null)
+                amountText.color = currentAmount < requiredAmount ? theme.danger : theme.ink;
             amountText.text =
                 $"{currentAmount} / {requiredAmount}";
         }

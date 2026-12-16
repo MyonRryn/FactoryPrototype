@@ -4,7 +4,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class MoteSurface : MaskableGraphic
 {
-    public enum Kind { Window, Header, Panel, Slot, Button, Primary, Row, Divider }
+    public enum Kind { Window, Header, Panel, Slot, Button, Primary, Row, Divider, ScrollTrack, ScrollThumb }
     [SerializeField] private Kind kind;
     [SerializeField] private bool selected;
     private bool hot, down, disabled;
@@ -50,6 +50,23 @@ public sealed class MoteSurface : MaskableGraphic
             mesh.AddTriangle(i, i+2, i+3);
         }
 
+        // Draw inside the full hit rectangle so a narrow rail stays easy to grab.
+        if (kind == Kind.ScrollTrack || kind == Kind.ScrollThumb)
+        {
+            float rail = Mathf.Min(w, kind == Kind.ScrollTrack ? 6f : 14f);
+            float mid = x + w * 0.5f;
+            if (kind == Kind.ScrollTrack)
+                Quad(mid - rail / 2, y, rail, h, t.shadow);
+            else
+            {
+                // The Scrollbar ColorBlock tints the handle for hover and drag.
+                Quad(mid - rail / 2, y, rail, h, Color.white);
+                if (h >= 28)
+                    for (int line = -1; line <= 1; line++)
+                        Quad(mid - rail / 4, y + h / 2 + line * 5 - 1, rail / 2, 2, t.shadow);
+            }
+            return;
+        }
         if (kind == Kind.Divider) { Quad(x,y,w,h,t.border); return; }
         if (kind == Kind.Header)
         {

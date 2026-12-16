@@ -148,6 +148,16 @@ public class WorkbenchUIController : MonoBehaviour
             root.SetActive(true);
         }
 
+        if (recipeContent != null)
+        {
+            var scroll = recipeContent.GetComponentInParent<ScrollRect>();
+            if (scroll != null)
+            {
+                scroll.StopMovement();
+                scroll.verticalNormalizedPosition = 1f;
+            }
+        }
+
         SelectRecipe(recipes.Count > 0 ? recipes[0] : null);
     }
 
@@ -179,6 +189,12 @@ public class WorkbenchUIController : MonoBehaviour
     public void SelectRecipe(RecipeData recipe)
     {
         SelectedRecipe = recipe;
+        for (int i = 0; i < recipeEntries.Count; i++)
+        {
+            var row = recipeEntries[i];
+            if (row != null && row.TryGetComponent(out MoteSurface surface))
+                surface.SetSelected(i < recipes.Count && recipes[i] == recipe);
+        }
 
         if (holdCraftButton != null)
         {
@@ -277,7 +293,12 @@ public class WorkbenchUIController : MonoBehaviour
 
         if (outputText != null)
         {
-            outputText.text = BuildOutputText(SelectedRecipe.outputs);
+            var outputs = SelectedRecipe.outputs;
+            if (outputs.Count == 1 && outputs[0]?.item != null &&
+                outputs[0].item.DisplayName == SelectedRecipe.recipeName)
+                outputText.text = $"제작 수량  ×{outputs[0].amount}";
+            else
+                outputText.text = BuildOutputText(outputs);
         }
 
         if (ingredientContent != null && ingredientRowPrefab != null)
@@ -317,7 +338,11 @@ public class WorkbenchUIController : MonoBehaviour
 
         if (statusText != null)
         {
-            statusText.text = CanCraftSelectedRecipe()
+            bool ready = CanCraftSelectedRecipe();
+            var theme = MoteTheme.Shared;
+            if (theme != null)
+                statusText.color = ready ? theme.success : theme.danger;
+            statusText.text = ready
                 ? "제작 가능"
                 : "재료 부족";
         }
@@ -350,6 +375,7 @@ public class WorkbenchUIController : MonoBehaviour
 
         if (statusText != null)
         {
+            if (MoteTheme.Shared != null) statusText.color = MoteTheme.Shared.muted;
             statusText.text = recipes.Count == 0
                 ? "작업대 레시피가 없어"
                 : string.Empty;
