@@ -5,10 +5,10 @@ using UnityEngine;
 public class BuildingInventoryGridUI : MonoBehaviour
 {
     [SerializeField] private Transform slotParent;
-    [SerializeField] private InventorySlotButtonUI slotPrefab;
+    [SerializeField] private InventorySlotUI slotPrefab;
 
-    private readonly List<InventorySlotButtonUI> slotUIs =
-        new List<InventorySlotButtonUI>();
+    private readonly List<InventorySlotUI> slotUIs =
+        new List<InventorySlotUI>();
 
     private BuildingInventory inventory;
     private Action<int, ItemData, int> slotClicked;
@@ -114,7 +114,7 @@ public class BuildingInventoryGridUI : MonoBehaviour
 
         for (int i = 0; i < targetCount; i++)
         {
-            InventorySlotButtonUI slotUI =
+            InventorySlotUI slotUI =
                 Instantiate(slotPrefab, slotParent);
 
             slotUI.Clear();

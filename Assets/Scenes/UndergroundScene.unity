@@ -10238,7 +10238,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventoryGridUI
   slotParent: {fileID: 1193344841}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
   slotCount: 24
 --- !u!222 &424064087
 CanvasRenderer:
@@ -14686,7 +14686,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildingInventoryGridUI
   slotParent: {fileID: 1108893659}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
 --- !u!1 &923851510
 GameObject:
   m_ObjectHideFlags: 0
@@ -16971,7 +16971,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventoryGridUI
   slotParent: {fileID: 987353175}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
   slotCount: 24
 --- !u!222 &1322585965
 CanvasRenderer:
@@ -18393,7 +18393,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventoryGridUI
   slotParent: {fileID: 1480955092}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
   slotCount: 24
 --- !u!1 &1572553470
 GameObject:
@@ -20159,7 +20159,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventoryGridUI
   slotParent: {fileID: 1656688537}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
   slotCount: 24
 --- !u!222 &1755139919
 CanvasRenderer:
@@ -20501,7 +20501,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildingInventoryGridUI
   slotParent: {fileID: 517046618}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
 --- !u!1 &1792916511
 GameObject:
   m_ObjectHideFlags: 0
@@ -23518,7 +23518,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInventoryGridUI
   slotParent: {fileID: 324214641}
-  slotPrefab: {fileID: 2726503023161365034, guid: bcfe8f87f21448146a53829f5080a566, type: 3}
+  slotPrefab: {fileID: 6922133291207583234, guid: 6264c4319b8ac454980d99768af54625, type: 3}
   slotCount: 24
 --- !u!114 &2125768289
 MonoBehaviour:
