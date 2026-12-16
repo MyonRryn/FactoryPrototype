@@ -35,6 +35,42 @@ public class HubBuilding : MonoBehaviour, IBuildingCellInteractable
         buildingInstance = GetComponent<BuildingInstance>();
     }
 
+    private HubEdgeArrow arrow;
+    private SpriteRenderer[] hubSprites;
+
+    private void LateUpdate()
+    {
+        // Placement previews share the prefab but have no occupied cells.
+        if (buildingInstance.OccupiedCells == null || buildingInstance.OccupiedCells.Count == 0)
+            return;
+
+        if (arrow == null)
+        {
+            hubSprites = GetComponentsInChildren<SpriteRenderer>(true);
+            arrow = HubEdgeArrow.Create();
+        }
+
+        Bounds bounds = new Bounds(transform.position, Vector3.zero);
+        foreach (var sprite in hubSprites)
+        {
+            if (sprite != null && sprite.enabled && sprite.gameObject.activeInHierarchy && sprite.sprite != null)
+                bounds.Encapsulate(sprite.bounds);
+        }
+        arrow.Track(Camera.main, bounds);
+    }
+
+    private void OnDisable()
+    {
+        if (arrow != null)
+            arrow.enabled = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (arrow != null)
+            arrow.Dispose();
+    }
+
     public bool TryInteractAtCell(
         Vector3Int worldCell,
         PlayerInventory playerInventory
