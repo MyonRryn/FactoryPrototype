@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+[RequireComponent(typeof(CanvasRenderer))]
 public sealed class MoteSurface : MaskableGraphic
 {
     public enum Kind { Window, Header, Panel, Slot, Button, Primary, Row, Divider }
