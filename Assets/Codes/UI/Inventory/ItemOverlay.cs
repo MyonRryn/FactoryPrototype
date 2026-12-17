@@ -28,13 +28,14 @@ public sealed class ItemOverlay : MonoBehaviour
         var canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 31000;
+        canvas.pixelPerfect = true;
         var scale = go.GetComponent<CanvasScaler>();
         scale.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scale.referenceResolution = new Vector2(1920, 1080);
         scale.matchWidthOrHeight = .5f;
         current = go.AddComponent<ItemOverlay>();
         current.root = (RectTransform)go.transform;
-        current.tip = Box(current.root, 0, 0, 350, 90, MoteSurface.Kind.Window);
+        current.tip = Box(current.root, 0, 0, 350, 90, MoteSurface.Kind.Tooltip);
         current.hint = Label(current.tip, 0, 0, 324, 84, 22, Theme.ink);
         current.tip.gameObject.SetActive(false);
         return current;

@@ -200,7 +200,8 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         var hit = e.pointerCurrentRaycast.gameObject;
         var target = hit ? hit.GetComponentInParent<InventorySlotUI>() : null;
         if (!target || !dragOwner || target.owner != dragOwner || ItemOverlay.Blocking) return;
-        bool merge = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+        // An empty cell means move to the end, even if the last stack matches.
+        bool merge = target.stack != null && !target.stack.IsEmpty;
         if (dragOwner is PlayerInventory player) player.Move(source, target.index, merge);
         else if (dragOwner is BuildingInventory building) building.Move(source, target.index, merge);
     }

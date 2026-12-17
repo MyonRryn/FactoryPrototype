@@ -4,7 +4,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class MoteSurface : MaskableGraphic
 {
-    public enum Kind { Window, Header, Panel, Slot, Button, Primary, Row, Divider, ScrollTrack, ScrollThumb }
+    public enum Kind { Window, Header, Panel, Slot, Button, Primary, Row, Divider, ScrollTrack, ScrollThumb, Tooltip }
     [SerializeField] private Kind kind;
     [SerializeField] private bool selected;
     private bool hot, down, disabled;
@@ -37,6 +37,12 @@ public sealed class MoteSurface : MaskableGraphic
         if (!t || r.width <= 0 || r.height <= 0) return;
         float x = r.x, y = r.y, w = r.width, h = r.height;
         float s = Mathf.Min(t.stroke, Mathf.Min(w,h) / 2);
+        // Snap the moving tooltip's inset to whole display pixels at every canvas scale.
+        if (kind == Kind.Tooltip && canvas && canvas.scaleFactor > 0)
+        {
+            float scale = canvas.scaleFactor;
+            s = Mathf.Min(Mathf.Max(1f, Mathf.Round(t.stroke * scale)) / scale, Mathf.Min(w,h) / 2);
+        }
         void Quad(float left, float bottom, float width, float height, Color fill, float skew = 0)
         {
             if (width <= 0 || height <= 0) return;
@@ -85,7 +91,8 @@ public sealed class MoteSurface : MaskableGraphic
             Kind.Panel or Kind.Button => t.panel,
             _ => t.background
         };
-        Color edge = kind == Kind.Window ? t.muted : t.border;
+        Color edge = kind == Kind.Tooltip ? Color.white :
+            kind == Kind.Window ? t.muted : t.border;
         if (selected)
         {
             edge = t.accent;
