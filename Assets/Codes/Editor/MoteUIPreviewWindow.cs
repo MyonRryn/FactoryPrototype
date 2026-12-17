@@ -11,7 +11,7 @@ public sealed class MoteUIPreviewWindow : EditorWindow
     {
         Inventory, Chest, Workbench, Research, Building, Miner, TempMiner,
         Smelter, Constructor, BiomassBurner, Guide, BuildCost, Refund, Power,
-        Prompt, Pickup, HubArrow
+        Prompt, Pickup, HubArrow, Mining
     }
 
     private static readonly string[] Titles =
@@ -19,7 +19,7 @@ public sealed class MoteUIPreviewWindow : EditorWindow
         "인벤토리", "저장고 · 허브 보관함", "작업대", "연구소", "건설 메뉴",
         "채굴기", "임시 채굴기", "제련기", "제작기", "발전기 · 전력 그래프",
         "기본 키 안내", "건축 비용 · 건축 모드", "해체 환급 · 해체 모드", "전력 연결 모드",
-        "상호작용 안내", "아이템 획득 효과", "허브 방향 화살표"
+        "상호작용 안내", "아이템 획득 효과", "허브 방향 화살표", "자동 채굴 표시"
     };
 
     [SerializeField] private bool samples = true;
@@ -85,7 +85,14 @@ public sealed class MoteUIPreviewWindow : EditorWindow
         EditorGUI.BeginChangeCheck();
         samples = EditorGUILayout.ToggleLeft("샘플 아이템 채우기", samples);
         if (EditorGUI.EndChangeCheck() && selected >= 0) ShowPage((Page)selected);
-        if (GUILayout.Button("미리보기 닫기", GUILayout.Height(26))) ResetPreview();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button("이전", GUILayout.Height(26)))
+                ShowPage((Page)(selected <= 0 ? Titles.Length - 1 : selected - 1));
+            if (GUILayout.Button("미리보기 닫기", GUILayout.Height(26))) ResetPreview();
+            if (GUILayout.Button("다음", GUILayout.Height(26)))
+                ShowPage((Page)((selected + 1) % Titles.Length));
+        }
         if (!string.IsNullOrEmpty(error)) EditorGUILayout.HelpBox(error, MessageType.Warning);
         scroll = EditorGUILayout.BeginScrollView(scroll);
         for (int i = 0; i < Titles.Length; i++)
@@ -279,6 +286,15 @@ public sealed class MoteUIPreviewWindow : EditorWindow
 
     private void ShowHud(Page page, ItemData[] items)
     {
+        if (page == Page.Mining)
+        {
+            var original = SceneUI<KeyGuideUI>().transform.parent.Find("AutoMiningIndicator");
+            if (!original) throw new InvalidOperationException("자동 채굴 표시를 찾지 못했어.");
+            extra = Object.Instantiate(original.gameObject, original.parent, false);
+            extra.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -110);
+            extra.SetActive(true);
+            return;
+        }
         if (page == Page.Pickup)
         {
             SceneUI<FloatingItemIconSpawner>().Spawn(items[0]);

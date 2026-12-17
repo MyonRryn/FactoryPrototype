@@ -49,6 +49,7 @@ public class GeneratorUIController : MonoBehaviour
     private BuildingInventory fuelInventory;
     private PlayerInventory playerInventory;
     private GameObject targetBuilding;
+    private float fuelMessageUntil;
     private int openedFrame = -1;
 
     public bool IsOpen =>
@@ -151,6 +152,7 @@ public class GeneratorUIController : MonoBehaviour
             ordinaryInventoryUI.Close();
         }
 
+        fuelMessageUntil = 0f;
         burner = targetBurner;
         targetBuilding = building;
         playerInventory = targetPlayerInventory;
@@ -320,7 +322,7 @@ public class GeneratorUIController : MonoBehaviour
             stateColor = stoppedColor;
         }
 
-        if (fuelHintText != null)
+        if (fuelHintText != null && Time.unscaledTime >= fuelMessageUntil)
         {
             fuelHintText.text = network != null && network.IsTripped
                 ? "부하를 줄이거나 발전 용량·연료를 확보한 뒤 R로 재가동해."
@@ -329,6 +331,7 @@ public class GeneratorUIController : MonoBehaviour
 
         if (statusText != null)
         {
+            statusText.color = stateColor;
             statusText.text =
                 stateText;
         }
@@ -443,6 +446,7 @@ public class GeneratorUIController : MonoBehaviour
         {
             if (fuelHintText != null)
             {
+                fuelMessageUntil = Time.unscaledTime + 2f;
                 fuelHintText.text =
                     $"{itemType.DisplayName}은(는) 연료로 사용할 수 없어.";
             }
@@ -478,6 +482,7 @@ public class GeneratorUIController : MonoBehaviour
 
         if (fuelHintText != null)
         {
+            fuelMessageUntil = Time.unscaledTime + 2f;
             float burnSeconds =
                 burner.GetFuelBurnSeconds(
                     itemType

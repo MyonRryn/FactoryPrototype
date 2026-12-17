@@ -59,6 +59,9 @@ public sealed class ResearchRequirementSlotUI : MonoBehaviour
 
         if (amountText != null)
         {
+            var theme = MoteTheme.Shared;
+            if (theme != null)
+                amountText.color = depositedAmount >= requiredAmount ? theme.success : theme.accent;
             amountText.text = $"{depositedAmount} / {requiredAmount}";
         }
 

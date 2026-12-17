@@ -31,6 +31,10 @@ public class BuildingCostRowUI : MonoBehaviour
 
         if (amountText != null)
         {
+            var theme = MoteTheme.Shared;
+            if (theme != null)
+                amountText.color = showOwnedAmount && ownedAmount < itemAmount.amount
+                    ? theme.danger : theme.success;
             amountText.text = showOwnedAmount
                 ? ownedAmount + " / " + Mathf.Max(0, itemAmount.amount)
                 : "+" + Mathf.Max(0, itemAmount.amount);

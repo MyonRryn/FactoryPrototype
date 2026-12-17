@@ -74,6 +74,19 @@ public class PowerGraphGraphic : MaskableGraphic
     {
         vh.Clear();
 
+        Rect plot = rectTransform.rect;
+        var grid = new Color32(80, 88, 100, 115);
+        for (int i = 0; i <= 8; i++)
+        {
+            float x = Mathf.Lerp(plot.xMin, plot.xMax, i / 8f);
+            AddLineQuad(vh, new Vector2(x, plot.yMin), new Vector2(x, plot.yMax), grid);
+        }
+        for (int i = 0; i <= 4; i++)
+        {
+            float y = Mathf.Lerp(plot.yMin, plot.yMax, i / 4f);
+            AddLineQuad(vh, new Vector2(plot.xMin, y), new Vector2(plot.xMax, y), grid);
+        }
+
         DrawSeries(
             vh,
             maxGenerationValues,

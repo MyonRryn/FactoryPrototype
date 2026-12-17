@@ -39,6 +39,7 @@ public class ProductionMachineUIController : MonoBehaviour
 
     [Header("Status")]
     [SerializeField] private Image statusLight;
+    [SerializeField] private TMP_Text statusText;
     [SerializeField] private Color runningColor =
         new Color(0.20f, 0.85f, 0.32f, 1f);
     [SerializeField] private Color waitingColor =
@@ -888,6 +889,16 @@ public class ProductionMachineUIController : MonoBehaviour
 
     private void ApplyStatus(MachineStatus status)
     {
+        if (statusText != null)
+        {
+            statusText.text = status switch
+            {
+                MachineStatus.Running => "가동 중",
+                MachineStatus.Waiting => "대기 중",
+                _ => "가동 중단"
+            };
+        }
+
         if (statusLight == null)
             return;
 
