@@ -40,6 +40,7 @@ public class ChestUIController : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (!IsOpen)
         {
             return;

@@ -14,12 +14,76 @@ public class PlayerInventory : MonoBehaviour
 
     public event Action OnInventoryChanged;
 
+    private readonly List<InventorySlotData> stacks = new();
+    public IReadOnlyList<InventorySlotData> Stacks => stacks;
+    private InventorySlotData preferred;
+
+    public bool Split(InventorySlotData source, int count)
+    {
+        if (!StackOrder.Split(stacks, source, count, false)) return false;
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    public void Move(InventorySlotData source, int target, bool merge)
+    {
+        if (StackOrder.Move(stacks, source, target, merge)) OnInventoryChanged?.Invoke();
+    }
+
+    // Existing transfer callbacks may accept only part of the clicked stack.
+    public void Transfer(InventorySlotData source, Action<ItemData, int> transfer)
+    {
+        if (transfer == null || !stacks.Contains(source) || source.IsEmpty) return;
+        var previous = preferred;
+        preferred = source;
+        try { transfer(source.Item, source.Amount); }
+        finally { preferred = previous; }
+    }
+
+    private void AddToStacks(ItemData item, int count)
+    {
+        foreach (var stack in stacks)
+        {
+            if (!ItemDataIdentity.Same(stack.Item, item)) continue;
+            int add = Mathf.Min(count, Mathf.Max(0, stack.Item.MaxStack - stack.Amount));
+            stack.AddAmount(add);
+            count -= add;
+            if (count == 0) return;
+        }
+        while (count > 0)
+        {
+            var stack = new InventorySlotData();
+            stack.Set(item, Mathf.Min(item.MaxStack, count));
+            stacks.Add(stack);
+            count -= stack.Amount;
+        }
+    }
+
+    private void Consume(ItemData item, int count)
+    {
+        void Take(InventorySlotData stack)
+        {
+            if (stack == null || !ItemDataIdentity.Same(stack.Item, item)) return;
+            int taken = Mathf.Min(stack.Amount, count);
+            stack.AddAmount(-taken);
+            count -= taken;
+        }
+
+        if (preferred != null && stacks.Contains(preferred)) Take(preferred);
+        for (int i = stacks.Count - 1; i >= 0 && count > 0; i--) Take(stacks[i]);
+        stacks.RemoveAll(stack => stack.IsEmpty);
+    }
+
 #if UNITY_EDITOR
     // Seed an inactive, disposable inventory without logging or spawning pickup effects.
     public void SeedPreview(ItemData item, int amount)
     {
         if (!gameObject.activeInHierarchy && item != null && amount > 0)
+        {
+            stacks.RemoveAll(stack => ItemDataIdentity.Same(stack.Item, item));
             items[item] = amount;
+            AddToStacks(item, amount);
+        }
     }
 #endif
 
@@ -175,16 +239,13 @@ public class PlayerInventory : MonoBehaviour
 
     public List<KeyValuePair<ItemData, int>> GetSortedItems()
     {
-        List<KeyValuePair<ItemData, int>> sortedItems =
-            new List<KeyValuePair<ItemData, int>>(items);
-
-        sortedItems.Sort((a, b) => string.Compare(
-            a.Key != null ? a.Key.DisplayName : string.Empty,
-            b.Key != null ? b.Key.DisplayName : string.Empty,
-            StringComparison.CurrentCulture
-        ));
-
-        return sortedItems;
+        // Keep the legacy aggregate API in first-visible order.
+        var result = new List<KeyValuePair<ItemData, int>>();
+        var seen = new HashSet<ItemData>(ItemDataComparer.Instance);
+        foreach (var stack in stacks)
+            if (seen.Add(stack.Item))
+                result.Add(new KeyValuePair<ItemData, int>(stack.Item, items[stack.Item]));
+        return result;
     }
 
     public void PrintInventory()
@@ -226,6 +287,7 @@ public class PlayerInventory : MonoBehaviour
         }
 
         items[itemType] += amount;
+        AddToStacks(itemType, amount);
 
         Debug.Log(
             itemType + " +" + amount +
@@ -250,6 +312,7 @@ public class PlayerInventory : MonoBehaviour
         }
 
         items[itemType] -= amount;
+        Consume(itemType, amount);
 
         if (items[itemType] <= 0)
         {

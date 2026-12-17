@@ -52,6 +52,7 @@ public class InventoryUI : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
         {
             Close();
@@ -129,51 +130,10 @@ public class InventoryUI : MonoBehaviour
             BuildSlots();
         }
 
-        for (int i = 0; i < slotUIs.Count; i++)
-        {
-            slotUIs[i].Clear();
-        }
-
-        if (source == null)
-        {
-            return;
-        }
-
-        List<KeyValuePair<ItemData, int>> sortedItems = source.GetSortedItems();
-
-        int slotIndex = 0;
-
-        for (int i = 0; i < sortedItems.Count; i++)
-        {
-            ItemData itemType = sortedItems[i].Key;
-            int remainingAmount = sortedItems[i].Value;
-
-            int maxStack = 999;
-
-            if (ItemDatabase.Instance != null)
-            {
-                maxStack = ItemDatabase.Instance.GetMaxStack(itemType);
-            }
-
-            maxStack = Mathf.Max(1, maxStack);
-
-            while (remainingAmount > 0)
-            {
-                if (slotIndex >= slotUIs.Count)
-                {
-                    Debug.LogWarning("인벤토리 UI 슬롯이 부족해서 일부 아이템을 표시하지 못했어.");
-                    return;
-                }
-
-                int stackAmount = Mathf.Min(maxStack, remainingAmount);
-
-                slotUIs[slotIndex].SetItem(itemType, stackAmount);
-
-                remainingAmount -= stackAmount;
-                slotIndex++;
-            }
-        }
+        pages.Render(slotUIs, source);
     }
+
+    private readonly InventoryPages pages = new();
 
     public void Close()
     {

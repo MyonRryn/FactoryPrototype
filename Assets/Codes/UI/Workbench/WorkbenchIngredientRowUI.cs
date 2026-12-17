@@ -17,6 +17,8 @@ public class WorkbenchIngredientRowUI : MonoBehaviour
         if (iconImage != null)
         {
             Sprite icon = item != null ? item.icon : null;
+            iconImage.raycastTarget = true;
+            ItemHover.Bind(iconImage.gameObject, item);
             iconImage.sprite = icon;
             iconImage.gameObject.SetActive(icon != null);
         }

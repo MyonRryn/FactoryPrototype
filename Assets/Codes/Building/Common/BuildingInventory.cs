@@ -15,6 +15,20 @@ public class BuildingInventory : MonoBehaviour
 
     public event Action OnInventoryChanged;
 
+    public bool Split(InventorySlotData source, int count)
+    {
+        if (!StackOrder.Split(slots, source, count, true)) return false;
+        OnInventoryChanged?.Invoke();
+        return true;
+    }
+
+    public void Move(InventorySlotData source, int target, bool merge)
+    {
+        if (!StackOrder.Move(slots, source, target, merge)) return;
+        EnsureSlots();
+        OnInventoryChanged?.Invoke();
+    }
+
     private void Awake()
     {
         EnsureSlots();
@@ -138,6 +152,7 @@ public class BuildingInventory : MonoBehaviour
         if (slot.Amount <= 0)
         {
             slot.Clear();
+            StackOrder.Compact(slots);
         }
 
         OnInventoryChanged?.Invoke();
@@ -349,6 +364,7 @@ public class BuildingInventory : MonoBehaviour
             }
         }
 
+        StackOrder.Compact(slots);
         OnInventoryChanged?.Invoke();
         return true;
     }

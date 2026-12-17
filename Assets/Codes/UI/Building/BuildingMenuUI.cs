@@ -70,6 +70,7 @@ public class BuildingMenuUI : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (IsOpen && Input.GetKeyDown(KeyCode.Escape))
         {
             Close();

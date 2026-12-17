@@ -81,6 +81,7 @@ public class GeneratorUIController : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (!IsOpen)
         {
             return;

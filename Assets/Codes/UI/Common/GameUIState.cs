@@ -5,7 +5,7 @@ public static class GameUIState
     private static object modalOwner;
     private static int blockedPlayerInteractionFrame = -1;
 
-    public static bool IsModalOpen => modalOwner != null;
+    public static bool IsModalOpen => modalOwner != null || ItemOverlay.Blocking;
 
     /// <summary>
     /// UI가 E로 닫힌 바로 그 프레임에 플레이어 상호작용이 다시 실행되는 걸 막아.
@@ -20,7 +20,7 @@ public static class GameUIState
 
     public static bool TryOpenModal(object owner)
     {
-        if (owner == null)
+        if (owner == null || ItemOverlay.Blocking)
         {
             return false;
         }

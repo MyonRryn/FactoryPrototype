@@ -63,6 +63,7 @@ public class WorkbenchUIController : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (!IsOpen)
         {
             return;
@@ -281,6 +282,8 @@ public class WorkbenchUIController : MonoBehaviour
         if (recipeIcon != null)
         {
             Sprite icon = GetRecipeIcon(SelectedRecipe);
+            recipeIcon.raycastTarget = true;
+            ItemHover.Bind(recipeIcon.gameObject, SelectedRecipe.outputs?.Count > 0 ? SelectedRecipe.outputs[0].item : null);
             recipeIcon.sprite = icon;
             recipeIcon.gameObject.SetActive(icon != null);
         }

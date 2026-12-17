@@ -28,6 +28,7 @@ public class HoldCraftButtonUI :
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if ((!isPointerHolding && !isAutoCrafting) || controller == null)
         {
             return;

@@ -62,6 +62,7 @@ public class BuildingInventoryGridUI : MonoBehaviour
         {
             InventorySlotData slot = inventory.Slots[i];
 
+            slotUIs[i].Link(inventory, slot, i);
             if (slot == null || slot.IsEmpty)
             {
                 continue;

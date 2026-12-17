@@ -30,6 +30,7 @@ public class WorkbenchRecipeEntryUI : MonoBehaviour
         Action<RecipeData> onSelected
     )
     {
+        ItemHover.Bind(gameObject, recipeData && recipeData.outputs?.Count > 0 ? recipeData.outputs[0].item : null);
         recipe = recipeData;
         selected = onSelected;
 

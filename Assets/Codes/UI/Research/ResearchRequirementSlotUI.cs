@@ -41,6 +41,7 @@ public sealed class ResearchRequirementSlotUI : MonoBehaviour
         Action onClick
     )
     {
+        ItemHover.Bind(gameObject, item);
         clicked = onClick;
 
         if (iconImage != null)

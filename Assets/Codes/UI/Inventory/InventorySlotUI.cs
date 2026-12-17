@@ -2,8 +2,10 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
-public class InventorySlotUI : MonoBehaviour
+public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+    IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
 {
     [Header("References")]
     [SerializeField] private Button button;
@@ -42,6 +44,7 @@ public class InventorySlotUI : MonoBehaviour
     )
     {
         clickAction = onClick;
+        ItemHover.Bind(gameObject, itemType);
 
         Sprite iconSprite = null;
         string itemName = itemType.ToString();
@@ -76,6 +79,10 @@ public class InventorySlotUI : MonoBehaviour
     public void Clear()
     {
         clickAction = null;
+        ItemHover.Bind(gameObject, null);
+        owner = null;
+        stack = null;
+        turnPage = null;
 
         if (iconImage != null)
         {
@@ -105,7 +112,104 @@ public class InventorySlotUI : MonoBehaviour
         bool clickable = clickAction != null;
         button.enabled = clickable;
         if (button.targetGraphic != null)
-            button.targetGraphic.raycastTarget = clickable;
+            button.targetGraphic.raycastTarget = true;
+    }
+
+    private Component owner;
+    private InventorySlotData stack;
+    private int index;
+    private Action<int> turnPage;
+    private float pressedAt;
+    private InventorySlotData pressed, dragged;
+    private Component dragOwner;
+    public string PageHint { get; private set; }
+
+    public void Link(Component inventory, InventorySlotData part, int position,
+        Action<int> change = null, int page = 0, int pages = 1)
+    {
+        owner = inventory;
+        stack = part;
+        index = position;
+        turnPage = change;
+        PageHint = pages > 1 ? $"휠  ·  {page + 1} / {pages} 페이지" : null;
+    }
+
+    public void OnScroll(PointerEventData e)
+    {
+        if (!ItemOverlay.Blocking && e.scrollDelta.y != 0)
+            turnPage?.Invoke(e.scrollDelta.y < 0 ? 1 : -1);
+    }
+
+    public void OnPointerDown(PointerEventData e)
+    {
+        if (e.button != PointerEventData.InputButton.Right || ItemOverlay.Blocking ||
+            stack == null || stack.IsEmpty || dragged != null) return;
+        pressed = stack;
+        pressedAt = Time.unscaledTime;
+    }
+
+    private void Update()
+    {
+        if (pressed != null && Time.unscaledTime - pressedAt >= 0.4f)
+            FinishPress(true);
+    }
+
+    public void OnPointerUp(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Right)
+            FinishPress(Time.unscaledTime - pressedAt >= 0.4f);
+    }
+
+    private void FinishPress(bool custom)
+    {
+        var part = pressed;
+        pressed = null;
+        if (part == null || part != stack || part.IsEmpty || !owner || ItemOverlay.Blocking) return;
+        if (part.Amount < 2) { ItemOverlay.Notice("2개부터 나눌 수 있어"); return; }
+        var inventory = owner;
+        bool Divide(int amount)
+        {
+            if (!inventory) return false;
+            return inventory is PlayerInventory player
+                ? player.Split(part, amount)
+                : ((BuildingInventory)inventory).Split(part, amount);
+        }
+        if (custom) ItemOverlay.Split(this, part, Divide);
+        else if (!Divide(part.Amount / 2)) ItemOverlay.Notice("빈 슬롯이 필요해");
+    }
+
+    public void OnBeginDrag(PointerEventData e)
+    {
+        if (e.button != PointerEventData.InputButton.Left || ItemOverlay.Blocking ||
+            stack == null || stack.IsEmpty || !owner) return;
+        e.eligibleForClick = false;
+        pressed = null;
+        dragged = stack;
+        dragOwner = owner;
+        ItemOverlay.BeginDrag(dragged.Item);
+    }
+
+    public void OnDrag(PointerEventData e) { }
+
+    public void OnEndDrag(PointerEventData e)
+    {
+        if (dragged == null || e.button != PointerEventData.InputButton.Left) return;
+        var source = dragged;
+        dragged = null;
+        ItemOverlay.EndDrag();
+        var hit = e.pointerCurrentRaycast.gameObject;
+        var target = hit ? hit.GetComponentInParent<InventorySlotUI>() : null;
+        if (!target || !dragOwner || target.owner != dragOwner || ItemOverlay.Blocking) return;
+        bool merge = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+        if (dragOwner is PlayerInventory player) player.Move(source, target.index, merge);
+        else if (dragOwner is BuildingInventory building) building.Move(source, target.index, merge);
+    }
+
+    private void OnDisable()
+    {
+        pressed = null;
+        if (dragged != null) ItemOverlay.EndDrag();
+        dragged = null;
     }
 
     private void HandleClick()

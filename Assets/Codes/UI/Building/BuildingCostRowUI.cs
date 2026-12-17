@@ -20,6 +20,8 @@ public class BuildingCostRowUI : MonoBehaviour
 
         if (iconImage != null)
         {
+            iconImage.raycastTarget = true;
+            ItemHover.Bind(iconImage.gameObject, itemAmount.item);
             iconImage.sprite = itemAmount.item.Icon;
             iconImage.enabled = itemAmount.item.Icon != null;
         }

@@ -78,6 +78,7 @@ public sealed class ResearchUIController : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (!IsOpen)
         {
             return;

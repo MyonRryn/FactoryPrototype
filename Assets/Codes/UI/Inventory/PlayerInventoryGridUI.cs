@@ -11,6 +11,7 @@ public class PlayerInventoryGridUI : MonoBehaviour
     private readonly List<InventorySlotUI> slotUIs =
         new List<InventorySlotUI>();
 
+    private readonly InventoryPages pages = new();
     private PlayerInventory inventory;
     private Action<ItemData, int> stackClicked;
 
@@ -50,60 +51,7 @@ public class PlayerInventoryGridUI : MonoBehaviour
             BuildSlots();
         }
 
-        ClearSlots();
-
-        if (inventory == null)
-        {
-            return;
-        }
-
-        List<KeyValuePair<ItemData, int>> sortedItems =
-            inventory.GetSortedItems();
-
-        int slotIndex = 0;
-
-        for (int i = 0; i < sortedItems.Count; i++)
-        {
-            ItemData itemType = sortedItems[i].Key;
-            int remainingAmount = sortedItems[i].Value;
-            int maxStack = GetMaxStack(itemType);
-
-            while (remainingAmount > 0)
-            {
-                if (slotIndex >= slotUIs.Count)
-                {
-                    Debug.LogWarning(
-                        "플레이어 인벤토리 UI 슬롯이 부족해서 " +
-                        "일부 아이템을 표시하지 못했어."
-                    );
-
-                    return;
-                }
-
-                int stackAmount =
-                    Mathf.Min(maxStack, remainingAmount);
-
-                ItemData capturedType = itemType;
-                int capturedAmount = stackAmount;
-
-                Action clickAction = null;
-
-                if (stackClicked != null)
-                {
-                    clickAction = () =>
-                        stackClicked(capturedType, capturedAmount);
-                }
-
-                slotUIs[slotIndex].SetItem(
-                    itemType,
-                    stackAmount,
-                    clickAction
-                );
-
-                remainingAmount -= stackAmount;
-                slotIndex++;
-            }
-        }
+        pages.Render(slotUIs, inventory, stackClicked);
     }
 
     private void BuildSlots()
@@ -158,19 +106,6 @@ public class PlayerInventoryGridUI : MonoBehaviour
         1,
         slotCount + ResearchProgression.GetInventorySlotBonus()
     );
-
-    private static int GetMaxStack(ItemData itemType)
-    {
-        if (ItemDatabase.Instance != null)
-        {
-            return Mathf.Max(
-                1,
-                ItemDatabase.Instance.GetMaxStack(itemType)
-            );
-        }
-
-        return 999;
-    }
 
     private void OnDestroy()
     {

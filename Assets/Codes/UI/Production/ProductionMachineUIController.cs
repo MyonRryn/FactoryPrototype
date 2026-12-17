@@ -116,6 +116,7 @@ public class ProductionMachineUIController : MonoBehaviour
 
     private void Update()
     {
+        if (ItemOverlay.Blocking) return;
         if (!IsOpen)
             return;
 

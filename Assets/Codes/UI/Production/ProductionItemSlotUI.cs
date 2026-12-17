@@ -44,6 +44,7 @@ public class ProductionItemSlotUI : MonoBehaviour
         Action onClick = null
     )
     {
+        ItemHover.Bind(gameObject, itemData);
         clickAction = onClick;
 
         Sprite icon = itemData != null ? itemData.Icon : null;
@@ -78,6 +79,7 @@ public class ProductionItemSlotUI : MonoBehaviour
 
     public void Clear()
     {
+        ItemHover.Bind(gameObject, null);
         clickAction = null;
 
         if (itemImage != null)
