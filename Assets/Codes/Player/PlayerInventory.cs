@@ -14,6 +14,15 @@ public class PlayerInventory : MonoBehaviour
 
     public event Action OnInventoryChanged;
 
+#if UNITY_EDITOR
+    // Seed an inactive, disposable inventory without logging or spawning pickup effects.
+    public void SeedPreview(ItemData item, int amount)
+    {
+        if (!gameObject.activeInHierarchy && item != null && amount > 0)
+            items[item] = amount;
+    }
+#endif
+
     public void AddItem(ItemData itemType, int amount)
     {
         if (itemType == null || amount <= 0)

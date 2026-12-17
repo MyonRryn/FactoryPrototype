@@ -112,7 +112,17 @@ public class InventoryUI : MonoBehaviour
         }
     }
 
-    private void Refresh()
+#if UNITY_EDITOR
+    public void OpenPreview(PlayerInventory sample)
+    {
+        root.SetActive(true);
+        RenderSlots(sample);
+    }
+#endif
+
+    private void Refresh() => RenderSlots(playerInventory);
+
+    private void RenderSlots(PlayerInventory source)
     {
         if (slotUIs.Count == 0)
         {
@@ -124,12 +134,12 @@ public class InventoryUI : MonoBehaviour
             slotUIs[i].Clear();
         }
 
-        if (playerInventory == null)
+        if (source == null)
         {
             return;
         }
 
-        List<KeyValuePair<ItemData, int>> sortedItems = playerInventory.GetSortedItems();
+        List<KeyValuePair<ItemData, int>> sortedItems = source.GetSortedItems();
 
         int slotIndex = 0;
 

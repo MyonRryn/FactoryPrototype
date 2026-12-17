@@ -255,8 +255,22 @@ public sealed class ResearchStation : MonoBehaviour
         return foundRequirement;
     }
 
+#if UNITY_EDITOR
+    private bool previewOnly;
+
+    public void ConfigurePreview(ResearchCatalog catalog)
+    {
+        previewOnly = true;
+        researchCatalog = catalog;
+    }
+#endif
+
     public bool CanResearch(ResearchData research)
     {
+#if UNITY_EDITOR
+        // Completion writes PlayerPrefs and moves the real companion.
+        if (previewOnly) return false;
+#endif
         return research != null &&
                !IsRecharging &&
                ResearchProgression.IsTierUnlocked(research.Tier) &&

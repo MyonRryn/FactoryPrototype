@@ -85,6 +85,17 @@ public class BuildingMenuUI : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR
+    private bool previewOnly;
+
+    public void OpenPreview()
+    {
+        previewOnly = true;
+        try { Open(); }
+        finally { if (!IsOpen) previewOnly = false; }
+    }
+#endif
+
     public void Open()
     {
         if (root == null)
@@ -104,15 +115,20 @@ public class BuildingMenuUI : MonoBehaviour
             inventoryUI.Close();
         }
 
-        if (buildingPlacer != null)
+#if UNITY_EDITOR
+        if (!previewOnly)
+#endif
         {
-            buildingPlacer.CancelCurrentMode();
-        }
+            if (buildingPlacer != null)
+            {
+                buildingPlacer.CancelCurrentMode();
+            }
 
-        if (powerConnectionController != null &&
-            powerConnectionController.IsConnectionMode)
-        {
-            powerConnectionController.EndConnectionMode();
+            if (powerConnectionController != null &&
+                powerConnectionController.IsConnectionMode)
+            {
+                powerConnectionController.EndConnectionMode();
+            }
         }
 
         ReloadBuildings();
@@ -131,6 +147,9 @@ public class BuildingMenuUI : MonoBehaviour
 
     public void Close()
     {
+#if UNITY_EDITOR
+        previewOnly = false;
+#endif
         if (root != null)
         {
             root.SetActive(false);
@@ -174,6 +193,13 @@ public class BuildingMenuUI : MonoBehaviour
         {
             BuildingData building = catalog.Buildings[i];
 
+#if UNITY_EDITOR
+            if (previewOnly && building != null)
+            {
+                buildings.Add(building);
+                continue;
+            }
+#endif
             if (building != null &&
                 ResearchProgression.IsBuildingUnlocked(building))
             {
@@ -333,6 +359,9 @@ public class BuildingMenuUI : MonoBehaviour
 
     private void SelectBuilding(BuildingData building)
     {
+#if UNITY_EDITOR
+        if (previewOnly) return;
+#endif
         if (building == null)
         {
             return;
