@@ -5,7 +5,8 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
 public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
-    IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler
+    IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler,
+    IPointerEnterHandler, IPointerExitHandler
 {
     [Header("References")]
     [SerializeField] private Button button;
@@ -14,6 +15,8 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
     [SerializeField] private TMP_Text nameText;
 
     private Action clickAction;
+    private MoteSurface Surface => button ? button.targetGraphic as MoteSurface : GetComponent<MoteSurface>();
+    private InventorySlotUI dropTarget;
 
     private void Awake()
     {
@@ -113,6 +116,9 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         button.enabled = clickable;
         if (button.targetGraphic != null)
             button.targetGraphic.raycastTarget = true;
+        // Empty cells and the standalone backpack remain valid drag destinations.
+        if (!clickable && Surface)
+            Surface.SetInteraction(false, false, false);
     }
 
     private Component owner;
@@ -189,12 +195,43 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         ItemOverlay.BeginDrag(dragged, iconImage ? iconImage.sprite : null);
     }
 
-    public void OnDrag(PointerEventData e) { }
+    public void OnPointerEnter(PointerEventData e)
+    {
+        if (Surface) Surface.SetSlotPointer(true);
+    }
+
+    public void OnPointerExit(PointerEventData e)
+    {
+        if (Surface) Surface.SetSlotPointer(false);
+    }
+
+    private void HighlightTarget(InventorySlotUI target)
+    {
+        if (dropTarget == target) return;
+        if (dropTarget && dropTarget.Surface) dropTarget.Surface.SetDropTarget(false);
+        dropTarget = target;
+        if (dropTarget && dropTarget.Surface) dropTarget.Surface.SetDropTarget(true);
+    }
+
+    public void OnDrag(PointerEventData e)
+    {
+        if (dragged == null) return;
+        var hit = e.pointerCurrentRaycast.gameObject;
+        var target = hit ? hit.GetComponentInParent<InventorySlotUI>() : null;
+        bool valid = target && target != this && dragOwner && target.owner == dragOwner
+            && !ItemOverlay.Blocking && !dragged.IsEmpty;
+        if (valid && target.stack != null && !target.stack.IsEmpty &&
+            ItemDataIdentity.Same(dragged.Item, target.stack.Item) &&
+            target.stack.Amount >= target.stack.Item.MaxStack)
+            valid = false;
+        HighlightTarget(valid ? target : null);
+    }
 
     public void OnEndDrag(PointerEventData e)
     {
         if (dragged == null || e.button != PointerEventData.InputButton.Left) return;
         var source = dragged;
+        HighlightTarget(null);
         dragged = null;
         ItemOverlay.EndDrag();
         var hit = e.pointerCurrentRaycast.gameObject;
@@ -208,6 +245,12 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 
     private void OnDisable()
     {
+        HighlightTarget(null);
+        if (Surface)
+        {
+            Surface.SetSlotPointer(false);
+            Surface.SetDropTarget(false);
+        }
         pressed = null;
         if (dragged != null) ItemOverlay.EndDrag();
         dragged = null;

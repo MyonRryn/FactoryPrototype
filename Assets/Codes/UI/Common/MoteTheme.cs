@@ -4,16 +4,25 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "MOTE/UI Theme")]
 public sealed class MoteTheme : ScriptableObject
 {
-    public Color background = new Color32(37, 41, 48, 255);
-    public Color panel = new Color32(52, 58, 67, 255);
-    public Color slot = new Color32(28, 32, 38, 255);
-    public Color border = new Color32(80, 88, 100, 255);
-    public Color accent = new Color32(242, 184, 75, 255);
-    public Color success = new Color32(130, 200, 120, 255);
-    public Color danger = new Color32(227, 107, 98, 255);
-    public Color ink = new Color32(232, 230, 223, 255);
+    public Color background = new Color32(38, 42, 51, 255);
+    public Color panel = new Color32(80, 88, 102, 255);
+    public Color slot = new Color32(53, 59, 70, 255);
+    public Color border = new Color32(118, 127, 140, 255);
+    public Color accent = new Color32(213, 163, 78, 255);
+    public Color success = new Color32(120, 184, 90, 255);
+    public Color danger = new Color32(198, 92, 80, 255);
+    public Color ink = new Color32(229, 226, 217, 255);
     public Color muted = new Color32(157, 165, 175, 255);
-    public Color shadow = new Color32(23, 25, 29, 255);
+    public Color shadow = new Color32(21, 24, 30, 255);
+
+    [Header("Pixel UI sprites")]
+    public Sprite windowSprite;
+    public Sprite panelSprite;
+    public Sprite slotSprite;
+    public Sprite hoveredSlotSprite;
+    public Sprite selectedSlotSprite;
+    public Sprite disabledSlotSprite;
+    [Min(1f)] public float spritePixelSize = 1.5f;
 
     public TMP_FontAsset font;
     [Range(1, 4)] public int stroke = 2;
@@ -41,7 +50,7 @@ public sealed class MoteTheme : ScriptableObject
     {
         if (!this) return;
         foreach (var part in Resources.FindObjectsOfTypeAll<MoteSurface>())
-            if (part && part.isActiveAndEnabled) part.SetVerticesDirty();
+            if (part && part.isActiveAndEnabled) part.SetAllDirty();
         foreach (var label in Resources.FindObjectsOfTypeAll<MoteLabel>())
             if (label && label.isActiveAndEnabled && label.gameObject.scene.IsValid()) label.Apply();
     }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Sprites;
 
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class MoteSurface : MaskableGraphic
@@ -8,17 +9,18 @@ public sealed class MoteSurface : MaskableGraphic
     [SerializeField] private Kind kind;
     [SerializeField] private bool selected;
     private bool hot, down, disabled;
+    private bool slotPointer, dropTarget;
 
     public Kind Style
     {
         get => kind;
-        set { kind = value; SetVerticesDirty(); }
+        set { kind = value; SetAllDirty(); }
     }
 
     public void SetSelected(bool value)
     {
         selected = value;
-        SetVerticesDirty();
+        SetAllDirty();
     }
 
     public void SetInteraction(bool highlight, bool pressed, bool inactive)
@@ -26,7 +28,75 @@ public sealed class MoteSurface : MaskableGraphic
         hot = highlight;
         down = pressed;
         disabled = inactive;
-        SetVerticesDirty();
+        SetAllDirty();
+    }
+
+    public void SetSlotPointer(bool value)
+    {
+        if (slotPointer == value) return;
+        slotPointer = value;
+        SetAllDirty();
+    }
+
+    public void SetDropTarget(bool value)
+    {
+        if (dropTarget == value) return;
+        dropTarget = value;
+        SetAllDirty();
+    }
+
+    private Sprite ActiveSprite
+    {
+        get
+        {
+            var t = MoteTheme.Shared;
+            if (!t) return null;
+            if (kind == Kind.Window) return t.windowSprite;
+            if (kind == Kind.Panel) return t.panelSprite;
+            if (kind != Kind.Slot) return null;
+            if (disabled && t.disabledSlotSprite) return t.disabledSlotSprite;
+            if ((selected || dropTarget || down) && t.selectedSlotSprite) return t.selectedSlotSprite;
+            if ((hot || slotPointer) && t.hoveredSlotSprite) return t.hoveredSlotSprite;
+            return t.slotSprite;
+        }
+    }
+
+    public override Texture mainTexture
+    {
+        get
+        {
+            var sprite = ActiveSprite;
+            return sprite ? sprite.texture : base.mainTexture;
+        }
+    }
+
+    // Keep border and screw pixels fixed while stretching only the center and edge strips.
+    private void DrawSprite(VertexHelper mesh, Sprite sprite, Rect rect, float pixelSize)
+    {
+        Vector4 border = sprite.border;
+        Vector4 outer = DataUtility.GetOuterUV(sprite);
+        Vector4 inner = DataUtility.GetInnerUV(sprite);
+        if (canvas && canvas.scaleFactor > 0f)
+            pixelSize = Mathf.Max(1f, Mathf.Round(pixelSize * canvas.scaleFactor)) / canvas.scaleFactor;
+        float sx = Mathf.Min(pixelSize, rect.width / Mathf.Max(1f, border.x + border.z));
+        float sy = Mathf.Min(pixelSize, rect.height / Mathf.Max(1f, border.y + border.w));
+        float[] x = { rect.xMin, rect.xMin + border.x * sx, rect.xMax - border.z * sx, rect.xMax };
+        float[] y = { rect.yMin, rect.yMin + border.y * sy, rect.yMax - border.w * sy, rect.yMax };
+        float[] u = { outer.x, inner.x, inner.z, outer.z };
+        float[] v = { outer.y, inner.y, inner.w, outer.w };
+        Color32 tint = color;
+        for (int row = 0; row < 3; row++)
+        for (int col = 0; col < 3; col++)
+        {
+            if (x[col+1] <= x[col] || y[row+1] <= y[row]) continue;
+            int i = mesh.currentVertCount;
+            mesh.AddVert(new Vector3(x[col], y[row]), tint, new Vector2(u[col], v[row]));
+            mesh.AddVert(new Vector3(x[col], y[row+1]), tint, new Vector2(u[col], v[row+1]));
+            mesh.AddVert(new Vector3(x[col+1], y[row+1]), tint, new Vector2(u[col+1], v[row+1]));
+            mesh.AddVert(new Vector3(x[col+1], y[row]), tint, new Vector2(u[col+1], v[row]));
+            mesh.AddTriangle(i, i+1, i+2);
+            mesh.AddTriangle(i, i+2, i+3);
+        }
     }
 
     protected override void OnPopulateMesh(VertexHelper mesh)
@@ -35,6 +105,12 @@ public sealed class MoteSurface : MaskableGraphic
         var t = MoteTheme.Shared;
         Rect r = GetPixelAdjustedRect();
         if (!t || r.width <= 0 || r.height <= 0) return;
+        var sprite = ActiveSprite;
+        if (sprite)
+        {
+            DrawSprite(mesh, sprite, r, t.spritePixelSize);
+            return;
+        }
         float x = r.x, y = r.y, w = r.width, h = r.height;
         float s = Mathf.Min(t.stroke, Mathf.Min(w,h) / 2);
         // Snap the moving tooltip's inset to whole display pixels at every canvas scale.
