@@ -53,6 +53,16 @@ public sealed class MoteSurface : MaskableGraphic
             if (!t) return null;
             if (kind == Kind.Window) return t.windowSprite;
             if (kind == Kind.Panel) return t.panelSprite;
+            if (kind == Kind.ScrollThumb) return t.scrollThumbSprite;
+            if (kind == Kind.Primary)
+                return disabled ? null : down && t.accentButtonPushedSprite
+                    ? t.accentButtonPushedSprite : t.accentButtonSprite;
+            // Non-interactive information rows keep their existing inset style.
+            if (kind == Kind.Button || (kind == Kind.Row && GetComponent<MoteButton>()))
+            {
+                if (disabled || (selected && !down)) return null;
+                return down && t.buttonPushedSprite ? t.buttonPushedSprite : t.buttonSprite;
+            }
             if (kind != Kind.Slot) return null;
             if (disabled && t.disabledSlotSprite) return t.disabledSlotSprite;
             if ((selected || dropTarget || down) && t.selectedSlotSprite) return t.selectedSlotSprite;
@@ -85,6 +95,8 @@ public sealed class MoteSurface : MaskableGraphic
         float[] u = { outer.x, inner.x, inner.z, outer.z };
         float[] v = { outer.y, inner.y, inner.w, outer.w };
         Color32 tint = color;
+        if (hot && !down && !selected && (kind == Kind.Button || kind == Kind.Primary || kind == Kind.Row))
+            tint = color * new Color(.92f, .92f, .92f, 1f);
         for (int row = 0; row < 3; row++)
         for (int col = 0; col < 3; col++)
         {
@@ -99,6 +111,35 @@ public sealed class MoteSurface : MaskableGraphic
         }
     }
 
+    // Preserve the three grooves at their original aspect ratio; extend only the plain end rows.
+    // The full handle rect still follows the Scrollbar's proportional size and hit testing.
+    private void DrawScrollThumb(VertexHelper mesh, Sprite sprite, Rect rect)
+    {
+        Vector4 uv = DataUtility.GetOuterUV(sprite);
+        float width = Mathf.Min(Mathf.Min(rect.width, 14f), rect.height * sprite.rect.width / sprite.rect.height);
+        float gripHeight = width * sprite.rect.height / sprite.rect.width;
+        float left = rect.center.x - width * .5f;
+        float right = rect.center.x + width * .5f;
+        float bottom = rect.center.y - gripHeight * .5f;
+        float top = rect.center.y + gripHeight * .5f;
+        float halfTexel = (uv.w - uv.y) / (2f * sprite.rect.height);
+        void Strip(float y0, float y1, float v0, float v1)
+        {
+            if (y1 <= y0) return;
+            int i = mesh.currentVertCount;
+            Color32 tint = color;
+            mesh.AddVert(new Vector3(left, y0), tint, new Vector2(uv.x, v0));
+            mesh.AddVert(new Vector3(left, y1), tint, new Vector2(uv.x, v1));
+            mesh.AddVert(new Vector3(right, y1), tint, new Vector2(uv.z, v1));
+            mesh.AddVert(new Vector3(right, y0), tint, new Vector2(uv.z, v0));
+            mesh.AddTriangle(i, i+1, i+2);
+            mesh.AddTriangle(i, i+2, i+3);
+        }
+        Strip(rect.yMin, bottom, uv.y + halfTexel, uv.y + halfTexel);
+        Strip(bottom, top, uv.y, uv.w);
+        Strip(top, rect.yMax, uv.w - halfTexel, uv.w - halfTexel);
+    }
+
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
@@ -108,7 +149,8 @@ public sealed class MoteSurface : MaskableGraphic
         var sprite = ActiveSprite;
         if (sprite)
         {
-            DrawSprite(mesh, sprite, r, t.spritePixelSize);
+            if (kind == Kind.ScrollThumb) DrawScrollThumb(mesh, sprite, r);
+            else DrawSprite(mesh, sprite, r, t.spritePixelSize);
             return;
         }
         float x = r.x, y = r.y, w = r.width, h = r.height;
@@ -138,7 +180,7 @@ public sealed class MoteSurface : MaskableGraphic
             float rail = Mathf.Min(w, kind == Kind.ScrollTrack ? 6f : 14f);
             float mid = x + w * 0.5f;
             if (kind == Kind.ScrollTrack)
-                Quad(mid - rail / 2, y, rail, h, t.shadow);
+                Quad(mid - rail / 2, y, rail, h, Color.black);
             else
             {
                 // The Scrollbar ColorBlock tints the handle for hover and drag.

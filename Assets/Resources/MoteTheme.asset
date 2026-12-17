@@ -28,6 +28,11 @@ MonoBehaviour:
   hoveredSlotSprite: {fileID: 3124330764436737415, guid: 2cb5c73c9c93bdc4db4e62016f8c6c0c, type: 3}
   selectedSlotSprite: {fileID: 7624499687716270566, guid: d9a92a088934f1f4f95b2d38f3450faa, type: 3}
   disabledSlotSprite: {fileID: 7373003705341699928, guid: b21e679fca754bc40a90dfcf0fa5fb0e, type: 3}
+  buttonSprite: {fileID: 649223268058989734, guid: c0e54d04076fb6243a33f9c00cc2ab1b, type: 3}
+  buttonPushedSprite: {fileID: -2759608824750888287, guid: 92ff4fdc5f514f94ebabac62a81c3222, type: 3}
+  accentButtonSprite: {fileID: 3410439466051997240, guid: 9429f65f6009d81489e99c99697128f4, type: 3}
+  accentButtonPushedSprite: {fileID: -4390437744591548407, guid: e16ff8a7c42272f4fb4e9c2262b2af3f, type: 3}
+  scrollThumbSprite: {fileID: 3631746581731630808, guid: 5c9b1c4c3ba50ea4cbe85f5d1f83b9d1, type: 3}
   spritePixelSize: 1.5
   font: {fileID: 11400000, guid: b60b6908f58884e45b02b211ed29c462, type: 2}
   stroke: 2

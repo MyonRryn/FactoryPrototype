@@ -22,6 +22,11 @@ public sealed class MoteTheme : ScriptableObject
     public Sprite hoveredSlotSprite;
     public Sprite selectedSlotSprite;
     public Sprite disabledSlotSprite;
+    public Sprite buttonSprite;
+    public Sprite buttonPushedSprite;
+    public Sprite accentButtonSprite;
+    public Sprite accentButtonPushedSprite;
+    public Sprite scrollThumbSprite;
     [Min(1f)] public float spritePixelSize = 1.5f;
 
     public TMP_FontAsset font;
