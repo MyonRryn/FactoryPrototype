@@ -15,6 +15,11 @@ public sealed class ItemOverlay : MonoBehaviour
     private ItemData shown;
     private string lastPage;
     private bool dragging, waitShift;
+    private RectTransform ghost;
+    private Image ghostIcon;
+    private TMP_Text ghostCount, ghostFallback;
+    private InventorySlotData dragStack;
+    private ItemData dragItem;
     private float until;
     private Action keys;
 
@@ -112,16 +117,58 @@ public sealed class ItemOverlay : MonoBehaviour
         ui.tip.gameObject.SetActive(true);
     }
 
-    public static void BeginDrag(ItemData item)
+    private void BuildGhost()
     {
-        Notice(item.DisplayName);
-        current.dragging = true;
+        ghost = Box(root, 0, 0, 76, 76, MoteSurface.Kind.Slot);
+        var group = ghost.gameObject.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        group.interactable = false;
+        group.alpha = .82f;
+        ghostIcon = Rect(ghost, "Icon", 0, 5, 56, 56).gameObject.AddComponent<Image>();
+        ghostIcon.preserveAspect = true;
+        ghostIcon.raycastTarget = false;
+        ghostFallback = Label(ghost, 0, 7, 70, 46, 16, Theme.ink);
+        ghostFallback.enableAutoSizing = true;
+        ghostFallback.fontSizeMin = 10;
+        ghostFallback.fontSizeMax = 16;
+        var badge = Box(ghost, 13, -24, 50, 24, MoteSurface.Kind.Panel);
+        ghostCount = Label(badge, 0, 0, 48, 23, 19, Theme.ink);
+    }
+
+    public static void BeginDrag(InventorySlotData stack, Sprite sprite)
+    {
+        var ui = Get();
+        if (!ui.ghost) ui.BuildGhost();
+        ui.hovered = null;
+        ui.tip.gameObject.SetActive(false);
+        ui.dragStack = stack;
+        ui.dragItem = stack.Item;
+        ui.ghostIcon.sprite = sprite ? sprite : stack.Item.Icon;
+        ui.ghostIcon.enabled = ui.ghostIcon.sprite != null;
+        ui.ghostFallback.text = ui.ghostIcon.enabled ? "" : stack.Item.DisplayName;
+        ui.dragging = true;
+        ui.ghost.gameObject.SetActive(true);
+        ui.UpdateGhost();
+    }
+
+    private void UpdateGhost()
+    {
+        if (dragStack.IsEmpty || dragStack.Item != dragItem) { EndDrag(); return; }
+        ghostCount.SetText("{0}", dragStack.Amount);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, Input.mousePosition, null, out var point);
+        var bounds = root.rect;
+        ghost.anchoredPosition = new Vector2(
+            Mathf.Clamp(point.x + 24, bounds.xMin + 40, bounds.xMax - 40),
+            Mathf.Clamp(point.y - 24, bounds.yMin + 40, bounds.yMax - 40));
     }
 
     public static void EndDrag()
     {
         if (!current) return;
         current.dragging = false;
+        current.dragStack = null;
+        current.dragItem = null;
+        if (current.ghost) current.ghost.gameObject.SetActive(false);
         current.until = 0;
         current.tip.gameObject.SetActive(false);
     }
@@ -232,6 +279,7 @@ public sealed class ItemOverlay : MonoBehaviour
             else keys?.Invoke();
             return;
         }
+        if (dragging) { UpdateGhost(); return; }
         if (!tip.gameObject.activeSelf) return;
         if (!dragging && !hovered && Time.unscaledTime >= until) { tip.gameObject.SetActive(false); return; }
         RectTransformUtility.ScreenPointToLocalPointInRectangle(root,Input.mousePosition,null,out var pos);

@@ -186,7 +186,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         pressed = null;
         dragged = stack;
         dragOwner = owner;
-        ItemOverlay.BeginDrag(dragged.Item);
+        ItemOverlay.BeginDrag(dragged, iconImage ? iconImage.sprite : null);
     }
 
     public void OnDrag(PointerEventData e) { }
