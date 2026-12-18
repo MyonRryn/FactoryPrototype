@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<keyboard version="1">
+    <commands>
+        <key command="Redo" shortcut="Ctrl+Shift+Z"/>
+        <key command="Fill" shortcut="F" removed="true"/>
+        <key command="Stroke" shortcut="S" removed="true"/>
+        <key command="FrameProperties" shortcut="P" removed="true">
+            <param name="frame" value="current"/>
+        </key>
+    </commands>
+    <tools>
+        <key tool="rectangular_marquee" shortcut="M" removed="true"/>
+        <key tool="rectangular_marquee" shortcut="S"/>
+        <key tool="pencil" shortcut="P"/>
+        <key tool="eyedropper" shortcut="I" removed="true"/>
+        <key tool="eyedropper" shortcut="K"/>
+        <key tool="paint_bucket" shortcut="G" removed="true"/>
+        <key tool="paint_bucket" shortcut="F"/>
+    </tools>
+    <quicktools/>
+    <actions/>
+    <wheel>
+        <key action="Zoom" shortcut="" removed="true"/>
+        <key action="Zoom" shortcut="Ctrl"/>
+        <key action="HScroll" shortcut="Shift"/>
+        <key action="FgColor" shortcut="Alt" removed="true"/>
+        <key action="BgColor" shortcut="Alt+Shift"/>
+        <key action="BrushSize" shortcut="Ctrl" removed="true"/>
+        <key action="BrushSize" shortcut="Alt"/>
+        <key action="Frame" shortcut="Ctrl+Shift"/>
+        <key action="VScroll" shortcut=""/>
+    </wheel>
+    <drag/>
+</keyboard>
