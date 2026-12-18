@@ -130,6 +130,9 @@ public class SeededOreGenerator : MonoBehaviour
             );
         }
 
+        var placer = FindFirstObjectByType<BuildingPlacer>();
+        if (placer != null) placer.GenerateWater(seed, minCell, maxCell, resourceMap);
+
         Debug.Log(
             "시드 " + seed +
             " 광물 생성 완료: 총 " +

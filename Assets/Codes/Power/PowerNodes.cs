@@ -63,6 +63,7 @@ public class PowerNode : MonoBehaviour
     }
 
 
+    internal void SetConnectionLimit(int limit) => maxConnections = Mathf.Max(1, limit);
     public int MaxConnections => maxConnections;
 
     public int ConnectionCount => connections.Count;

@@ -368,6 +368,118 @@
       ],
       "categoryOrder": 5,
       "unlockResearchId": "electric_produce"
+    },
+    {
+      "id": "pumpmk1",
+      "name": "펌프 Mk1",
+      "category": "채굴",
+      "displayOrder": 1,
+      "prefabId": "Pumpmk1",
+      "iconId": "",
+      "footprintWidth": 2,
+      "footprintHeight": 2,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "copper_plate",
+          "amount": 20
+        },
+        {
+          "itemId": "circuit",
+          "amount": 2
+        }
+      ],
+      "categoryOrder": 1,
+      "unlockResearchId": "coal_power",
+      "unlockTier": 2,
+      "description": "물 위에 설치해 분당 30L를 공급해."
+    },
+    {
+      "id": "fluid_tank",
+      "name": "유체 저장 탱크",
+      "category": "물류",
+      "displayOrder": 4,
+      "prefabId": "FluidTank",
+      "iconId": "",
+      "footprintWidth": 2,
+      "footprintHeight": 2,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "iron_plate",
+          "amount": 15
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 5
+        },
+        {
+          "itemId": "copper_plate",
+          "amount": 4
+        }
+      ],
+      "categoryOrder": 1,
+      "unlockResearchId": "coal_power",
+      "unlockTier": 2,
+      "description": "물을 최대 50L까지 저장해."
+    },
+    {
+      "id": "pipevalve",
+      "name": "파이프 밸브",
+      "category": "물류",
+      "displayOrder": 5,
+      "prefabId": "PipeValve",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "copper_plate",
+          "amount": 5
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 5
+        }
+      ],
+      "categoryOrder": 1,
+      "unlockResearchId": "coal_power",
+      "unlockTier": 2,
+      "description": "양방향 유량을 제한해."
+    },
+    {
+      "id": "coalgenerator",
+      "name": "석탄 발전기",
+      "category": "전력",
+      "displayOrder": 1,
+      "prefabId": "CoalGenerator",
+      "iconId": "",
+      "footprintWidth": 4,
+      "footprintHeight": 2,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "reinforced_plate",
+          "amount": 20
+        },
+        {
+          "itemId": "copper_plate",
+          "amount": 20
+        },
+        {
+          "itemId": "circuit",
+          "amount": 5
+        },
+        {
+          "itemId": "concrete",
+          "amount": 30
+        }
+      ],
+      "categoryOrder": 0,
+      "unlockResearchId": "coal_power",
+      "unlockTier": 2,
+      "description": "석탄과 물로 120MW를 생산해."
     }
   ]
 }

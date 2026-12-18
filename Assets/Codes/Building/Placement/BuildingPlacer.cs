@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-public class BuildingPlacer : MonoBehaviour
+public partial class BuildingPlacer : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Grid grid;
@@ -188,6 +188,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        ControlWater();
         HandleModeHotkeys();
 
         if (isBuildMode)
@@ -1045,10 +1046,9 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (IsPipeRecipe(recipe) && PipeTopology.WouldCreateCycle(
-            anchorCell, PipeTopology.GetPortMask(placementPipeShape, placementRotationIndex), GetPipePortsAt))
+        if (InvalidWaterPlacement(recipe, anchorCell, footprintCells))
         {
-            if (showLog) Debug.Log("파이프가 순환 구조를 만들 수 없어.");
+            if (showLog) Debug.Log("수면 위치나 배관 순환 연결을 확인해.");
             return false;
         }
 
@@ -1067,7 +1067,10 @@ public class BuildingPlacer : MonoBehaviour
             instance.TryGetComponent<PipeBuilding>(out var pipe))
             return pipe.PortMask;
 
-        return 0;
+        int mask = 0;
+        for (int i = 0; i < 4; i++)
+            if (sockets.ContainsKey((cell, PipeTopology.Directions[i]))) mask |= 1 << i;
+        return mask;
     }
 
     private void RefreshPipesAround(Vector3Int cell)
@@ -1216,8 +1219,8 @@ public class BuildingPlacer : MonoBehaviour
         if (building.TryGetComponent<PipeBuilding>(out var pipe))
         {
             pipe.ApplyShape(placementPipeShape, appliedRotationIndex);
-            RefreshPipesAround(anchorCell);
         }
+        InstallWater(buildingInstance);
 
         Debug.Log("건물 설치: " + building.name);
     }
@@ -1493,7 +1496,9 @@ public class BuildingPlacer : MonoBehaviour
         if (colliders.Length == 0 && addColliderIfMissing)
         {
             BoxCollider2D boxCollider = building.AddComponent<BoxCollider2D>();
-            boxCollider.size = building.GetComponent<BiomassBurner>() != null
+            boxCollider.size = building.GetComponent<FluidMachine>() != null
+                ? (Vector2)building.GetComponent<SpriteRenderer>().sprite.bounds.size
+                : building.GetComponent<BiomassBurner>() != null
                 ? Vector2.one
                 : defaultBuildingColliderSize;
             boxCollider.offset = defaultBuildingColliderOffset;
@@ -1762,8 +1767,7 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (buildingInstance.GetComponent<PipeBuilding>() != null)
-            RefreshPipesAround(buildingInstance.CellPosition);
+        RemoveWater(buildingInstance);
 
         Destroy(buildingInstance.gameObject);
 

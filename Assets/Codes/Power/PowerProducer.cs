@@ -11,6 +11,7 @@ public class PowerProducer : MonoBehaviour
     private bool isProducing = true;
 
     private PowerNode powerNode;
+    private FluidMachine coalPlant;
     private BiomassBurner biomassBurner;
 
     public bool IsTripped { get; private set; }
@@ -24,6 +25,7 @@ public class PowerProducer : MonoBehaviour
 
     // 재가동 판정은 실제 출력이 아닌, 연료가 준비된 발전 가능량으로 해.
     public float AvailableGeneration => !isActiveAndEnabled ? 0f :
+        coalPlant != null ? (coalPlant.CanGenerate ? maxGeneration : 0f) :
         biomassBurner != null
             ? (biomassBurner.CanGeneratePower ? maxGeneration : 0f)
             : maxGeneration;
@@ -34,6 +36,7 @@ public class PowerProducer : MonoBehaviour
     private void Awake()
     {
         powerNode = GetComponent<PowerNode>();
+        coalPlant = GetComponent<FluidMachine>();
         biomassBurner = GetComponent<BiomassBurner>();
     }
 
@@ -60,7 +63,7 @@ public class PowerProducer : MonoBehaviour
     {
         IsTripped = false;
         // 연소기는 다음 Update에서 연료와 수요를 확인하고 켜져.
-        if (biomassBurner == null)
+        if (biomassBurner == null && coalPlant == null)
             isProducing = true;
     }
 
