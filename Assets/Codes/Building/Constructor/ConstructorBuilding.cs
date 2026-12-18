@@ -21,6 +21,10 @@ public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputP
     [SerializeField] private Transform internalItemParent;
     [SerializeField] private PowerConsumer powerConsumer;
 
+    [Header("Placement Preview")]
+    [SerializeField] private Sprite placementPreviewSprite;
+    public Sprite PlacementPreviewSprite => placementPreviewSprite;
+
     [Header("Recipe")]
     [Tooltip("Machine Type이 Constructor인 레시피를 연결해.")]
     [SerializeField] private RecipeData recipe;

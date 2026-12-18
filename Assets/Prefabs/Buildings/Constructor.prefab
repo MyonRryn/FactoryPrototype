@@ -60,6 +60,7 @@ MonoBehaviour:
   itemOnBeltPrefab: {fileID: 6284911826872970491, guid: 82ea7b37b2e42314088daf27d887a54f, type: 3}
   internalItemParent: {fileID: 5843242454502970038}
   recipe: {fileID: 11400000, guid: 2900ba445bf6ca1479b60d7fda2ae7cd, type: 2}
+  placementPreviewSprite: {fileID: -2785202264445464697, guid: f3190af50acc4dd8874bab0cf7298f6c, type: 3}
   internalItemSortingLayerName: 
   internalItemSortingOrder: 5
   showDebugLog: 0
@@ -71,7 +72,7 @@ SpriteRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 544652562874898986}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1

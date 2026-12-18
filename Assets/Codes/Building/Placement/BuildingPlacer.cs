@@ -1678,8 +1678,13 @@ public class BuildingPlacer : MonoBehaviour
                 continue;
             }
 
+            if (!renderer.enabled) continue;
+
             hoveredOriginalColors[renderer] = renderer.color;
-            renderer.color = dismantleHoverColor;
+            // Keep the original opacity: translucent covers expose the artwork below.
+            Color tint = dismantleHoverColor;
+            tint.a = renderer.color.a;
+            renderer.color = tint;
         }
     }
 
@@ -2041,11 +2046,25 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < renderers.Length; i++)
+        // Layered constructor artwork must be composited before applying ghost alpha.
+        // The static root renderer is reserved for the preview, not the live machine.
+        if (ghost.TryGetComponent<ConstructorBuilding>(out var constructor) &&
+            constructor.PlacementPreviewSprite != null &&
+            ghost.TryGetComponent<SpriteRenderer>(out var previewRenderer))
         {
-            renderers[i].enabled = true;
-            renderers[i].color = color;
-            renderers[i].sortingOrder = 50;
+            foreach (SpriteRenderer renderer in renderers)
+                renderer.enabled = false;
+
+            previewRenderer.sprite = constructor.PlacementPreviewSprite;
+            previewRenderer.enabled = true;
+        }
+
+        foreach (SpriteRenderer renderer in renderers)
+        {
+            if (!renderer.enabled) continue;
+            renderer.color = color;
+            // Preserve front/back order, rather than putting every layer at order 50.
+            renderer.sortingOrder += 50;
         }
     }
 
@@ -2060,9 +2079,8 @@ public class BuildingPlacer : MonoBehaviour
 
         for (int i = 0; i < renderers.Length; i++)
         {
-            renderers[i].enabled = true;
-            renderers[i].color = color;
-            renderers[i].sortingOrder = 50;
+            if (renderers[i].enabled)
+                renderers[i].color = color;
         }
     }
 }
