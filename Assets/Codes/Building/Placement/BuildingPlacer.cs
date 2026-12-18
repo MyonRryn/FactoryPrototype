@@ -53,6 +53,7 @@ public class BuildingPlacer : MonoBehaviour
 
     private int selectedRecipeIndex = -1;
     private int placementRotationIndex = 0;
+    private PipeShape placementPipeShape = PipeShape.Linear;
     private GameObject ghostObject;
     private PowerConnectionController powerConnectionController;
 
@@ -628,6 +629,7 @@ public class BuildingPlacer : MonoBehaviour
         isDismantleMode = false;
         selectedRecipeIndex = recipeIndex;
         placementRotationIndex = 0;
+        placementPipeShape = PipeShape.Linear;
 
         ghostObject = Instantiate(recipe.Prefab);
         ghostObject.name = recipe.DisplayName + " Ghost";
@@ -730,6 +732,11 @@ public class BuildingPlacer : MonoBehaviour
     {
         BuildingData recipe = GetSelectedRecipe();
 
+        if (Input.GetKeyDown(KeyCode.T) && IsPipeRecipe(recipe))
+        {
+            placementPipeShape = (PipeShape)(((int)placementPipeShape + 1) % 4);
+        }
+
         // 허브는 방향이 고정되어 있어서 R 입력을 무시해.
         if (Input.GetKeyDown(KeyCode.R) && recipe != null && recipe.AllowRotation && !IsHubRecipe(recipe))
         {
@@ -819,7 +826,10 @@ public class BuildingPlacer : MonoBehaviour
 
         ApplyGhostDirectionIfNeeded(ghostObject, appliedRotationIndex);
         if (ghostObject.TryGetComponent<PipeBuilding>(out var pipe))
-            pipe.ApplyConnections(GetPipeMask(currentAnchorCell), appliedRotationIndex);
+        {
+            pipe.ApplyShape(placementPipeShape, appliedRotationIndex);
+            pipe.SetConnections(PipeTopology.GetConnectionMask(currentAnchorCell, pipe.PortMask, GetPipePortsAt));
+        }
 
         currentPlacementValid = CanPlaceBuildingAt(
             recipe,
@@ -1035,8 +1045,8 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (recipe.Prefab != null && recipe.Prefab.GetComponent<PipeBuilding>() != null &&
-            PipeTopology.WouldCreateCycle(anchorCell, HasPipeAt))
+        if (IsPipeRecipe(recipe) && PipeTopology.WouldCreateCycle(
+            anchorCell, PipeTopology.GetPortMask(placementPipeShape, placementRotationIndex), GetPipePortsAt))
         {
             if (showLog) Debug.Log("파이프가 순환 구조를 만들 수 없어.");
             return false;
@@ -1045,15 +1055,19 @@ public class BuildingPlacer : MonoBehaviour
         return true;
     }
 
-    private bool HasPipeAt(Vector3Int cell)
+    private static bool IsPipeRecipe(BuildingData recipe)
     {
-        return placedBuildings.TryGetValue(cell, out var instance) &&
-            instance != null && instance.GetComponent<PipeBuilding>() != null;
+        return recipe != null && recipe.Prefab != null &&
+            recipe.Prefab.GetComponent<PipeBuilding>() != null;
     }
 
-    private int GetPipeMask(Vector3Int cell)
+    private int GetPipePortsAt(Vector3Int cell)
     {
-        return PipeTopology.GetMask(cell, HasPipeAt);
+        if (placedBuildings.TryGetValue(cell, out var instance) && instance != null &&
+            instance.TryGetComponent<PipeBuilding>(out var pipe))
+            return pipe.PortMask;
+
+        return 0;
     }
 
     private void RefreshPipesAround(Vector3Int cell)
@@ -1067,7 +1081,7 @@ public class BuildingPlacer : MonoBehaviour
     {
         if (placedBuildings.TryGetValue(cell, out var instance) && instance != null &&
             instance.TryGetComponent<PipeBuilding>(out var pipe))
-            pipe.ApplyConnections(GetPipeMask(cell), instance.RotationIndex);
+            pipe.SetConnections(PipeTopology.GetConnectionMask(cell, pipe.PortMask, GetPipePortsAt));
     }
 
     private bool TryPayBuildingCost(BuildingData recipe)
@@ -1199,8 +1213,11 @@ public class BuildingPlacer : MonoBehaviour
             RefreshConveyorsAround(anchorCell);
         }
 
-        if (building.GetComponent<PipeBuilding>() != null)
+        if (building.TryGetComponent<PipeBuilding>(out var pipe))
+        {
+            pipe.ApplyShape(placementPipeShape, appliedRotationIndex);
             RefreshPipesAround(anchorCell);
+        }
 
         Debug.Log("건물 설치: " + building.name);
     }
