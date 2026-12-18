@@ -35,7 +35,7 @@ public sealed class MoteUIPreviewWindow : EditorWindow
     private int selected = -1;
 
     [MenuItem("MOTE/UI/Close Developer Preview")]
-    private static void CloseAllPreviews()
+    public static void CloseAllPreviews()
     {
         foreach (var window in Resources.FindObjectsOfTypeAll<MoteUIPreviewWindow>())
             window.ResetPreview();

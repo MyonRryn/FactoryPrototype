@@ -103,6 +103,31 @@
       "unlockResearchId": "basic_logistics"
     },
     {
+      "id": "pipemk1",
+      "name": "파이프 Mk1",
+      "category": "물류",
+      "displayOrder": 3,
+      "prefabId": "PipeMk1",
+      "iconId": "",
+      "footprintWidth": 1,
+      "footprintHeight": 1,
+      "allowRotation": true,
+      "costs": [
+        {
+          "itemId": "copper_plate",
+          "amount": 1
+        },
+        {
+          "itemId": "iron_rod",
+          "amount": 1
+        }
+      ],
+      "categoryOrder": 1,
+      "unlockResearchId": "coal_power",
+      "unlockTier": 2,
+      "description": "유체를 양방향으로 연결하는 기본 파이프."
+    },
+    {
       "id": "storage",
       "name": "저장소",
       "category": "물류",

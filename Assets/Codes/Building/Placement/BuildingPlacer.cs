@@ -48,6 +48,7 @@ public class BuildingPlacer : MonoBehaviour
     private BuildingInstance placedHubInstance;
 
     private bool isBuildMode = false;
+    private bool developerBuildMode;
     private bool isDismantleMode = false;
 
     private int selectedRecipeIndex = -1;
@@ -560,46 +561,57 @@ public class BuildingPlacer : MonoBehaviour
         StartDismantleMode();
     }
 
-    private void StartBuildMode(int recipeIndex)
+#if UNITY_EDITOR
+    public bool StartDeveloperBuildMode(BuildingData building)
+    {
+        if (!Application.isPlaying || building == null)
+            return false;
+
+        int index = buildingRecipes.IndexOf(building);
+        return index >= 0 && StartBuildMode(index, true);
+    }
+#endif
+
+    private bool StartBuildMode(int recipeIndex, bool developer = false)
     {
         if (!HasRequiredReferences())
         {
-            return;
+            return false;
         }
 
         if (!IsValidRecipeIndex(recipeIndex))
         {
             Debug.LogWarning("유효하지 않은 건물 레시피 번호야: " + recipeIndex);
-            return;
+            return false;
         }
 
         BuildingData recipe = buildingRecipes[recipeIndex];
 
-        if (!ResearchProgression.IsBuildingUnlocked(recipe))
+        if (!developer && !ResearchProgression.IsBuildingUnlocked(recipe))
         {
             Debug.Log(
                 $"아직 해금되지 않은 건물이야: {recipe.DisplayName}"
             );
-            return;
+            return false;
         }
 
         if (recipe.Prefab == null)
         {
             Debug.LogWarning("건물 프리팹이 연결되어 있지 않아: " + recipe.DisplayName);
-            return;
+            return false;
         }
 
         if (recipe.RequireResourceOnAnchor && resourceMap == null)
         {
             Debug.LogWarning("이 건물은 자원 노드가 필요한데 ResourceMap이 연결되어 있지 않아.");
-            return;
+            return false;
         }
 
         if (IsHubRecipe(recipe) && HasPlacedHub())
         {
             Debug.Log("허브는 전체 공정에 하나만 설치할 수 있어. 기존 허브를 해체한 뒤 다시 설치해.");
             AudioManager.Play(SoundType.BuildFail);
-            return;
+            return false;
         }
 
         EndPowerConnectionMode();
@@ -611,6 +623,7 @@ public class BuildingPlacer : MonoBehaviour
 
         ClearGhost();
 
+        developerBuildMode = developer;
         isBuildMode = true;
         isDismantleMode = false;
         selectedRecipeIndex = recipeIndex;
@@ -627,10 +640,12 @@ public class BuildingPlacer : MonoBehaviour
 
         if (buildingCostUI != null)
         {
-            buildingCostUI.ShowBuildCost(recipe);
+            if (developerBuildMode) buildingCostUI.Hide();
+            else buildingCostUI.ShowBuildCost(recipe);
         }
 
         Debug.Log("설치 모드 시작: " + recipe.DisplayName);
+        return true;
     }
 
     private void StartDismantleMode()
@@ -659,6 +674,7 @@ public class BuildingPlacer : MonoBehaviour
         ClearGhost();
 
         isBuildMode = false;
+        developerBuildMode = false;
         selectedRecipeIndex = -1;
 
         if (buildingCostUI != null)
@@ -802,6 +818,8 @@ public class BuildingPlacer : MonoBehaviour
         }
 
         ApplyGhostDirectionIfNeeded(ghostObject, appliedRotationIndex);
+        if (ghostObject.TryGetComponent<PipeBuilding>(out var pipe))
+            pipe.ApplyConnections(GetPipeMask(currentAnchorCell), appliedRotationIndex);
 
         currentPlacementValid = CanPlaceBuildingAt(
             recipe,
@@ -917,7 +935,8 @@ public class BuildingPlacer : MonoBehaviour
 
         if (buildingCostUI != null)
         {
-            buildingCostUI.ShowBuildCost(recipe);
+            if (developerBuildMode) buildingCostUI.Hide();
+            else buildingCostUI.ShowBuildCost(recipe);
         }
     }
 
@@ -971,7 +990,7 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (!playerInventory.HasItems(recipe.Costs))
+        if (!developerBuildMode && !playerInventory.HasItems(recipe.Costs))
         {
             if (showLog)
             {
@@ -1016,12 +1035,44 @@ public class BuildingPlacer : MonoBehaviour
             }
         }
 
+        if (recipe.Prefab != null && recipe.Prefab.GetComponent<PipeBuilding>() != null &&
+            PipeTopology.WouldCreateCycle(anchorCell, HasPipeAt))
+        {
+            if (showLog) Debug.Log("파이프가 순환 구조를 만들 수 없어.");
+            return false;
+        }
+
         return true;
+    }
+
+    private bool HasPipeAt(Vector3Int cell)
+    {
+        return placedBuildings.TryGetValue(cell, out var instance) &&
+            instance != null && instance.GetComponent<PipeBuilding>() != null;
+    }
+
+    private int GetPipeMask(Vector3Int cell)
+    {
+        return PipeTopology.GetMask(cell, HasPipeAt);
+    }
+
+    private void RefreshPipesAround(Vector3Int cell)
+    {
+        RefreshPipe(cell);
+        foreach (Vector3Int direction in PipeTopology.Directions)
+            RefreshPipe(cell + direction);
+    }
+
+    private void RefreshPipe(Vector3Int cell)
+    {
+        if (placedBuildings.TryGetValue(cell, out var instance) && instance != null &&
+            instance.TryGetComponent<PipeBuilding>(out var pipe))
+            pipe.ApplyConnections(GetPipeMask(cell), instance.RotationIndex);
     }
 
     private bool TryPayBuildingCost(BuildingData recipe)
     {
-        return playerInventory.TryRemoveItems(recipe.Costs);
+        return developerBuildMode || playerInventory.TryRemoveItems(recipe.Costs);
     }
 
     private List<Vector3Int> GetBuildingFootprint(Vector3Int anchorCell, Vector2Int footprintSize, int rotationIndex)
@@ -1127,7 +1178,8 @@ public class BuildingPlacer : MonoBehaviour
             anchorCell,
             new List<Vector3Int>(footprintCells),
             recipe,
-            appliedRotationIndex
+            appliedRotationIndex,
+            !developerBuildMode
         );
 
         SetupProductionInteractionIfNeeded(building);
@@ -1146,6 +1198,9 @@ public class BuildingPlacer : MonoBehaviour
         {
             RefreshConveyorsAround(anchorCell);
         }
+
+        if (building.GetComponent<PipeBuilding>() != null)
+            RefreshPipesAround(anchorCell);
 
         Debug.Log("건물 설치: " + building.name);
     }
@@ -1552,7 +1607,7 @@ public class BuildingPlacer : MonoBehaviour
             return true;
         }
 
-        if (building.GetComponent<ConveyorBuilding>() != null)
+        if (building.GetComponent<PipeBuilding>() != null || building.GetComponent<ConveyorBuilding>() != null)
         {
             return true;
         }
@@ -1684,6 +1739,9 @@ public class BuildingPlacer : MonoBehaviour
                 placedBuildings.Remove(occupiedCell);
             }
         }
+
+        if (buildingInstance.GetComponent<PipeBuilding>() != null)
+            RefreshPipesAround(buildingInstance.CellPosition);
 
         Destroy(buildingInstance.gameObject);
 

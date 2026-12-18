@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8bb7c508086dd4b93eac2d70ba4ac8, type: 3}
+  m_Name: pipemk1
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: pipemk1
+  buildingName: "파이프 Mk1"
+  category: "\uBB3C\uB958"
+  categoryOrder: 1
+  displayOrder: 3
+  quickSlot: 0
+  prefab: {fileID: 100000, guid: f649e5c0643448cead450c9d30aaaab5, type: 3}
+  icon: {fileID: 2156946227455484612, guid: 1bd9662f3416e7e4f91202bab937f780, type: 3}
+  footprintSize: {x: 1, y: 1}
+  requireResourceOnAnchor: 0
+  allowRotation: 1
+  costs:
+  - item: {fileID: 11400000, guid: 01b8ff5457463b94b86c7b2c785ae1cb, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 3d7c9374fe21e36419d72d40fc60dba8, type: 2}
+    amount: 1
+  unlockResearchId: coal_power
+  unlockTier: 2
+  description: "유체를 양방향으로 연결하는 기본 파이프."

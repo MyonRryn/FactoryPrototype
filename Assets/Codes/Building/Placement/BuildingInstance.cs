@@ -16,7 +16,8 @@ public class BuildingInstance : MonoBehaviour
         Vector3Int cellPosition,
         List<Vector3Int> occupiedCells,
         BuildingData buildingData,
-        int rotationIndex
+        int rotationIndex,
+        bool paid = true
     )
     {
         CellPosition = cellPosition;
@@ -25,7 +26,7 @@ public class BuildingInstance : MonoBehaviour
         this.occupiedCells = occupiedCells != null
             ? new List<Vector3Int>(occupiedCells)
             : new List<Vector3Int> { cellPosition };
-        buildCosts = CloneItemAmounts(buildingData != null ? buildingData.Costs : null);
+        buildCosts = CloneItemAmounts(paid && buildingData != null ? buildingData.Costs : null);
     }
 
     public List<ItemAmount> CreateRefundItems(float refundRate)
