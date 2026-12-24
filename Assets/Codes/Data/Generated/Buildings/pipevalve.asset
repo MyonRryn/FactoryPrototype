@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: pipevalve
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   buildingId: pipevalve
-  buildingName: "파이프 밸브"
-  category: "물류"
+  buildingName: "\uD30C\uC774\uD504 \uBC38\uBE0C"
+  category: "\uBB3C\uB958"
   categoryOrder: 1
   displayOrder: 5
   quickSlot: 0
@@ -30,4 +30,4 @@ MonoBehaviour:
     amount: 5
   unlockResearchId: coal_power
   unlockTier: 2
-  description: "양방향 유량을 제한해."
+  description: "\uC591\uBC29\uD5A5 \uC720\uB7C9\uC744 \uC81C\uD55C\uD574."

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: fluid_tank
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   buildingId: fluid_tank
-  buildingName: "유체 저장 탱크"
-  category: "물류"
+  buildingName: "\uC720\uCCB4 \uC800\uC7A5 \uD0F1\uD06C"
+  category: "\uBB3C\uB958"
   categoryOrder: 1
   displayOrder: 4
   quickSlot: 0
@@ -32,4 +32,4 @@ MonoBehaviour:
     amount: 4
   unlockResearchId: coal_power
   unlockTier: 2
-  description: "물을 최대 50L까지 저장해."
+  description: "\uBB3C\uC744 \uCD5C\uB300 50L\uAE4C\uC9C0 \uC800\uC7A5\uD574."

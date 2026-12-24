@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: pumpmk1
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   buildingId: pumpmk1
-  buildingName: "펌프 Mk1"
-  category: "채굴"
+  buildingName: "\uD38C\uD504 Mk1"
+  category: "\uCC44\uAD74"
   categoryOrder: 1
   displayOrder: 1
   quickSlot: 0
@@ -30,4 +30,4 @@ MonoBehaviour:
     amount: 2
   unlockResearchId: coal_power
   unlockTier: 2
-  description: "물 위에 설치해 분당 30L를 공급해."
+  description: "\uBB3C \uC704\uC5D0 \uC124\uCE58\uD574 \uBD84\uB2F9 30L\uB97C \uACF5\uAE09\uD574."

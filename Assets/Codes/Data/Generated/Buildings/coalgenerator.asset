@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: coalgenerator
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   buildingId: coalgenerator
-  buildingName: "석탄 발전기"
-  category: "전력"
+  buildingName: "\uC11D\uD0C4 \uBC1C\uC804\uAE30"
+  category: "\uC804\uB825"
   categoryOrder: 0
   displayOrder: 1
   quickSlot: 0
@@ -34,4 +34,4 @@ MonoBehaviour:
     amount: 30
   unlockResearchId: coal_power
   unlockTier: 2
-  description: "석탄과 물로 120MW를 생산해."
+  description: "\uC11D\uD0C4\uACFC \uBB3C\uB85C 120MW\uB97C \uC0DD\uC0B0\uD574."

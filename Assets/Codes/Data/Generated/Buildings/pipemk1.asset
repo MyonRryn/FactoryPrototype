@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: pipemk1
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   buildingId: pipemk1
-  buildingName: "파이프 Mk1"
+  buildingName: "\uD30C\uC774\uD504 Mk1"
   category: "\uBB3C\uB958"
   categoryOrder: 1
   displayOrder: 3
@@ -30,4 +30,5 @@ MonoBehaviour:
     amount: 1
   unlockResearchId: coal_power
   unlockTier: 2
-  description: "유체를 양방향으로 연결하는 기본 파이프."
+  description: "\uC720\uCCB4\uB97C \uC591\uBC29\uD5A5\uC73C\uB85C \uC5F0\uACB0\uD558\uB294
+    \uAE30\uBCF8 \uD30C\uC774\uD504."
