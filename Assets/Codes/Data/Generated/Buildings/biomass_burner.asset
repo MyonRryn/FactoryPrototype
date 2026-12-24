@@ -19,7 +19,7 @@ MonoBehaviour:
   displayOrder: 0
   quickSlot: 0
   prefab: {fileID: 4014953968148881943, guid: 0f8b4e37bcbc97d489c4e408cc837a58, type: 3}
-  icon: {fileID: 0}
+  icon: {fileID: 7744645667564471816, guid: 7c2c643779d1a984e98d7efba8bf4bcb, type: 3}
   footprintSize: {x: 1, y: 1}
   requireResourceOnAnchor: 0
   allowRotation: 0
