@@ -98,7 +98,16 @@ public partial class BuildingPlacer
         var anchor = instance.CellPosition;
         var node = DescribeWater(instance.gameObject, anchor, instance.RotationIndex, pipe == null ? 0 : pipe.PortMask);
         waterNodes.Add(anchor, node);
-        if (machine != null) machine.Install(anchor, instance.RotationIndex);
+        if (machine != null)
+        {
+            machine.Install(anchor, instance.RotationIndex);
+            if (machine.kind != FluidMachine.Kind.Generator)
+            {
+                var interactable = instance.GetComponent<FluidMachineInteractable>();
+                if (interactable == null) interactable = instance.gameObject.AddComponent<FluidMachineInteractable>();
+                interactable.Initialize(machine, instance, grid);
+            }
+        }
         foreach (var port in node.ports)
         {
             sockets.Add((port.cell, port.dir), port);
@@ -174,6 +183,24 @@ public partial class BuildingPlacer
             source.send = Mathf.Max(0, source.send - 1);
             n.receive = Mathf.Max(0, n.receive - 1);
             n.packets.Enqueue(n.accepted.dir);
+            source.machine?.RecordFluidOutgoing(source.ports.IndexOf(source.request));
+            n.machine?.RecordFluidIncoming();
+        }
+
+        // Observe the actual post-transfer buffer, not the pre-transfer Step value.
+        foreach (var n in waterNodes.Values)
+        {
+            if (n.machine == null || n.machine.kind == FluidMachine.Kind.Generator) continue;
+            int linked = 0;
+            bool input = false, output = false;
+            foreach (var port in n.ports)
+            {
+                if (port.peer == null) continue;
+                linked++;
+                input |= port.input && port.peer.output;
+                output |= port.output && port.peer.input;
+            }
+            n.machine.ObserveFluid(dt, n.packets.Count, linked, input, output);
         }
     }
 
@@ -253,14 +280,13 @@ public partial class BuildingPlacer
         var node = InspectedWater();
         if (node == null) return;
         var machine = node.machine;
+        // The three inspectable machines now use the regular E-key UI.
+        if (machine != null && machine.kind != FluidMachine.Kind.Generator) return;
         string info = $"Water  {node.packets.Count * 0.5f:0.0} / {(node.Space + node.packets.Count) * 0.5f:0.0} L";
         if (machine != null)
         {
-            if (machine.kind == FluidMachine.Kind.Valve) info += $"    [ / ]  {machine.Rate} L/min";
-            if (machine.kind == FluidMachine.Kind.Generator)
-                info += $"    Coal {machine.Coal}    " + (machine.GetComponent<PowerProducer>().IsTripped ?
-                    "Trip (P)" : machine.Running ? "120 MW" : "Idle");
-            if (machine.kind == FluidMachine.Kind.Pump) info += machine.Running ? "    30 L/min" : "    Idle";
+            info += $"    Coal {machine.Coal}    " + (machine.GetComponent<PowerProducer>().IsTripped ?
+                "Trip (P)" : machine.Running ? "120 MW" : "Idle");
         }
         GUI.Box(new Rect((Screen.width - 340) / 2f, Screen.height - 48, 340, 30), info);
     }

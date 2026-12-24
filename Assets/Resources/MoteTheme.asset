@@ -33,6 +33,10 @@ MonoBehaviour:
   accentButtonSprite: {fileID: 3410439466051997240, guid: 9429f65f6009d81489e99c99697128f4, type: 3}
   accentButtonPushedSprite: {fileID: -4390437744591548407, guid: e16ff8a7c42272f4fb4e9c2262b2af3f, type: 3}
   scrollThumbSprite: {fileID: 3631746581731630808, guid: 5c9b1c4c3ba50ea4cbe85f5d1f83b9d1, type: 3}
+  fluidGaugeSprite: {fileID: 3173900997701360158, guid: c86d23e026cedf046a4d546fc43a1b47, type: 3}
+  valveIndicatorSprite: {fileID: 831850570268734706, guid: 9b4a2fecacfa38146b83ed7a00d77327, type: 3}
+  waterIconSprite: {fileID: 5095534462190104702, guid: 57fb8e90b23449148b4a480e482f6bde, type: 3}
+  fluid: {r: 0.2745098, g: 0.5607843, b: 0.7882353, a: 1}
   spritePixelSize: 1.5
   font: {fileID: 11400000, guid: b60b6908f58884e45b02b211ed29c462, type: 2}
   stroke: 2

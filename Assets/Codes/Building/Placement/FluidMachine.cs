@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
@@ -12,6 +13,83 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
     public bool CanGenerate => (coalTime > 0 || Coal > 0) && (waterTime > 0 || Stored > 0);
     public int Stored { get; private set; }
     public bool Running { get; private set; }
+
+    // UI observations; these values do not change the simulation or its scheduling.
+    public float CapacityLiters => Capacity * 0.5f;
+    public float StoredLiters { get; private set; }
+    public int LinkedPortCount { get; private set; }
+    public bool InputConnected { get; private set; }
+    public bool OutputConnected { get; private set; }
+    public float InflowLitersPerMinute { get; private set; }
+    public float OutflowLitersPerMinute { get; private set; }
+    public int NetFlowDirection { get; private set; } // local port 0 = left, port 1 = right
+    public bool HasFlowSample => flowSamples > 0;
+    public float PumpPowerMW => motor != null && motor.HasPower ? motor.CurrentConsumption : 0f;
+    public float PumpMaxPowerMW => motor != null ? motor.MaxConsumption : 3f;
+    public bool PumpHasPower => motor != null && motor.HasPower;
+    public IReadOnlyList<float> StorageHistory => storageHistory;
+
+    private const int FlowWindow = 5;
+    private const int MaxHistorySamples = 61;
+    private readonly int[] incomingSamples = new int[FlowWindow];
+    private readonly int[] outgoingSamples = new int[FlowWindow];
+    private readonly int[] directionSamples = new int[FlowWindow];
+    private readonly float[] secondsSamples = new float[FlowWindow];
+    private readonly List<float> storageHistory = new List<float>(MaxHistorySamples);
+    private int incomingPackets, outgoingPackets, outgoingDirection, flowSamples, flowWrite;
+    private float sampleSeconds;
+
+    internal void RecordFluidIncoming()
+    {
+        if (kind != Kind.Generator) incomingPackets++;
+    }
+
+    internal void RecordFluidOutgoing(int portIndex)
+    {
+        if (kind == Kind.Generator) return;
+        outgoingPackets++;
+        if (kind == Kind.Valve)
+            outgoingDirection += portIndex == 0 ? -1 : portIndex == 1 ? 1 : 0;
+    }
+
+    internal void ObserveFluid(float seconds, int packets, int linked, bool input, bool output)
+    {
+        StoredLiters = packets * 0.5f;
+        LinkedPortCount = linked;
+        InputConnected = input;
+        OutputConnected = output;
+        sampleSeconds += seconds;
+        if (sampleSeconds < 0.9999f) return;
+
+        incomingSamples[flowWrite] = incomingPackets;
+        outgoingSamples[flowWrite] = outgoingPackets;
+        directionSamples[flowWrite] = outgoingDirection;
+        secondsSamples[flowWrite] = sampleSeconds;
+        flowWrite = (flowWrite + 1) % FlowWindow;
+        flowSamples = Mathf.Min(flowSamples + 1, FlowWindow);
+        incomingPackets = outgoingPackets = outgoingDirection = 0;
+        sampleSeconds = 0f;
+
+        int received = 0, sent = 0, direction = 0;
+        float elapsed = 0f;
+        for (int i = 0; i < flowSamples; i++)
+        {
+            received += incomingSamples[i];
+            sent += outgoingSamples[i];
+            direction += directionSamples[i];
+            elapsed += secondsSamples[i];
+        }
+        InflowLitersPerMinute = elapsed > 0 ? received * 30f / elapsed : 0f;
+        OutflowLitersPerMinute = elapsed > 0 ? sent * 30f / elapsed : 0f;
+        NetFlowDirection = direction > 0 ? 1 : direction < 0 ? -1 : 0;
+
+        if (kind == Kind.Tank)
+        {
+            if (storageHistory.Count >= MaxHistorySamples) storageHistory.RemoveAt(0);
+            storageHistory.Add(StoredLiters);
+        }
+    }
+
     private float coalTime, waterTime, extraction;
     private PowerConsumer motor;
     private PowerProducer plant;
@@ -25,6 +103,7 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
     {
         visual = GetComponent<SpriteRenderer>();
         idle = visual.sprite;
+        if (kind == Kind.Tank) storageHistory.Add(0f);
         if (kind == Kind.Pump)
             gameObject.AddComponent<PowerConsumer>().SetMaxConsumption(3);
         motor = GetComponent<PowerConsumer>();

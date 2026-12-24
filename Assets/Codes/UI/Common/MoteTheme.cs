@@ -27,6 +27,10 @@ public sealed class MoteTheme : ScriptableObject
     public Sprite accentButtonSprite;
     public Sprite accentButtonPushedSprite;
     public Sprite scrollThumbSprite;
+    public Sprite fluidGaugeSprite;
+    public Sprite valveIndicatorSprite;
+    public Sprite waterIconSprite;
+    public Color fluid = new Color32(70, 143, 201, 255);
     [Min(1f)] public float spritePixelSize = 1.5f;
 
     public TMP_FontAsset font;
