@@ -28,7 +28,11 @@ public partial class BuildingPlacer
     private readonly Dictionary<Vector3Int, WaterNode> waterNodes = new Dictionary<Vector3Int, WaterNode>();
     private readonly Dictionary<(Vector3Int, Vector3Int), Port> sockets = new Dictionary<(Vector3Int, Vector3Int), Port>();
     private readonly HashSet<Vector3Int> waterCells = new HashSet<Vector3Int>();
+    [Header("Water Terrain")]
+    [SerializeField] private Texture2D waterTerrainTexture;
     private GameObject lakes;
+    private Tile runtimeWaterTile;
+    private Sprite runtimeWaterSprite;
 
     private WaterNode DescribeWater(GameObject obj, Vector3Int cell, int turns, int mask)
     {
@@ -206,40 +210,144 @@ public partial class BuildingPlacer
 
     public void GenerateWater(int seed, Vector2Int min, Vector2Int max, ResourceMap map)
     {
-        if (grid == null || min.x >= max.x || min.y >= max.y) return;
-        Sprite tile = null;
-        foreach (var recipe in buildingRecipes)
-            if (recipe != null && recipe.Prefab != null &&
-                recipe.Prefab.TryGetComponent<FluidMachine>(out var machine) &&
-                machine.kind == FluidMachine.Kind.Pump) { tile = machine.waterTile; break; }
-        if (tile == null) return;
-        if (lakes != null) Destroy(lakes);
-        lakes = new GameObject("Water");
-        lakes.transform.SetParent(grid.transform, false);
-        waterCells.Clear();
-        var rng = new System.Random(seed ^ 0x57A7E);
-        for (int attempt = 0; attempt < 400 && waterCells.Count < 48; attempt++)
+        if (grid == null || map == null || min.x >= max.x || min.y >= max.y)
         {
-            var anchor = new Vector3Int(rng.Next(min.x, max.x), rng.Next(min.y, max.y), 0);
-            if (anchor.sqrMagnitude < 36) continue;
-            var cells = GetBuildingFootprint(anchor, new Vector2Int(2, 2), 0);
-            if (cells.Exists(c => waterCells.Contains(c) || map.HasAnyResource(c) ||
-                placedBuildings.ContainsKey(c) || (requireGroundTile && (groundTilemap == null || !groundTilemap.HasTile(c))))) continue;
-            foreach (var c in cells)
+            Debug.LogWarning("[MOTE] Water generation requires a grid, resource map and valid bounds.", this);
+            return;
+        }
+
+        // Terrain is independent of whether the pump is unlocked or its prefab is available.
+        Sprite sprite = null;
+        Sprite generatedSprite = null;
+        if (waterTerrainTexture != null)
+        {
+            generatedSprite = Sprite.Create(waterTerrainTexture,
+                new Rect(0, 0, waterTerrainTexture.width, waterTerrainTexture.height),
+                new Vector2(0.5f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+            sprite = generatedSprite;
+        }
+        else
+        {
+            foreach (var recipe in buildingRecipes)
             {
-                waterCells.Add(c);
-                var view = new GameObject("Water tile").AddComponent<SpriteRenderer>();
-                view.transform.SetParent(lakes.transform, false);
-                view.transform.position = grid.GetCellCenterWorld(c);
-                view.sprite = tile;
-                var floor = groundTilemap == null ? null : groundTilemap.GetComponent<TilemapRenderer>();
-                if (floor != null)
+                if (recipe != null && recipe.Prefab != null &&
+                    recipe.Prefab.TryGetComponent<FluidMachine>(out var machine) &&
+                    machine.kind == FluidMachine.Kind.Pump && machine.waterTile != null)
                 {
-                    view.sortingLayerID = floor.sortingLayerID;
-                    view.sortingOrder = floor.sortingOrder + 1;
+                    sprite = machine.waterTile;
+                    break;
                 }
             }
         }
+        if (sprite == null)
+        {
+            Debug.LogWarning("[MOTE] Water terrain texture is not assigned; no water generated.", this);
+            return;
+        }
+
+        if (lakes != null)
+        {
+            lakes.SetActive(false);
+            Destroy(lakes);
+        }
+        if (runtimeWaterTile != null) Destroy(runtimeWaterTile);
+        if (runtimeWaterSprite != null) Destroy(runtimeWaterSprite);
+
+        runtimeWaterSprite = generatedSprite;
+        runtimeWaterTile = ScriptableObject.CreateInstance<Tile>();
+        runtimeWaterTile.sprite = sprite;
+        runtimeWaterTile.colliderType = Tile.ColliderType.None;
+
+        lakes = new GameObject("WaterTilemap", typeof(Tilemap), typeof(TilemapRenderer));
+        lakes.transform.SetParent(grid.transform, false);
+        var tilemap = lakes.GetComponent<Tilemap>();
+        var renderer = lakes.GetComponent<TilemapRenderer>();
+        if (groundTilemap != null)
+        {
+            lakes.layer = groundTilemap.gameObject.layer;
+            tilemap.tileAnchor = groundTilemap.tileAnchor;
+            var floor = groundTilemap.GetComponent<TilemapRenderer>();
+            if (floor != null)
+            {
+                renderer.sharedMaterial = floor.sharedMaterial;
+                renderer.sortingLayerID = floor.sortingLayerID;
+                renderer.sortingOrder = floor.sortingOrder + 1;
+            }
+        }
+
+        waterCells.Clear();
+        var rng = new System.Random(seed ^ 0x57A7E);
+        int lakeCount = 0;
+        Vector3Int starterAnchor = Vector3Int.zero;
+
+        bool TryLake(Vector3Int anchor, int size)
+        {
+            if (anchor.x < min.x || anchor.y < min.y ||
+                anchor.x + size - 1 > max.x || anchor.y + size - 1 > max.y) return false;
+
+            var cells = GetBuildingFootprint(anchor, new Vector2Int(size, size), 0);
+            foreach (var cell in cells)
+            {
+                if (cell.sqrMagnitude < 36 || waterCells.Contains(cell) ||
+                    map.HasAnyResource(cell) || placedBuildings.ContainsKey(cell) ||
+                    (requireGroundTile && (groundTilemap == null || !groundTilemap.HasTile(cell))))
+                    return false;
+            }
+            foreach (var cell in cells)
+            {
+                waterCells.Add(cell);
+                tilemap.SetTile(cell, runtimeWaterTile);
+            }
+            lakeCount++;
+            return true;
+        }
+
+        // A source near the starting area, without replacing any ore or buildings.
+        // Search outward, randomizing candidates on each ring with the world seed.
+        bool TryStarterLake(int size)
+        {
+            for (int distance = 6; distance <= 16; distance++)
+            {
+                var candidates = new List<Vector3Int>();
+                for (int x = -distance; x <= distance; x++)
+                for (int y = -distance; y <= distance; y++)
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) == distance)
+                        candidates.Add(new Vector3Int(x, y, 0));
+
+                for (int i = candidates.Count - 1; i >= 0; i--)
+                {
+                    int j = rng.Next(i + 1);
+                    var anchor = candidates[j];
+                    candidates[j] = candidates[i];
+                    candidates[i] = anchor;
+                    if (TryLake(anchor, size))
+                    {
+                        starterAnchor = anchor;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        bool hasStarterLake = TryStarterLake(4) || TryStarterLake(2);
+        for (int attempt = 0; attempt < 400 && lakeCount < 12; attempt++)
+        {
+            var anchor = new Vector3Int(rng.Next(min.x, max.x), rng.Next(min.y, max.y), 0);
+            TryLake(anchor, 2);
+        }
+
+        // If random sampling misses every available source, exhaust the generation area.
+        if (lakeCount == 0)
+        {
+            for (int x = min.x; x < max.x && lakeCount == 0; x++)
+            for (int y = min.y; y < max.y && lakeCount == 0; y++)
+                TryLake(new Vector3Int(x, y, 0), 2);
+        }
+
+        tilemap.CompressBounds();
+        Debug.Log($"[MOTE] Water: {lakeCount} sources, {waterCells.Count} tiles, " +
+                  (hasStarterLake ? $"starter source at {starterAnchor}." : "no nearby starter source."), this);
     }
 
 #if UNITY_EDITOR

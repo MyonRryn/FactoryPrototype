@@ -17226,6 +17226,7 @@ MonoBehaviour:
   playerInventory: {fileID: 295742355}
   resourceMap: {fileID: 428975966}
   buildingRecipes: []
+  waterTerrainTexture: {fileID: 2800000, guid: 1e7a08c104c50a4c8b0c5179e3498999, type: 3}
   requireGroundTile: 0
   dismantleRefundRate: 1
   dismantleHoverColor: {r: 1, g: 0.627451, b: 0.25, a: 0.75}
