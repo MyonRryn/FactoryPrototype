@@ -43,18 +43,43 @@ public class BuildingCostUI : MonoBehaviour
 
     public void ShowBuildCost(BuildingData building)
     {
-        if (building == null)
+        ShowBuildCost(building, 1);
+    }
+
+    public void ShowBuildCost(BuildingData building, int count)
+    {
+        if (building == null || count <= 0)
         {
             Hide();
             return;
         }
 
-        currentItems = building.Costs;
+        if (count == 1)
+        {
+            currentItems = building.Costs;
+        }
+        else
+        {
+            var totals = new Dictionary<ItemData, int>(ItemDataComparer.Instance);
+            if (building.Costs != null)
+            {
+                foreach (var cost in building.Costs)
+                {
+                    if (cost == null || cost.item == null || cost.amount <= 0) continue;
+                    totals.TryGetValue(cost.item, out int amount);
+                    totals[cost.item] = amount + cost.amount * count;
+                }
+            }
+            var costs = new List<ItemAmount>();
+            foreach (var pair in totals)
+                costs.Add(new ItemAmount { item = pair.Key, amount = pair.Value });
+            currentItems = costs;
+        }
         showOwnedAmount = true;
 
         if (titleText != null)
         {
-            titleText.text = building.DisplayName + " 건축 재료";
+            titleText.text = building.DisplayName + (count > 1 ? $" ×{count}" : "") + " 건축 재료";
         }
 
         Refresh();

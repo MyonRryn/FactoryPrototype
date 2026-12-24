@@ -185,6 +185,7 @@ public partial class BuildingPlacer : MonoBehaviour
     {
         if (GameUIState.IsModalOpen)
         {
+            CancelDragGestures();
             return;
         }
 
@@ -692,6 +693,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private void CancelDismantleMode()
     {
+        ResetDismantleDrag();
         ClearDismantleHover();
 
         isDismantleMode = false;
@@ -733,6 +735,19 @@ public partial class BuildingPlacer : MonoBehaviour
     {
         BuildingData recipe = GetSelectedRecipe();
 
+        if (Input.GetMouseButtonDown(1))
+        {
+            CancelBuildMode();
+            return;
+        }
+
+        // R/T still configure a single tile. A drag derives its own shapes.
+        if (placementDragActive)
+        {
+            HandlePlacementDrag(recipe);
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.T) && IsPipeRecipe(recipe))
         {
             placementPipeShape = (PipeShape)(((int)placementPipeShape + 1) % 4);
@@ -748,27 +763,35 @@ public partial class BuildingPlacer : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
-            TryConfirmBuildingPlacement();
-        }
-
-        if (Input.GetMouseButtonDown(1))
-        {
-            CancelBuildMode();
+            if (SupportsPlacementDrag(recipe))
+                BeginPlacementDrag();
+            else
+                TryConfirmBuildingPlacement();
         }
     }
 
     private void HandleDismantleMode()
     {
+        if (Input.GetMouseButtonDown(1))
+        {
+            CancelDismantleMode();
+            return;
+        }
+
+        if (dismantleDragActive)
+        {
+            HandleDismantleDrag();
+            return;
+        }
+
         UpdateDismantleHover();
 
         if (Input.GetMouseButtonDown(0))
         {
-            TryDismantleBuilding();
-        }
-
-        if (Input.GetMouseButtonDown(1))
-        {
-            CancelDismantleMode();
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                BeginDismantleDrag();
+            else
+                TryDismantleBuilding();
         }
     }
 
@@ -1689,8 +1712,6 @@ public partial class BuildingPlacer : MonoBehaviour
 
         SpriteRenderer[] renderers = buildingInstance.GetComponentsInChildren<SpriteRenderer>(true);
 
-        hoveredOriginalColors.Clear();
-
         for (int i = 0; i < renderers.Length; i++)
         {
             SpriteRenderer renderer = renderers[i];
@@ -1702,7 +1723,8 @@ public partial class BuildingPlacer : MonoBehaviour
 
             if (!renderer.enabled) continue;
 
-            hoveredOriginalColors[renderer] = renderer.color;
+            if (!hoveredOriginalColors.ContainsKey(renderer))
+                hoveredOriginalColors.Add(renderer, renderer.color);
             // Keep the original opacity: translucent covers expose the artwork below.
             Color tint = dismantleHoverColor;
             tint.a = renderer.color.a;
@@ -1745,8 +1767,17 @@ public partial class BuildingPlacer : MonoBehaviour
         }
 
         BuildingInstance buildingInstance = placedBuildings[cellPosition];
-
         ClearDismantleHover();
+        if (DismantleBuilding(buildingInstance))
+            AudioManager.Play(SoundType.Dismantle);
+    }
+
+    private bool DismantleBuilding(BuildingInstance buildingInstance)
+    {
+        if (buildingInstance == null ||
+            !placedBuildings.TryGetValue(buildingInstance.CellPosition, out var registered) ||
+            registered != buildingInstance)
+            return false;
 
         CollectStoredItemsBeforeDismantle(buildingInstance);
         RefundBuildingCost(buildingInstance);
@@ -1769,11 +1800,9 @@ public partial class BuildingPlacer : MonoBehaviour
 
         RemoveWater(buildingInstance);
 
+        Debug.Log("건물 해체: " + buildingInstance.CellPosition);
         Destroy(buildingInstance.gameObject);
-
-        AudioManager.Play(SoundType.Dismantle);
-
-        Debug.Log("건물 해체: " + cellPosition);
+        return true;
     }
 
     private void CollectStoredItemsBeforeDismantle(BuildingInstance buildingInstance)
@@ -1954,6 +1983,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private void ClearGhost()
     {
+        ResetPlacementDrag();
         if (ghostObject != null)
         {
             Destroy(ghostObject);

@@ -249,6 +249,7 @@ public partial class BuildingPlacer
 
     private void OnGUI()
     {
+        DrawDismantleDragArea();
         var node = InspectedWater();
         if (node == null) return;
         var machine = node.machine;
