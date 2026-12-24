@@ -277,22 +277,75 @@ public partial class BuildingPlacer
 
         waterCells.Clear();
         var rng = new System.Random(seed ^ 0x57A7E);
+        var protectedOutlets = new HashSet<Vector3Int>();
+        var directions = new[] { Vector3Int.right, Vector3Int.up, Vector3Int.left, Vector3Int.down };
         int lakeCount = 0;
         Vector3Int starterAnchor = Vector3Int.zero;
 
-        bool TryLake(Vector3Int anchor, int size)
+        bool IsFreeTerrain(Vector3Int cell)
         {
-            if (anchor.x < min.x || anchor.y < min.y ||
-                anchor.x + size - 1 > max.x || anchor.y + size - 1 > max.y) return false;
+            return cell.x >= min.x && cell.x <= max.x && cell.y >= min.y && cell.y <= max.y &&
+                   !map.HasAnyResource(cell) && !placedBuildings.ContainsKey(cell) &&
+                   (!requireGroundTile || (groundTilemap != null && groundTilemap.HasTile(cell)));
+        }
 
-            var cells = GetBuildingFootprint(anchor, new Vector2Int(size, size), 0);
+        bool CanFill(Vector3Int cell)
+        {
+            if (cell.sqrMagnitude < 36 || !IsFreeTerrain(cell) ||
+                waterCells.Contains(cell) || protectedOutlets.Contains(cell)) return false;
+
+            // Leave a strip of dry ground between separately generated lakes.
+            foreach (var direction in directions)
+                if (waterCells.Contains(cell + direction)) return false;
+            return true;
+        }
+
+        bool TryCommitLake(List<Vector3Int> cells)
+        {
+            if (cells.Count < 4) return false;
+            var shape = new HashSet<Vector3Int>(cells);
+            foreach (var cell in cells)
+                if (!CanFill(cell)) return false;
+
+            // Reject disconnected islands and diagonal-only contacts.
+            var visited = new HashSet<Vector3Int> { cells[0] };
+            var pending = new Queue<Vector3Int>();
+            pending.Enqueue(cells[0]);
+            while (pending.Count > 0)
+            {
+                var cell = pending.Dequeue();
+                foreach (var direction in directions)
+                {
+                    var next = cell + direction;
+                    if (shape.Contains(next) && visited.Add(next)) pending.Enqueue(next);
+                }
+            }
+            if (visited.Count != shape.Count) return false;
+
+            // Every lake must have a 2x2 pump site with its output facing dry ground.
+            // Reserve one output cell so subsequent lakes cannot cover it.
+            Vector3Int outlet = Vector3Int.zero;
+            bool hasPumpSite = false;
             foreach (var cell in cells)
             {
-                if (cell.sqrMagnitude < 36 || waterCells.Contains(cell) ||
-                    map.HasAnyResource(cell) || placedBuildings.ContainsKey(cell) ||
-                    (requireGroundTile && (groundTilemap == null || !groundTilemap.HasTile(cell))))
-                    return false;
+                for (int turns = 0; turns < 4; turns++)
+                {
+                    var right = RotateCellOffset(Vector3Int.right, turns);
+                    var up = RotateCellOffset(Vector3Int.up, turns);
+                    if (!shape.Contains(cell + right) || !shape.Contains(cell + up) ||
+                        !shape.Contains(cell + right + up)) continue;
+                    var candidate = cell + right * 2;
+                    if (shape.Contains(candidate) || waterCells.Contains(candidate) ||
+                        !IsFreeTerrain(candidate)) continue;
+                    outlet = candidate;
+                    hasPumpSite = true;
+                    break;
+                }
+                if (hasPumpSite) break;
             }
+            if (!hasPumpSite) return false;
+
+            protectedOutlets.Add(outlet);
             foreach (var cell in cells)
             {
                 waterCells.Add(cell);
@@ -302,11 +355,53 @@ public partial class BuildingPlacer
             return true;
         }
 
-        // A source near the starting area, without replacing any ore or buildings.
-        // Search outward, randomizing candidates on each ring with the world seed.
-        bool TryStarterLake(int size)
+        bool TryLake(Vector3Int anchor, float minRadius, float maxRadius)
         {
-            for (int distance = 6; distance <= 16; distance++)
+            // An ellipse with a seed-dependent rotation and low-frequency shoreline
+            // waves yields rounded, asymmetric lakes rather than rectangles.
+            float rx = Mathf.Lerp(minRadius, maxRadius, (float)rng.NextDouble());
+            float ry = Mathf.Lerp(minRadius, maxRadius, (float)rng.NextDouble());
+            float rotation = (float)rng.NextDouble() * Mathf.PI;
+            float cos = Mathf.Cos(rotation), sin = Mathf.Sin(rotation);
+            float phaseA = (float)rng.NextDouble() * Mathf.PI * 2f;
+            float phaseB = (float)rng.NextDouble() * Mathf.PI * 2f;
+            float phaseC = (float)rng.NextDouble() * Mathf.PI * 2f;
+
+            int extent = Mathf.CeilToInt(Mathf.Max(rx, ry) * 1.4f + 1f);
+            var cells = new List<Vector3Int>();
+            int left = int.MaxValue, right = int.MinValue;
+            int bottom = int.MaxValue, top = int.MinValue;
+            for (int x = -extent; x <= extent; x++)
+            for (int y = -extent; y <= extent; y++)
+            {
+                float dx = x - 0.5f, dy = y - 0.5f;
+                float u = (dx * cos + dy * sin) / rx;
+                float v = (-dx * sin + dy * cos) / ry;
+                float angle = Mathf.Atan2(v, u);
+                float boundary = 1f + 0.20f * Mathf.Sin(angle * 3f + phaseA)
+                                    + 0.10f * Mathf.Cos(angle * 5f + phaseB)
+                                    + 0.06f * Mathf.Sin(angle * 2f + phaseC);
+                if (u * u + v * v > boundary * boundary) continue;
+
+                var cell = anchor + new Vector3Int(x, y, 0);
+                if (!CanFill(cell)) return false;
+                cells.Add(cell);
+                left = Mathf.Min(left, x);
+                right = Mathf.Max(right, x);
+                bottom = Mathf.Min(bottom, y);
+                top = Mathf.Max(top, y);
+            }
+
+            // Never accept a completely rectangular outline in normal generation.
+            if (cells.Count < 8 || cells.Count == (right - left + 1) * (top - bottom + 1))
+                return false;
+            return TryCommitLake(cells);
+        }
+
+        // Find an accessible lake near the player before distributing the other lakes.
+        bool TryStarterLake(float minRadius, float maxRadius)
+        {
+            for (int distance = 9; distance <= 18; distance++)
             {
                 var candidates = new List<Vector3Int>();
                 for (int x = -distance; x <= distance; x++)
@@ -320,7 +415,7 @@ public partial class BuildingPlacer
                     var anchor = candidates[j];
                     candidates[j] = candidates[i];
                     candidates[i] = anchor;
-                    if (TryLake(anchor, size))
+                    if (TryLake(anchor, minRadius, maxRadius))
                     {
                         starterAnchor = anchor;
                         return true;
@@ -330,19 +425,26 @@ public partial class BuildingPlacer
             return false;
         }
 
-        bool hasStarterLake = TryStarterLake(4) || TryStarterLake(2);
-        for (int attempt = 0; attempt < 400 && lakeCount < 12; attempt++)
+        bool hasStarterLake = TryStarterLake(3.0f, 4.4f) || TryStarterLake(1.8f, 2.8f);
+        for (int attempt = 0; attempt < 800 && lakeCount < 12; attempt++)
         {
             var anchor = new Vector3Int(rng.Next(min.x, max.x), rng.Next(min.y, max.y), 0);
-            TryLake(anchor, 2);
+            TryLake(anchor, 2.2f, 5.0f);
         }
 
-        // If random sampling misses every available source, exhaust the generation area.
+        // On unusually crowded or tiny maps, try small irregular sources first.
         if (lakeCount == 0)
         {
             for (int x = min.x; x < max.x && lakeCount == 0; x++)
             for (int y = min.y; y < max.y && lakeCount == 0; y++)
-                TryLake(new Vector3Int(x, y, 0), 2);
+                TryLake(new Vector3Int(x, y, 0), 1.7f, 2.3f);
+        }
+        // A minimal 2x2 source is only a last resort when no natural lake fits.
+        if (lakeCount == 0)
+        {
+            for (int x = min.x; x < max.x && lakeCount == 0; x++)
+            for (int y = min.y; y < max.y && lakeCount == 0; y++)
+                TryCommitLake(GetBuildingFootprint(new Vector3Int(x, y, 0), new Vector2Int(2, 2), 0));
         }
 
         tilemap.CompressBounds();
