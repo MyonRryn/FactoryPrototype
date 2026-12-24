@@ -161,8 +161,11 @@ public partial class BuildingPlacer
             return (GetPipePortsAt(cell) & DragPortBit(neighbor - cell)) != 0;
         if (!TryGetDirectionFromCellToCell(first ? cell : neighbor, first ? neighbor : cell, out var direction))
             return false;
-        if (!TryGetConveyorAtCell(cell, out var conveyor)) return false;
-        return first ? conveyor.OutputDirection == direction : conveyor.CanReceiveFrom(direction);
+        if (TryGetConveyorAtCell(cell, out var conveyor))
+            return first ? conveyor.OutputDirection == direction : conveyor.CanReceiveFrom(direction);
+        return first
+            ? HasItemMachineOutput(cell, neighbor, direction)
+            : HasItemMachineInput(cell, direction);
     }
 
     private static bool TryGetDragPipeShape(int mask, out PipeShape shape, out int rotation)
@@ -191,62 +194,59 @@ public partial class BuildingPlacer
 
         bool valid = !placementDragOverflow;
         bool pipe = IsPipeRecipe(recipe);
-        int savedRotation = placementRotationIndex;
-        PipeShape savedShape = placementPipeShape;
         int last = placementDragCells.Count - 1;
-        try
+        for (int i = 0; i <= last; i++)
         {
-            for (int i = 0; i <= last; i++)
+            Vector3Int cell = placementDragCells[i];
+            Vector3Int incoming = i > 0 ? cell - placementDragCells[i - 1]
+                : placementDragCells[1] - cell;
+            Vector3Int outgoing = i < last ? placementDragCells[i + 1] - cell : incoming;
+
+            // Existing compatible start/end tiles are anchors, not extra purchases.
+            if (i == 0 && IsCompatibleDragEndpoint(recipe, cell, placementDragCells[1], true)) continue;
+            if (i == last && IsCompatibleDragEndpoint(recipe, cell, placementDragCells[i - 1], false)) continue;
+
+            var segment = new DragSegment { cell = cell, pipeShape = PipeShape.Linear };
+            if (pipe)
             {
-                Vector3Int cell = placementDragCells[i];
-                Vector3Int incoming = i > 0 ? cell - placementDragCells[i - 1]
-                    : placementDragCells[1] - cell;
-                Vector3Int outgoing = i < last ? placementDragCells[i + 1] - cell : incoming;
-
-                // Existing compatible start/end tiles are anchors, not extra purchases.
-                if (i == 0 && IsCompatibleDragEndpoint(recipe, cell, placementDragCells[1], true)) continue;
-                if (i == last && IsCompatibleDragEndpoint(recipe, cell, placementDragCells[i - 1], false)) continue;
-
-                var segment = new DragSegment { cell = cell, pipeShape = PipeShape.Linear };
-                if (pipe)
-                {
-                    int mask = DragPortBit(-incoming) | DragPortBit(outgoing);
-                    if (!TryGetDragPipeShape(mask, out segment.pipeShape, out segment.rotation))
-                        valid = false;
-                }
-                else
-                {
-                    TryGetDirectionFromCellToCell(cell - incoming, cell, out var inputDirection);
-                    TryGetDirectionFromCellToCell(cell, cell + outgoing, out var outputDirection);
-                    if (i == 0)
-                    {
-                        // Preserve the existing first-tile auto-connection to an output
-                        // building or an incoming conveyor, unless it would make a U-turn.
-                        var firstPath = CalculateConveyorPathData(cell, outputDirection);
-                        if (firstPath.outputDirection != outputDirection) valid = false;
-                        inputDirection = firstPath.inputMoveDirection;
-                    }
-                    else if (TryGetForcedInputMoveDirectionFromOutputBuildings(cell, out var forced) &&
-                        forced != inputDirection)
-                    {
-                        valid = false;
-                    }
-                    segment.conveyorPath = CreateConveyorPathData(inputDirection, outputDirection);
-                    if (segment.conveyorPath.outputDirection != outputDirection) valid = false;
-                    segment.rotation = DragRotation(outputDirection);
-                }
-
-                placementRotationIndex = segment.rotation;
-                placementPipeShape = segment.pipeShape;
-                if (!CanPlaceBuildingAt(recipe, cell, new List<Vector3Int> { cell }, false))
+                int mask = DragPortBit(-incoming) | DragPortBit(outgoing);
+                if (!TryGetDragPipeShape(mask, out segment.pipeShape, out segment.rotation))
                     valid = false;
-                segments.Add(segment);
+
+                // At the start/end the unused straight opening is only a default.
+                // Keep the actual drawn path and bend its free end toward a machine.
+                int routeMask = (i > 0 ? DragPortBit(-incoming) : 0)
+                    | (i < last ? DragPortBit(outgoing) : 0);
+                ResolvePipeForMachinePorts(cell, routeMask, ref segment.pipeShape, ref segment.rotation);
             }
-        }
-        finally
-        {
-            placementRotationIndex = savedRotation;
-            placementPipeShape = savedShape;
+            else
+            {
+                TryGetDirectionFromCellToCell(cell - incoming, cell, out var inputDirection);
+                TryGetDirectionFromCellToCell(cell, cell + outgoing, out var outputDirection);
+                if (i == 0)
+                {
+                    // Preserve the existing first-tile auto-connection to an output
+                    // building or an incoming conveyor, unless it would make a U-turn.
+                    var firstPath = CalculateConveyorPathData(cell, outputDirection);
+                    if (firstPath.outputDirection != outputDirection) valid = false;
+                    inputDirection = firstPath.inputMoveDirection;
+                }
+                else if (TryGetForcedInputMoveDirectionFromOutputBuildings(cell, out var forced) &&
+                    forced != inputDirection)
+                {
+                    valid = false;
+                }
+                if (i == last)
+                    outputDirection = ResolveConveyorPlacementOutput(cell, outputDirection, inputDirection);
+                segment.conveyorPath = CreateConveyorPathData(inputDirection, outputDirection);
+                if (segment.conveyorPath.outputDirection != outputDirection) valid = false;
+                segment.rotation = DragRotation(outputDirection);
+            }
+
+            if (!CanPlaceBuildingAt(recipe, cell, new List<Vector3Int> { cell }, false,
+                segment.rotation, segment.pipeShape))
+                valid = false;
+            segments.Add(segment);
         }
 
         if (segments.Count == 0) return false;
@@ -341,30 +341,20 @@ public partial class BuildingPlacer
         if (!developerBuildMode && !playerInventory.TryRemoveItems(GetDragCosts(recipe, segments.Count)))
             return false;
 
-        int savedRotation = placementRotationIndex;
-        PipeShape savedShape = placementPipeShape;
-        try
+        foreach (var segment in segments)
         {
-            foreach (var segment in segments)
-            {
-                placementRotationIndex = segment.rotation;
-                placementPipeShape = segment.pipeShape;
-                PlaceBuilding(recipe, segment.cell, new List<Vector3Int> { segment.cell }, segment.rotation);
-                if (!IsPipeRecipe(recipe))
-                    ApplyDragConveyorPath(placedBuildings[segment.cell].gameObject, segment);
-            }
-
-            // Ordinary placement refreshes nearby conveyors. Reapply the explicit
-            // route afterward so competing adjacent inputs cannot change its turns.
+            PlaceBuilding(recipe, segment.cell, new List<Vector3Int> { segment.cell },
+                segment.rotation, segment.pipeShape);
             if (!IsPipeRecipe(recipe))
-                foreach (var segment in segments)
-                    ApplyDragConveyorPath(placedBuildings[segment.cell].gameObject, segment);
+                ApplyDragConveyorPath(placedBuildings[segment.cell].gameObject, segment);
         }
-        finally
-        {
-            placementRotationIndex = savedRotation;
-            placementPipeShape = savedShape;
-        }
+
+        // Ordinary placement refreshes nearby conveyors. Reapply the explicit
+        // route afterward so competing adjacent inputs cannot change its turns.
+        if (!IsPipeRecipe(recipe))
+            foreach (var segment in segments)
+                ApplyDragConveyorPath(placedBuildings[segment.cell].gameObject, segment);
+
         return true;
     }
 

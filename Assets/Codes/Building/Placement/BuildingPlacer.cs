@@ -60,6 +60,8 @@ public partial class BuildingPlacer : MonoBehaviour
     private Vector3Int currentAnchorCell;
     private List<Vector3Int> currentFootprint = new List<Vector3Int>();
     private bool currentPlacementValid = false;
+    private int currentPlacementRotationIndex;
+    private PipeShape currentPlacementPipeShape;
 
     private BuildingInstance hoveredDismantleBuilding;
     private readonly Dictionary<SpriteRenderer, Color> hoveredOriginalColors = new Dictionary<SpriteRenderer, Color>();
@@ -320,54 +322,65 @@ public partial class BuildingPlacer : MonoBehaviour
         );
     }
 
+    private bool HasItemMachineOutput(Vector3Int sourceCell, Vector3Int targetCell, Direction movement)
+    {
+        if (!placedBuildings.TryGetValue(sourceCell, out var instance) || instance == null)
+            return false;
+
+        foreach (var behaviour in instance.GetComponentsInChildren<MonoBehaviour>(true))
+        {
+            if (!(behaviour is IOutputPortProvider provider)) continue;
+            foreach (var port in provider.GetOutputPorts())
+                if (port.Cell == sourceCell && port.TargetCell == targetCell && port.Direction == movement)
+                    return true;
+        }
+        return false;
+    }
+
     private bool TryGetForcedInputMoveDirectionFromOutputBuildings(
         Vector3Int conveyorCell,
-        out Direction forcedInputMoveDirection
-    )
+        out Direction forcedInputMoveDirection)
     {
-        forcedInputMoveDirection = Direction.Right;
-
-        for (int i = 0; i < DirectionUtility.AllDirections.Length; i++)
+        foreach (var direction in DirectionUtility.AllDirections)
         {
-            Direction direction = DirectionUtility.AllDirections[i];
+            var sourceCell = conveyorCell - DirectionUtility.ToVector3Int(direction);
+            if (!HasItemMachineOutput(sourceCell, conveyorCell, direction)) continue;
+            forcedInputMoveDirection = direction;
+            return true;
+        }
+        forcedInputMoveDirection = Direction.Right;
+        return false;
+    }
 
-            Vector3Int sourceCell = conveyorCell - DirectionUtility.ToVector3Int(direction);
+    // Geometry only: a full inventory or a temporarily stopped machine is still a valid port.
+    // LogisticsRegistry maps the actual input cell, not the whole building footprint.
+    private bool HasItemMachineInput(Vector3Int targetCell, Direction movement)
+    {
+        if (!LogisticsRegistry.TryGetReceiver(targetCell, out var receiver)) return false;
+        if (receiver is SmelterBuilding smelter) return smelter.OutputDirection == movement;
+        if (receiver is ConstructorBuilding constructor) return constructor.InputMoveDirection == movement;
+        if (receiver is StorageInputReceiver storage) return storage.InputMoveDirection == movement;
+        if (receiver is MergerBuilding merger) return movement != DirectionUtility.Opposite(merger.OutputDirection);
+        if (receiver is SplitterBuilding splitter) return splitter.MainOutputDirection == movement;
+        if (receiver is FluidMachine machine) return machine.CanReceiveCoalFrom(movement);
+        return false;
+    }
 
-            if (!placedBuildings.TryGetValue(sourceCell, out BuildingInstance buildingInstance))
-            {
-                continue;
-            }
+    private Direction ResolveConveyorPlacementOutput(Vector3Int cell, Direction preferred, Direction? incoming = null)
+    {
+        if (!incoming.HasValue && TryGetForcedInputMoveDirectionFromOutputBuildings(cell, out var forced))
+            incoming = forced;
 
-            if (buildingInstance == null)
-            {
-                continue;
-            }
-
-            MonoBehaviour[] behaviours = buildingInstance.GetComponentsInChildren<MonoBehaviour>(true);
-
-            for (int j = 0; j < behaviours.Length; j++)
-            {
-                IOutputPortProvider outputProvider = behaviours[j] as IOutputPortProvider;
-
-                if (outputProvider == null)
-                {
-                    continue;
-                }
-
-                foreach (OutputPort outputPort in outputProvider.GetOutputPorts())
-                {
-                    if (outputPort.TargetCell != conveyorCell)
-                    {
-                        continue;
-                    }
-
-                    forcedInputMoveDirection = outputPort.Direction;
-                    return true;
-                }
-            }
+        bool Accepts(Direction direction)
+        {
+            if (incoming.HasValue && direction == DirectionUtility.Opposite(incoming.Value)) return false;
+            return HasItemMachineInput(cell + DirectionUtility.ToVector3Int(direction), direction);
         }
 
-        return false;
+        if (Accepts(preferred)) return preferred;
+        foreach (var direction in DirectionUtility.AllDirections)
+            if (Accepts(direction)) return direction;
+        return preferred;
     }
 
     private bool HasLogisticsBuildingAtCell(Vector3Int cell)
@@ -823,6 +836,14 @@ public partial class BuildingPlacer : MonoBehaviour
             : placementRotationIndex;
 
         currentAnchorCell = GetMouseCellPosition();
+        currentPlacementPipeShape = placementPipeShape;
+        if (IsPipeRecipe(recipe))
+            ResolvePipeForMachinePorts(currentAnchorCell, 0, ref currentPlacementPipeShape, ref appliedRotationIndex);
+        else if (IsConveyorRecipe(recipe))
+            appliedRotationIndex = DragRotation(ResolveConveyorPlacementOutput(
+                currentAnchorCell, GetDirectionFromRotationIndex(appliedRotationIndex)));
+
+        currentPlacementRotationIndex = appliedRotationIndex;
         currentFootprint = GetBuildingFootprint(
             currentAnchorCell,
             recipe.FootprintSize,
@@ -851,7 +872,7 @@ public partial class BuildingPlacer : MonoBehaviour
         ApplyGhostDirectionIfNeeded(ghostObject, appliedRotationIndex);
         if (ghostObject.TryGetComponent<PipeBuilding>(out var pipe))
         {
-            pipe.ApplyShape(placementPipeShape, appliedRotationIndex);
+            pipe.ApplyShape(currentPlacementPipeShape, appliedRotationIndex);
             pipe.SetConnections(PipeTopology.GetConnectionMask(currentAnchorCell, pipe.PortMask, GetPipePortsAt));
         }
 
@@ -859,7 +880,9 @@ public partial class BuildingPlacer : MonoBehaviour
             recipe,
             currentAnchorCell,
             currentFootprint,
-            false
+            false,
+            currentPlacementRotationIndex,
+            currentPlacementPipeShape
         );
 
         if (currentPlacementValid)
@@ -940,7 +963,8 @@ public partial class BuildingPlacer : MonoBehaviour
 
         if (!currentPlacementValid)
         {
-            CanPlaceBuildingAt(recipe, currentAnchorCell, currentFootprint, true);
+            CanPlaceBuildingAt(recipe, currentAnchorCell, currentFootprint, true,
+                currentPlacementRotationIndex, currentPlacementPipeShape);
             AudioManager.Play(SoundType.BuildFail);
             return;
         }
@@ -952,15 +976,12 @@ public partial class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        int appliedRotationIndex = IsHubRecipe(recipe)
-            ? 0
-            : placementRotationIndex;
-
         PlaceBuilding(
             recipe,
             currentAnchorCell,
             currentFootprint,
-            appliedRotationIndex
+            currentPlacementRotationIndex,
+            currentPlacementPipeShape
         );
 
         AudioManager.Play(SoundType.BuildPlace);
@@ -974,7 +995,8 @@ public partial class BuildingPlacer : MonoBehaviour
         }
     }
 
-    private bool CanPlaceBuildingAt(BuildingData recipe, Vector3Int anchorCell, List<Vector3Int> footprintCells, bool showLog)
+    private bool CanPlaceBuildingAt(BuildingData recipe, Vector3Int anchorCell, List<Vector3Int> footprintCells,
+        bool showLog, int rotationIndex, PipeShape pipeShape)
     {
         if (recipe == null)
         {
@@ -1069,7 +1091,7 @@ public partial class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (InvalidWaterPlacement(recipe, anchorCell, footprintCells))
+        if (InvalidWaterPlacement(recipe, anchorCell, footprintCells, rotationIndex, pipeShape))
         {
             if (showLog) Debug.Log("수면 위치나 배관 순환 연결을 확인해.");
             return false;
@@ -1183,7 +1205,8 @@ public partial class BuildingPlacer : MonoBehaviour
         BuildingData recipe,
         Vector3Int anchorCell,
         List<Vector3Int> footprintCells,
-        int rotationIndex
+        int rotationIndex,
+        PipeShape pipeShape
     )
     {
         int appliedRotationIndex = IsHubRecipe(recipe)
@@ -1199,7 +1222,7 @@ public partial class BuildingPlacer : MonoBehaviour
         GameObject building = Instantiate(recipe.Prefab, placePosition, rotation, buildingParent);
         building.name = recipe.DisplayName + " " + anchorCell;
 
-        SetupPlacedBuildingCollision(building);
+        SetupPlacedBuildingCollision(building, recipe.FootprintSize);
 
         SetupMinerIfNeeded(building, anchorCell, footprintCells, appliedRotationIndex);
         SetupConveyorIfNeeded(building, anchorCell, appliedRotationIndex);
@@ -1241,7 +1264,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
         if (building.TryGetComponent<PipeBuilding>(out var pipe))
         {
-            pipe.ApplyShape(placementPipeShape, appliedRotationIndex);
+            pipe.ApplyShape(pipeShape, appliedRotationIndex);
         }
         InstallWater(buildingInstance);
 
@@ -1485,7 +1508,7 @@ public partial class BuildingPlacer : MonoBehaviour
         }
     }
 
-    private void SetupPlacedBuildingCollision(GameObject building)
+    private void SetupPlacedBuildingCollision(GameObject building, Vector2Int footprintSize)
     {
         if (!enablePlacedBuildingCollision || building == null)
         {
@@ -1519,8 +1542,12 @@ public partial class BuildingPlacer : MonoBehaviour
         if (colliders.Length == 0 && addColliderIfMissing)
         {
             BoxCollider2D boxCollider = building.AddComponent<BoxCollider2D>();
+            // The prefab's occupied cells define solid fluid machines, even when artwork
+            // is missing or is being reimported. The collider rotates with the building.
+            Vector3 cellSize = grid != null ? grid.cellSize : Vector3.one;
             boxCollider.size = building.GetComponent<FluidMachine>() != null
-                ? (Vector2)building.GetComponent<SpriteRenderer>().sprite.bounds.size
+                ? new Vector2(Mathf.Max(1, footprintSize.x) * Mathf.Abs(cellSize.x),
+                    Mathf.Max(1, footprintSize.y) * Mathf.Abs(cellSize.y))
                 : building.GetComponent<BiomassBurner>() != null
                 ? Vector2.one
                 : defaultBuildingColliderSize;

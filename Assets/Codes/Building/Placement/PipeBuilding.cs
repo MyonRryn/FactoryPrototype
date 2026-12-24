@@ -37,7 +37,10 @@ public class PipeBuilding : MonoBehaviour
             case PipeShape.Cross: sprite = cross; break;
         }
 
-        GetComponent<SpriteRenderer>().sprite = sprite != null ? sprite : linear;
+        // Never overwrite an existing visible sprite with null during a reimport.
+        var renderer = GetComponent<SpriteRenderer>();
+        if (renderer != null && (sprite != null || linear != null))
+            renderer.sprite = sprite != null ? sprite : linear;
         transform.rotation = Quaternion.Euler(0, 0, PipeTopology.NormalizeRotation(rotationIndex) * 90f);
     }
 

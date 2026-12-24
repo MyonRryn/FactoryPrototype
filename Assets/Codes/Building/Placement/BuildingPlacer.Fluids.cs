@@ -69,15 +69,60 @@ public partial class BuildingPlacer
         return node;
     }
 
-    private bool InvalidWaterPlacement(BuildingData recipe, Vector3Int anchor, List<Vector3Int> cells)
+    // Keep manual R/T settings away from machines. At a machine port, choose
+    // the closest shape/rotation that actually opens toward all required ports.
+    private void ResolvePipeForMachinePorts(Vector3Int cell, int routeMask, ref PipeShape shape, ref int rotation)
+    {
+        int machineMask = 0;
+        for (int i = 0; i < PipeTopology.Directions.Length; i++)
+        {
+            var direction = PipeTopology.Directions[i];
+            if (sockets.TryGetValue((cell + direction, -direction), out var port) &&
+                port.owner.machine != null)
+                machineMask |= 1 << i;
+        }
+        if (machineMask == 0) return;
+
+        int required = machineMask | routeMask;
+        int preferredMask = PipeTopology.GetPortMask(shape, rotation);
+        int desiredCount = Mathf.Max(PipeTopology.CountConnections(required),
+            routeMask != 0 ? 2 : PipeTopology.CountConnections(preferredMask));
+        int adjacent = PipeTopology.GetConnectionMask(cell, 15, GetPipePortsAt);
+        int bestScore = int.MaxValue;
+        PipeShape bestShape = shape;
+        int bestRotation = rotation;
+        for (int type = 0; type < 4; type++)
+        for (int turns = 0; turns < 4; turns++)
+        {
+            var candidate = (PipeShape)type;
+            int mask = PipeTopology.GetPortMask(candidate, turns);
+            if ((mask & required) != required) continue;
+            int rotationDistance = (turns - PipeTopology.NormalizeRotation(rotation) + 4) % 4;
+            rotationDistance = Mathf.Min(rotationDistance, 4 - rotationDistance);
+            int score = Mathf.Abs(PipeTopology.CountConnections(mask) - desiredCount) * 100
+                + PipeTopology.CountConnections(adjacent & ~mask) * 12
+                + (candidate == shape ? 0 : 4)
+                + PipeTopology.CountConnections(preferredMask & ~mask) * 2
+                + rotationDistance;
+            if (score >= bestScore) continue;
+            bestScore = score;
+            bestShape = candidate;
+            bestRotation = turns;
+        }
+        shape = bestShape;
+        rotation = bestRotation;
+    }
+
+    private bool InvalidWaterPlacement(BuildingData recipe, Vector3Int anchor, List<Vector3Int> cells,
+        int rotationIndex, PipeShape pipeShape)
     {
         var machine = recipe.Prefab.GetComponent<FluidMachine>();
         bool pump = machine != null && machine.kind == FluidMachine.Kind.Pump;
         foreach (var cell in cells)
             if (waterCells.Contains(cell) != pump) return true;
         if (machine == null && !IsPipeRecipe(recipe)) return false;
-        var candidate = DescribeWater(recipe.Prefab, anchor, placementRotationIndex,
-            PipeTopology.GetPortMask(placementPipeShape, placementRotationIndex));
+        var candidate = DescribeWater(recipe.Prefab, anchor, rotationIndex,
+            PipeTopology.GetPortMask(pipeShape, rotationIndex));
         // Two ports touching the same connected component would close a loop.
         if (candidate.ports.FindAll(port => port.peer != null).Count < 2) return false;
         var visited = new HashSet<WaterNode>();

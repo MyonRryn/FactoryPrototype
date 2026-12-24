@@ -99,10 +99,23 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
     private SpriteRenderer visual;
     private Sprite idle;
 
+    private void Awake()
+    {
+        visual = GetComponent<SpriteRenderer>();
+        // A reimported or missing idle sprite must not break placement.
+        if (visual != null && visual.sprite == null && frames != null)
+            foreach (var frame in frames)
+                if (frame != null)
+                {
+                    visual.sprite = frame;
+                    break;
+                }
+    }
+
     internal void Install(Vector3Int anchor, int turns)
     {
         visual = GetComponent<SpriteRenderer>();
-        idle = visual.sprite;
+        idle = visual != null ? visual.sprite : null;
         if (kind == Kind.Tank) storageHistory.Add(0f);
         if (kind == Kind.Pump)
             gameObject.AddComponent<PowerConsumer>().SetMaxConsumption(3);
@@ -118,10 +131,12 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
         LogisticsRegistry.Register(inlet, this);
     }
 
+    public bool CanReceiveCoalFrom(Direction movement) => plant != null && movement == incoming;
+
     public bool TryReceive(ItemOnBelt item) => TryReceiveFromDirection(item, incoming);
     public bool TryReceiveFromDirection(ItemOnBelt item, Direction movement, float initialTimer = 0)
     {
-        if (plant == null || movement != incoming || item == null || item.Item == null ||
+        if (!CanReceiveCoalFrom(movement) || item == null || item.Item == null ||
             item.Item.ItemId != "coal" || Coal >= item.Item.MaxStack) return false;
         fuel = item.Item;
         Coal++;
@@ -171,8 +186,12 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
                 if (waterTime < 0.0001f) waterTime = 0;
             }
         }
-        if (motor != null || plant != null)
-            visual.sprite = Running && frames.Length > 0 ? frames[(int)(Time.time * 8) % frames.Length] : idle;
+        if (visual != null && (motor != null || plant != null))
+        {
+            Sprite frame = Running && frames != null && frames.Length > 0
+                ? frames[(int)(Time.time * 8) % frames.Length] : idle;
+            if (frame != null) visual.sprite = frame;
+        }
         return Stored;
     }
 }
