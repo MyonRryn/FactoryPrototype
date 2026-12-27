@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: iron_rod_constructor
   recipeName: "\uCCA0\uBD09"
+  category: 
+  categoryOrder: 9999
+  displayOrder: 9999
   machineType: 3
   machineTypes: 03000000
   craftTime: 2

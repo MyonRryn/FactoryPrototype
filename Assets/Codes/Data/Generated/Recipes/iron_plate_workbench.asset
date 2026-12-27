@@ -19,7 +19,7 @@ MonoBehaviour:
   displayOrder: 10
   machineType: 6
   machineTypes: 06000000
-  craftTime: 1.5
+  craftTime: 2
   inputs:
   - item: {fileID: 11400000, guid: c0ebadae5fbe10f42860fb7499a1c83d, type: 2}
     amount: 2

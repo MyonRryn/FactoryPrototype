@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: cable_workbench
   recipeName: "\uC804\uC120 \uCF00\uC774\uBE14"
-  category: "\uC804\uAE30\u00B7\uC804\uC790 \uBD80\uD488"
+  category: "\uC804\uAE30\xB7\uC804\uC790 \uBD80\uD488"
   categoryOrder: 40
   displayOrder: 10
   machineType: 6

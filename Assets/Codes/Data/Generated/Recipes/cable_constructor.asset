@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: cable_constructor
   recipeName: "\uC804\uC120 \uCF00\uC774\uBE14"
+  category: 
+  categoryOrder: 9999
+  displayOrder: 9999
   machineType: 3
   machineTypes: 03000000
   craftTime: 2

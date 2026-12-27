@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: copper_plate_constructor
   recipeName: "\uAD6C\uB9AC\uD310"
+  category: 
+  categoryOrder: 9999
+  displayOrder: 9999
   machineType: 3
   machineTypes: 03000000
   craftTime: 4

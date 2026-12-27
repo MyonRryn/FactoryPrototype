@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: iron_ingot_refiner
   recipeName: "\uCCA0 \uC8FC\uAD34"
+  category: 
+  categoryOrder: 9999
+  displayOrder: 9999
   machineType: 2
   machineTypes: 02000000
   craftTime: 2

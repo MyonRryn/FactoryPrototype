@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: concrete_constructor
   recipeName: "\uCF58\uD06C\uB9AC\uD2B8"
+  category: 
+  categoryOrder: 9999
+  displayOrder: 9999
   machineType: 3
   machineTypes: 03000000
   craftTime: 3

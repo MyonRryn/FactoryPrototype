@@ -13,8 +13,11 @@ MonoBehaviour:
   m_Name: RecipeCatalog
   m_EditorClassIdentifier: Assembly-CSharp::RecipeCatalog
   recipes:
+  - {fileID: 11400000, guid: bae1116a21d45fa40851e2abb8d28a42, type: 2}
+  - {fileID: 11400000, guid: 350401f463844db418125e55aee42048, type: 2}
   - {fileID: 11400000, guid: 936e4488263beff4abd6b3e276ab991b, type: 2}
   - {fileID: 11400000, guid: 7a3c0769a07adc84d91955efc2276f5a, type: 2}
+  - {fileID: 11400000, guid: 4e85a2845335fdf449e3b56c6d23975f, type: 2}
   - {fileID: 11400000, guid: bbeb9b7cc458f914689b31af6786ecf8, type: 2}
   - {fileID: 11400000, guid: 0f229ac472c91e746843f470d423aa51, type: 2}
   - {fileID: 11400000, guid: 90db58f27eb38424c86a26623618a943, type: 2}
@@ -23,6 +26,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6d1684d86cc6a914a8b6818094457cd7, type: 2}
   - {fileID: 11400000, guid: 57dc392b21b416f41be85c1da435341e, type: 2}
   - {fileID: 11400000, guid: 7f98719b1234a6e46a83344244885e78, type: 2}
+  - {fileID: 11400000, guid: 2cc9710078484554fab698c4b0ef3297, type: 2}
   - {fileID: 11400000, guid: b593385e42ef2a04493ee1c19b5dadca, type: 2}
   - {fileID: 11400000, guid: b6bcf35520873d446b0a63baafd443de, type: 2}
   - {fileID: 11400000, guid: f7aa4787757677a48ae83b501114ba6f, type: 2}
@@ -31,5 +35,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1ae685715cc28eb4fa070ee732a200d4, type: 2}
   - {fileID: 11400000, guid: 19db8d9835ddbae488390e050f601c76, type: 2}
   - {fileID: 11400000, guid: 93ed1032c964bee42baeeba6cf9b9fe3, type: 2}
+  - {fileID: 11400000, guid: 2e9f1be95d0bdac4d8903e1cfea5cffb, type: 2}
   - {fileID: 11400000, guid: d132b4a42b3809b4d9592bc327716e0e, type: 2}
   - {fileID: 11400000, guid: d24d7d698deb9ae4a8903cbd661358e5, type: 2}
+  - {fileID: 11400000, guid: 6d0c86a2c9b416d42b2da25faa08902a, type: 2}
+  - {fileID: 11400000, guid: 1fb39156379312f42a421501a3dca544, type: 2}
+  - {fileID: 11400000, guid: edddc3eee4291914d89dd11d900ffa28, type: 2}
+  - {fileID: 11400000, guid: 95f0d56a884d2c24787aa7f07a8a2e5b, type: 2}
