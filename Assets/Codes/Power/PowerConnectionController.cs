@@ -502,6 +502,11 @@ public class PowerConnectionController : MonoBehaviour
 
         foreach (PowerNode node in FindObjectsByType<PowerNode>(FindObjectsSortMode.None))
         {
+#if UNITY_EDITOR
+            // The controlled benchmark has its own connection/disconnection UI.
+            if (node.IsEditorStressFixture) continue;
+#endif
+
             if (!node.isActiveAndEnabled ||
                 (selectableLayers.value & (1 << node.gameObject.layer)) == 0)
                 continue;

@@ -19,6 +19,14 @@ public static class PowerConnectionRules
             return false;
         }
 
+#if UNITY_EDITOR
+        if (nodeA.IsEditorStressFixture != nodeB.IsEditorStressFixture)
+        {
+            reason = "테스트 전력망은 실제 공정과 연결할 수 없어.";
+            return false;
+        }
+#endif
+
         if (nodeA == nodeB)
         {
             reason = "같은 건물끼리는 연결할 수 없어.";

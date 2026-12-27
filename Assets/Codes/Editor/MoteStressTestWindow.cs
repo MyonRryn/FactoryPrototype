@@ -7,6 +7,8 @@ using UnityEngine;
 public sealed class MoteStressTestWindow : EditorWindow
 {
     private const int BuildBatch = 40;
+    private int tab;
+    private MotePowerStressPanel powerPanel;
     private enum Phase { Idle, Building, Seeding, Measuring }
     private Phase phase;
     private BuildingPlacer placer;
@@ -39,8 +41,18 @@ public sealed class MoteStressTestWindow : EditorWindow
         window.Show();
     }
 
-    private void OnEnable() => EditorApplication.update += Tick;
-    private void OnDisable() => EditorApplication.update -= Tick;
+    private void OnEnable()
+    {
+        powerPanel = new MotePowerStressPanel();
+        EditorApplication.update += Tick;
+    }
+
+    private void OnDisable()
+    {
+        EditorApplication.update -= Tick;
+        powerPanel?.Dispose();
+        powerPanel = null;
+    }
 
     private void OnGUI()
     {
@@ -49,6 +61,18 @@ public sealed class MoteStressTestWindow : EditorWindow
             EditorGUILayout.HelpBox("Play 모드에서만 테스트 공정을 설치할 수 있어. Play 종료 시 사라져.", MessageType.Info);
             return;
         }
+        if (powerPanel == null) powerPanel = new MotePowerStressPanel();
+        using (new EditorGUI.DisabledScope(phase != Phase.Idle || powerPanel.Busy))
+            tab = GUILayout.Toolbar(tab, new[] { "물류 / 유체 / 설비", "전력망" });
+        EditorGUILayout.Space();
+        if (tab == 1)
+        {
+            powerPanel.Draw();
+            return;
+        }
+        if (powerPanel.HasFixture)
+            EditorGUILayout.HelpBox("전력망 테스트가 현재 씬에 남아 있어. 별도 측정 시 함께 부하에 포함돼.", MessageType.Warning);
+
         if (placer == null) Resolve();
         if (placer == null || choices.Length == 0)
         {
@@ -139,12 +163,15 @@ public sealed class MoteStressTestWindow : EditorWindow
     {
         if (!EditorApplication.isPlaying)
         {
+            powerPanel?.ResetAfterPlay();
             phase = Phase.Idle;
             placer = null;
             placed.Clear();
             lastFrame = -1;
             return;
         }
+        if (powerPanel != null && (tab == 1 || powerPanel.Busy)) powerPanel.Tick(Repaint);
+
         if (phase == Phase.Idle || EditorApplication.isPaused || lastFrame == Time.frameCount) return;
         lastFrame = Time.frameCount;
         if (placer == null)

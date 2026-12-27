@@ -105,6 +105,23 @@ public class PowerNode : MonoBehaviour
 
 
     internal void SetConnectionLimit(int limit) => maxConnections = Mathf.Max(1, limit);
+
+#if UNITY_EDITOR
+    // Developer-only synthetic nodes are isolated from real placed buildings.
+    public bool IsEditorStressFixture { get; private set; }
+
+    public void EditorConfigureStressFixture(int connectionLimit)
+    {
+        if (!Application.isPlaying || ConnectionCount != 0 || Network != null) return;
+        IsEditorStressFixture = true;
+        SetConnectionLimit(connectionLimit);
+    }
+
+    internal void EditorClearStressConnections()
+    {
+        if (IsEditorStressFixture) connections.Clear();
+    }
+#endif
     public int MaxConnections => maxConnections;
 
     public int ConnectionCount => connections.Count;

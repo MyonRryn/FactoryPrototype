@@ -190,6 +190,39 @@ public class PowerNetworkManager : MonoBehaviour
     }
 
 
+#if UNITY_EDITOR
+    // Removing the benchmark fixture is not a benchmark of player dismantling.
+    // Verify ownership of every affected network first, then release only those
+    // networks in one pass instead of rebuilding them once per destroyed cable.
+    public bool EditorReleaseStressFixture(IReadOnlyList<PowerNode> fixture)
+    {
+        if (!Application.isPlaying || fixture == null) return false;
+        var owned = new HashSet<PowerNode>();
+        var affected = new HashSet<PowerNetwork>();
+        foreach (PowerNode node in fixture)
+        {
+            if (node == null) continue;
+            if (!node.IsEditorStressFixture) return false;
+            owned.Add(node);
+            if (node.Network != null) affected.Add(node.Network);
+        }
+        foreach (PowerNetwork network in affected)
+            foreach (PowerNode node in network.Nodes)
+                if (node != null && !owned.Contains(node)) return false;
+        foreach (PowerNode node in owned)
+            foreach (PowerNode peer in node.Connections)
+                if (peer != null && !owned.Contains(peer)) return false;
+
+        foreach (PowerNode node in owned) node.EditorClearStressConnections();
+        foreach (PowerNetwork network in affected)
+        {
+            networks.Remove(network);
+            network.Clear();
+        }
+        return true;
+    }
+#endif
+
     private void RebuildNetwork(
         PowerNetwork oldNetwork)
     {
