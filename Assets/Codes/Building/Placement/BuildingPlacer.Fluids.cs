@@ -596,7 +596,7 @@ public partial class BuildingPlacer
         bool IsFreeTerrain(Vector3Int cell)
         {
             return cell.x >= min.x && cell.x <= max.x && cell.y >= min.y && cell.y <= max.y &&
-                   !map.HasAnyResource(cell) && !placedBuildings.ContainsKey(cell) &&
+                   !map.HasAnyResource(cell) && !IsCellOccupied(cell) &&
                    (!requireGroundTile || (groundTilemap != null && groundTilemap.HasTile(cell)));
         }
 
@@ -834,5 +834,6 @@ public partial class BuildingPlacer
         GUI.Box(new Rect((Screen.width - 340) / 2f, Screen.height - 48, 340, 30), info);
     }
 }
+
 
 

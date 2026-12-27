@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f8bb7c508086dd4b93eac2d70ba4ac8, type: 3}
+  m_Name: ladder
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: ladder
+  buildingName: "사다리"
+  category: "특수"
+  categoryOrder: 4
+  displayOrder: 1
+  quickSlot: 0
+  prefab: {fileID: 0}
+  icon: {fileID: 8651223293514295665, guid: 247361f9970fa1546bb13768f72f2ed6, type: 3}
+  footprintSize: {x: 2, y: 2}
+  requireResourceOnAnchor: 0
+  allowRotation: 0
+  costs: []
+  unlockResearchId: 
+  unlockTier: 0
+  description: "지상에 최초 1회 무료 설치하여 지하 출입구를 연결해."

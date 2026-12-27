@@ -62,6 +62,19 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         return new Vector2Int(Mathf.FloorToInt(local.x), Mathf.FloorToInt(local.y));
     }
 
+    public bool IsClearForLadder(Vector2Int anchor, Vector2Int size)
+    {
+        if (generated == null) return false;
+        for (int x = 0; x < size.x; x++)
+        for (int y = 0; y < size.y; y++)
+        {
+            Vector2Int cell = anchor + new Vector2Int(x, y);
+            if (cell.x < -halfSize || cell.x >= halfSize || cell.y < -halfSize ||
+                cell.y >= halfSize || resources.ContainsKey(cell)) return false;
+        }
+        return true;
+    }
+
     public bool Generate(int seed, Vector3 origin, Material material)
     {
         if (generated != null) return true;
@@ -306,5 +319,6 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         if (layer >= 0) wall.gameObject.layer = layer;
     }
 }
+
 
 

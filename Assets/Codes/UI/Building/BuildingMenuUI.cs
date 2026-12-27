@@ -105,7 +105,7 @@ public class BuildingMenuUI : MonoBehaviour
 
     public void Open()
     {
-        if (WorldLayerController.IsSurface) return;
+        if (Application.isPlaying && !WorldLayerController.IsReady) return;
         if (root == null)
         {
             return;
@@ -209,6 +209,7 @@ public class BuildingMenuUI : MonoBehaviour
             }
 #endif
             if (building != null &&
+                BuildingPlacer.IsLadderRecipe(building) == WorldLayerController.IsSurface &&
                 ResearchProgression.IsBuildingUnlocked(building))
             {
                 buildings.Add(building);
@@ -307,6 +308,8 @@ public class BuildingMenuUI : MonoBehaviour
             BuildingEntryButtonUI button =
                 Instantiate(buildingButtonPrefab, buildingContainer);
             button.Bind(building, SelectBuilding);
+            if (BuildingPlacer.IsLadderRecipe(building) && buildingPlacer != null && buildingPlacer.HasPlacedLadder)
+                button.SetUnavailable("사다리 (설치 완료)");
             buildingButtons.Add(button);
             createdCount++;
         }
@@ -441,5 +444,6 @@ public class BuildingMenuUI : MonoBehaviour
         buildingButtons.Clear();
     }
 }
+
 
 

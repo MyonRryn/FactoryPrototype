@@ -153,6 +153,25 @@ public class PlayerInteractionController : MonoBehaviour
     private void Update()
     {
         CurrentGuideTarget = GuideTargetType.None;
+        var world = WorldLayerController.Instance;
+        if (world != null && !WorldLayerController.IsReady) return;
+        if (WorldLayerController.IsReady && buildingPlacer != null &&
+            !buildingPlacer.BlocksPlayerInteraction && !GameUIState.IsModalOpen &&
+            !GameUIState.IsPlayerInteractionBlockedThisFrame && world != null &&
+            !world.IsInventoryOpen &&
+            (powerConnectionController == null || !powerConnectionController.IsConnectionMode) &&
+            buildingPlacer.TryGetNearbyLadder(transform.position, out Vector3 ladderPrompt))
+        {
+            CancelAutoMining();
+            ResetMiningHold();
+            ResetGathering();
+            HideSelectionHighlight();
+            CurrentGuideTarget = GuideTargetType.Object;
+            ShowPrompt(ladderPrompt, $"[{interactionKey}] {(WorldLayerController.IsSurface ? "지하로 내려가기" : "지상으로 올라가기")}");
+            if (Input.GetKeyDown(interactionKey))
+                buildingPlacer.TryUseLadder(transform.position);
+            return;
+        }
         // Surface collection never scans or modifies underground registries.
         if (WorldLayerController.IsSurface)
         {
@@ -369,7 +388,8 @@ public class PlayerInteractionController : MonoBehaviour
         var world = WorldLayerController.Instance;
         var surface = world != null ? world.SurfaceWorld : null;
         if (surface == null || playerInventory == null || GameUIState.IsModalOpen ||
-            GameUIState.IsPlayerInteractionBlockedThisFrame || world.IsInventoryOpen)
+            GameUIState.IsPlayerInteractionBlockedThisFrame || world.IsInventoryOpen ||
+            (buildingPlacer != null && buildingPlacer.BlocksPlayerInteraction))
         {
             ResetGathering();
             HidePrompt();
@@ -740,6 +760,7 @@ public class PlayerInteractionController : MonoBehaviour
         }
     }
 }
+
 
 
 

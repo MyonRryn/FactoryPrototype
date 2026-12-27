@@ -17,3 +17,5 @@ MonoBehaviour:
   treeStump: {fileID: -6638605123991993309, guid: 36010475cfe4bd340a8ba13778332c57, type: 3}
   bush: {fileID: -6452445666274803134, guid: 76a6358c879c7334196a2b97ccb1aaaf, type: 3}
   grass: {fileID: -2237535509921152271, guid: 683ec136cfe20ca44b79f8483c2812c0, type: 3}
+  ladderDown: {fileID: 8651223293514295665, guid: 247361f9970fa1546bb13768f72f2ed6, type: 3}
+  ladderUp: {fileID: -5730161700535304331, guid: ce3a08e44f9758c4482abc4843a2d2bc, type: 3}

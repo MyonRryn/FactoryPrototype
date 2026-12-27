@@ -89,9 +89,9 @@ public partial class BuildingPlacer : MonoBehaviour
     }
 
     public IReadOnlyList<BuildingData> AvailableBuildings => buildingRecipes;
-    public bool IsBuildMode => isBuildMode;
+    public bool IsBuildMode => isBuildMode || IsLadderPlacement;
     public bool IsDismantleMode => isDismantleMode;
-    public bool BlocksPlayerInteraction => isBuildMode || isDismantleMode;
+    public bool BlocksPlayerInteraction => IsBuildMode || isDismantleMode;
 
     private void Awake()
     {
@@ -143,6 +143,11 @@ public partial class BuildingPlacer : MonoBehaviour
 
     public void StartBuildMode(BuildingData building)
     {
+        if (IsLadderRecipe(building))
+        {
+            StartLadderMode(building);
+            return;
+        }
         if (WorldLayerController.IsSurface) return;
         if (building == null)
         {
@@ -170,6 +175,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     public void CancelCurrentMode()
     {
+        CancelLadderPlacement();
         EndFluidMode();
         if (isBuildMode)
         {
@@ -186,12 +192,17 @@ public partial class BuildingPlacer : MonoBehaviour
 
     public bool IsCellOccupied(Vector3Int cellPosition)
     {
-        return placedBuildings.ContainsKey(cellPosition);
+        return placedBuildings.ContainsKey(cellPosition) || ladderReservedCells.Contains(cellPosition);
     }
 
     private void Update()
     {
-        if (WorldLayerController.IsSurface) return;
+        if (WorldLayerController.Instance != null && !WorldLayerController.IsReady) return;
+        if (WorldLayerController.IsSurface)
+        {
+            UpdateLadderPlacement();
+            return;
+        }
         if (GameUIState.IsModalOpen)
         {
             CancelDragGestures();
@@ -743,7 +754,7 @@ public partial class BuildingPlacer : MonoBehaviour
             return;
         }
 
-        if (isBuildMode)
+        if (IsBuildMode)
         {
             modeBorderUI.SetMode(ModeBorderUI.Mode.Build);
         }
@@ -1114,6 +1125,12 @@ public partial class BuildingPlacer : MonoBehaviour
         for (int i = 0; i < footprintCells.Count; i++)
         {
             Vector3Int cell = footprintCells[i];
+
+            if (ladderReservedCells.Contains(cell))
+            {
+                if (showLog) Debug.Log("사다리 출입구를 막을 수 없어.");
+                return false;
+            }
 
             if (placedBuildings.ContainsKey(cell))
             {
@@ -2226,5 +2243,6 @@ public partial class BuildingPlacer : MonoBehaviour
         }
     }
 }
+
 
 

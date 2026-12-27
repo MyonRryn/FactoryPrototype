@@ -9,6 +9,12 @@ public class BuildingEntryButtonUI : MonoBehaviour
     [SerializeField] private Image iconImage;
     [SerializeField] private TMP_Text nameText;
 
+    public void SetUnavailable(string label)
+    {
+        if (nameText != null) nameText.text = label;
+        if (button != null) button.interactable = false;
+    }
+
     public void Bind(BuildingData building, Action<BuildingData> onClick)
     {
         if (building == null)
@@ -37,8 +43,10 @@ public class BuildingEntryButtonUI : MonoBehaviour
 
         if (button != null)
         {
+            button.interactable = true;
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => onClick?.Invoke(building));
         }
     }
 }
+

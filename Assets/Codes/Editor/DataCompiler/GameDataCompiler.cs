@@ -516,7 +516,7 @@ public static class GameDataCompiler
 
             GameObject prefab = FindPrefab(source.prefabId);
 
-            if (prefab == null && !isPowerLine)
+            if (prefab == null && !isPowerLine && source.id != BuildingPlacer.LadderBuildingId)
             {
                 Debug.LogWarning($"[Building Compiler] '{source.id}'의 prefabId 프리팹을 찾지 못했어: {source.prefabId}");
             }
@@ -897,7 +897,7 @@ public static class GameDataCompiler
             StringComparison.OrdinalIgnoreCase
         );
 
-        if (string.IsNullOrWhiteSpace(source.prefabId) && !isPowerLine)
+        if (string.IsNullOrWhiteSpace(source.prefabId) && !isPowerLine && source.id != BuildingPlacer.LadderBuildingId)
         {
             Debug.LogError($"[Building Compiler] '{source.id}'의 prefabId가 비어 있어.");
             return false;
@@ -1527,4 +1527,5 @@ public static class GameDataCompiler
     }
 }
 #endif
+
 

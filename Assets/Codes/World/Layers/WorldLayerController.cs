@@ -113,15 +113,28 @@ public sealed class WorldLayerController : MonoBehaviour
         var ground = FindFirstObjectByType<BackgroundTilemapGenerator>();
         var groundRenderer = ground != null ? ground.GetComponent<TilemapRenderer>() : null;
 
+        // Avoid showing a temporary underground view while the surface loads.
+        Camera startupCamera = Camera.main;
+        bool cameraWasEnabled = startupCamera != null && startupCamera.enabled;
+        if (cameraWasEnabled) startupCamera.enabled = false;
         Scene destination = SceneManager.GetSceneByName(SurfaceSceneName);
         if (!destination.isLoaded)
         {
             AsyncOperation load = SceneManager.LoadSceneAsync(SurfaceSceneName, LoadSceneMode.Additive);
-            if (load == null) { Debug.LogError("MOTE: SurfaceScene을 로드할 수 없어."); yield break; }
+            if (load == null)
+            {
+                if (cameraWasEnabled) startupCamera.enabled = true;
+                Debug.LogError("MOTE: SurfaceScene을 로드할 수 없어.");
+                yield break;
+            }
             yield return load;
             destination = SceneManager.GetSceneByName(SurfaceSceneName);
         }
-        if (!destination.isLoaded) yield break;
+        if (!destination.isLoaded)
+        {
+            if (cameraWasEnabled) startupCamera.enabled = true;
+            yield break;
+        }
         foreach (GameObject root in destination.GetRootGameObjects())
         {
             surface = root.GetComponentInChildren<SurfaceWorldGenerator>(true);
@@ -130,6 +143,7 @@ public sealed class WorldLayerController : MonoBehaviour
         if (surface == null || !surface.Generate(seed, SurfaceOrigin,
                 groundRenderer != null ? groundRenderer.sharedMaterial : null))
         {
+            if (cameraWasEnabled) startupCamera.enabled = true;
             Debug.LogError("MOTE: 지상 지형 생성 실패. SurfaceScene과 SurfaceArt를 확인해.");
             yield break;
         }
@@ -137,13 +151,17 @@ public sealed class WorldLayerController : MonoBehaviour
         undergroundPosition = player.transform.position;
         surfacePosition = SurfaceOrigin + new Vector3(.5f, .5f, undergroundPosition.z);
         ready = true;
-        Debug.Log("MOTE: 지상/지하 로딩 완료. F6으로 임시 층 전환.");
+        SwitchTo(WorldLayer.Surface);
+        if (cameraWasEnabled) startupCamera.enabled = true;
+        Debug.Log("MOTE: 지상/지하 로딩 완료. 지상에서 시작해.");
     }
 
     private void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (!ready || !Input.GetKeyDown(temporarySwitchKey)) return;
         SwitchTo(IsSurface ? WorldLayer.Underground : WorldLayer.Surface);
+#endif
     }
 
     private void LateUpdate()
@@ -158,6 +176,15 @@ public sealed class WorldLayerController : MonoBehaviour
             robotSprite.sortingOrder = IsSurfacePosition(robotSprite.transform.position)
                 ? -Mathf.FloorToInt((robotSprite.bounds.min.y - SurfaceOrigin.y) * 16f)
                 : robotOriginalOrder;
+    }
+
+    public bool SwitchViaLadder(Vector3 destinationPosition)
+    {
+        if (!ready || player == null || placer == null || !placer.HasPlacedLadder ||
+            GameUIState.IsModalOpen) return false;
+        if (IsSurface) undergroundPosition = destinationPosition;
+        else surfacePosition = destinationPosition;
+        return SwitchTo(IsSurface ? WorldLayer.Underground : WorldLayer.Surface);
     }
 
     public bool SwitchTo(WorldLayer destination)
@@ -192,4 +219,5 @@ public sealed class WorldLayerController : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 }
+
 

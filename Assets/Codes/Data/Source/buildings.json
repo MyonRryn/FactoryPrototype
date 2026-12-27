@@ -215,6 +215,20 @@
       "categoryOrder": 4
     },
     {
+      "id": "ladder",
+      "name": "사다리",
+      "category": "특수",
+      "categoryOrder": 4,
+      "displayOrder": 1,
+      "prefabId": "",
+      "iconId": "Assets/Arts/Sprites/Buildings/building_GoDown.png",
+      "footprintWidth": 2,
+      "footprintHeight": 2,
+      "allowRotation": false,
+      "costs": [],
+      "description": "지상에 최초 1회 무료 설치하여 지하 출입구를 연결해."
+    },
+    {
       "id": "power_pole",
       "name": "전신주",
       "category": "전력",
@@ -483,3 +497,4 @@
     }
   ]
 }
+

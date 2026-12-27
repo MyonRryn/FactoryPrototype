@@ -11,6 +11,8 @@ public sealed class MoteSurfaceArtCompiler : AssetPostprocessor, IPreprocessBuil
     private const string CatalogPath = "Assets/Resources/MOTE/SurfaceArt.asset";
     private const string Decorations = "Assets/Aseprite/Decorations/";
     private const string Ground = "Assets/Arts/Sprites/Tiles/background_grass.png";
+    private const string LadderDown = "Assets/Arts/Sprites/Buildings/building_GoDown.png";
+    private const string LadderUp = "Assets/Arts/Sprites/Buildings/building_GoUp.png";
     static MoteSurfaceArtCompiler() => EditorApplication.delayCall += CompileIfIdle;
     public int callbackOrder => 0;
 
@@ -24,7 +26,7 @@ public sealed class MoteSurfaceArtCompiler : AssetPostprocessor, IPreprocessBuil
     {
         foreach (string path in imported)
         {
-            if (path == Ground || path.StartsWith(Decorations))
+            if (path == Ground || path == LadderDown || path == LadderUp || path.StartsWith(Decorations))
             {
                 EditorApplication.delayCall += CompileIfIdle;
                 break;
@@ -42,7 +44,9 @@ public sealed class MoteSurfaceArtCompiler : AssetPostprocessor, IPreprocessBuil
         var stump = MoteSurfaceArt.FindSprite(Decorations + "vegetation_TreeStump.aseprite", "vegetation_TreeStump");
         var bush = MoteSurfaceArt.FindSprite(Decorations + "vegetation_Bush.aseprite", "vegetation_Bush");
         var grass = MoteSurfaceArt.FindSprite(Decorations + "vegetation_Grass.aseprite", "vegetation_Grass");
-        if (ground == null || tree == null || bush == null || grass == null) return false;
+        var down = MoteSurfaceArt.FindSprite(LadderDown, "building_GoDown_0");
+        var up = MoteSurfaceArt.FindSprite(LadderUp, "building_GoUp_0");
+        if (ground == null || tree == null || bush == null || grass == null || down == null || up == null) return false;
         var catalog = AssetDatabase.LoadAssetAtPath<MoteSurfaceArt>(CatalogPath);
         if (catalog == null)
         {
@@ -50,17 +54,19 @@ public sealed class MoteSurfaceArtCompiler : AssetPostprocessor, IPreprocessBuil
             AssetDatabase.CreateAsset(catalog, CatalogPath);
         }
         if (catalog.grassGround != ground || catalog.tree != tree || catalog.treeStump != stump ||
-            catalog.bush != bush || catalog.grass != grass)
+            catalog.bush != bush || catalog.grass != grass || catalog.ladderDown != down || catalog.ladderUp != up)
         {
             catalog.grassGround = ground;
             catalog.tree = tree;
             catalog.treeStump = stump;
             catalog.bush = bush;
             catalog.grass = grass;
+            catalog.ladderDown = down;
+            catalog.ladderUp = up;
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
         }
-        return catalog.IsReady;
+        return catalog.IsReady && catalog.HasLadders;
     }
 
     public void OnPreprocessBuild(BuildReport report)
@@ -68,3 +74,4 @@ public sealed class MoteSurfaceArtCompiler : AssetPostprocessor, IPreprocessBuil
         if (!Compile()) throw new BuildFailedException("MOTE 지상 에셋을 연결할 수 없어. Aseprite 임포트를 확인해.");
     }
 }
+

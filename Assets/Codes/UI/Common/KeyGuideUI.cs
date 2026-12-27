@@ -96,10 +96,13 @@ public class KeyGuideUI : MonoBehaviour
         string renderedText = visible ? Combine(commonText, contextText) : string.Empty;
         if (visible && WorldLayerController.IsReady)
         {
-            string key = WorldLayerController.Instance.TemporarySwitchKey.ToString();
-            renderedText = WorldLayerController.IsSurface
-                ? "[E] 채집 / [E 길게] 나무" + sectionSeparator + "[I] 인벤토리" + sectionSeparator + $"[{key}] 지하로 이동"
-                : Combine(renderedText, $"[{key}] 지상으로 이동");
+            if (WorldLayerController.IsSurface)
+            {
+                renderedText = modeBorderUI != null && modeBorderUI.CurrentMode == ModeBorderUI.Mode.Build
+                    ? "[좌클릭] 설치" + sectionSeparator + "[ESC / 우클릭] 취소"
+                    : "[E] 채집 / 이동" + sectionSeparator + "[E 길게] 나무" +
+                      sectionSeparator + "[Q] 건축" + sectionSeparator + "[I] 인벤토리";
+            }
         }
         bool shouldShowText = visible && !string.IsNullOrWhiteSpace(renderedText);
 
@@ -175,6 +178,7 @@ public class KeyGuideUI : MonoBehaviour
         return string.Empty;
     }
 }
+
 
 
 
