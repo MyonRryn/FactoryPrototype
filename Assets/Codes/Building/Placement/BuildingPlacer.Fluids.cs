@@ -582,6 +582,7 @@ public partial class BuildingPlacer
         waterCells.Clear();
         // A seed regeneration must not create colliders underneath the current player.
         var player = FindFirstObjectByType<PlayerMovement>();
+        if (player != null && player.gameObject.scene != grid.gameObject.scene) player = null;
         var playerCollider = player != null ? player.GetComponentInChildren<Collider2D>() : null;
         Vector3Int playerMin = player != null ? grid.WorldToCell(playerCollider != null
             ? playerCollider.bounds.min : player.transform.position) : Vector3Int.zero;
@@ -791,7 +792,7 @@ public partial class BuildingPlacer
 
     private WaterNode InspectedWater()
     {
-        if (BlocksPlayerInteraction || GameUIState.IsModalOpen || IsOrdinaryInventoryOpen ||
+        if (WorldLayerController.IsSurface || BlocksPlayerInteraction || GameUIState.IsModalOpen || IsOrdinaryInventoryOpen ||
             GameUIState.IsPlayerInteractionBlockedThisFrame ||
             (powerConnectionController != null && powerConnectionController.IsConnectionMode) ||
             Camera.main == null || grid == null) return null;
@@ -834,6 +835,7 @@ public partial class BuildingPlacer
         GUI.Box(new Rect((Screen.width - 340) / 2f, Screen.height - 48, 340, 30), info);
     }
 }
+
 
 
 

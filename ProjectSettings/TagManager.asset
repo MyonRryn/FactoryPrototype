@@ -12,7 +12,7 @@ TagManager:
   - Water
   - UI
   - Building
-  - 
+  - SurfaceVisual
   - 
   - 
   - 
@@ -64,3 +64,4 @@ TagManager:
     locked: 0
   m_RenderingLayers:
   - Default
+

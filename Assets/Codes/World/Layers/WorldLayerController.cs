@@ -5,9 +5,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// Both world scenes stay loaded. Common roots are moved out of the legacy
-/// underground scene at runtime so its existing serialized references survive.
-/// The underground Grid remains the only construction/logistics Grid.
+/// The factory remains in the default 2D physics world. SurfaceScene is
+/// additive but owns a distinct PhysicsScene2D, so both worlds share XY
+/// coordinates without sharing contacts, camera visibility or placement data.
 /// </summary>
 [DefaultExecutionOrder(-500)]
 public sealed class WorldLayerController : MonoBehaviour
@@ -16,10 +16,8 @@ public sealed class WorldLayerController : MonoBehaviour
     public const string MainSceneName = "MainScene";
     public const string UndergroundSceneName = "UndergroundScene";
     public const string SurfaceSceneName = "SurfaceScene";
+    public const string SurfaceVisualLayerName = "SurfaceVisual";
 
-    // Separate physics/rendering coordinates without changing underground grid
-    // keys or the collision layers used by the existing factory.
-    public static readonly Vector3 SurfaceOrigin = new Vector3(4096f, 0f, 0f);
     public static WorldLayerController Instance { get; private set; }
     public static bool IsSurface => Instance != null && Instance.CurrentLayer == WorldLayer.Surface;
     public static bool IsReady => Instance != null && Instance.ready;
@@ -32,28 +30,32 @@ public sealed class WorldLayerController : MonoBehaviour
     private bool ready;
     private PlayerMovement player;
     private CameraFollow cameraFollow;
+    private Camera worldCamera;
+    private int originalCameraMask;
+    private int surfaceVisualLayer = -1;
+    private GameObject sharedLight, sharedHighlight;
+    private readonly Dictionary<GameObject, int> originalVisualLayers = new();
     private RobotFollower robot;
     private BuildingPlacer placer;
     private PlayerInteractionController interaction;
     private InventoryUI inventory;
     private SurfaceWorldGenerator surface;
     private Vector3 undergroundPosition, surfacePosition;
-    private Scene undergroundScene;
+    private Scene undergroundScene, surfaceScene;
     private SpriteRenderer playerSprite, robotSprite;
     private int playerOriginalOrder, robotOriginalOrder;
 
-    // These are the actual legacy scene roots. Move the entire GameSystem
-    // hierarchy to retain its UI, controllers and PowerNetworkManager links.
-    private static readonly HashSet<string> SharedRoots = new HashSet<string>
+    // Keep managers and UI in MainScene, but leave rigidbody actors in their
+    // actual owning world scenes. Factory instantiation keeps using UndergroundScene.
+    private static readonly HashSet<string> SharedRoots = new()
     {
-        "Main Camera", "Global Light 2D", "Player", "InteractionHIghlight",
-        "Robot", "GameSystem", "EventSystem", "ItemDatabase"
+        "Main Camera", "Global Light 2D", "InteractionHIghlight",
+        "GameSystem", "EventSystem", "ItemDatabase"
     };
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => Instance = null;
 
-    // Existing editor workflow: pressing Play in UndergroundScene still works.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void BootstrapLegacyScene()
     {
@@ -75,6 +77,13 @@ public sealed class WorldLayerController : MonoBehaviour
 
     private IEnumerator Start()
     {
+        surfaceVisualLayer = LayerMask.NameToLayer(SurfaceVisualLayerName);
+        if (surfaceVisualLayer < 0)
+        {
+            Debug.LogError("MOTE: SurfaceVisual 레이어가 없어. ProjectSettings/TagManager.asset을 확인해.");
+            yield break;
+        }
+
         Scene main = gameObject.scene;
         undergroundScene = SceneManager.GetSceneByName(UndergroundSceneName);
         if (!undergroundScene.isLoaded)
@@ -86,12 +95,18 @@ public sealed class WorldLayerController : MonoBehaviour
         }
         if (!undergroundScene.isLoaded) yield break;
 
-        // Newly instantiated factory goods still belong to the underground
-        // scene even while the PLAYER is on the surface.
+        // The active scene never changes on layer travel. Instantiated belts,
+        // items and buildings still live in the default underground physics world.
         SceneManager.SetActiveScene(undergroundScene);
         foreach (GameObject root in undergroundScene.GetRootGameObjects())
             if (SharedRoots.Contains(root.name))
                 SceneManager.MoveGameObjectToScene(root, main);
+
+        foreach (GameObject root in main.GetRootGameObjects())
+        {
+            if (root.name == "Global Light 2D") sharedLight = root;
+            else if (root.name == "InteractionHIghlight") sharedHighlight = root;
+        }
 
         player = FindFirstObjectByType<PlayerMovement>();
         cameraFollow = FindFirstObjectByType<CameraFollow>();
@@ -102,6 +117,7 @@ public sealed class WorldLayerController : MonoBehaviour
             Debug.LogError("MOTE: 플레이어 또는 지하 BuildingPlacer가 없어.");
             yield break;
         }
+
         playerSprite = player.GetComponentInChildren<SpriteRenderer>();
         robotSprite = robot != null ? robot.GetComponentInChildren<SpriteRenderer>() : null;
         playerOriginalOrder = playerSprite != null ? playerSprite.sortingOrder : 0;
@@ -113,47 +129,82 @@ public sealed class WorldLayerController : MonoBehaviour
         var ground = FindFirstObjectByType<BackgroundTilemapGenerator>();
         var groundRenderer = ground != null ? ground.GetComponent<TilemapRenderer>() : null;
 
-        // Avoid showing a temporary underground view while the surface loads.
-        Camera startupCamera = Camera.main;
-        bool cameraWasEnabled = startupCamera != null && startupCamera.enabled;
-        if (cameraWasEnabled) startupCamera.enabled = false;
-        Scene destination = SceneManager.GetSceneByName(SurfaceSceneName);
-        if (!destination.isLoaded)
+        worldCamera = cameraFollow != null ? cameraFollow.GetComponent<Camera>() : Camera.main;
+        if (worldCamera == null) worldCamera = Camera.main;
+        if (worldCamera == null)
         {
-            AsyncOperation load = SceneManager.LoadSceneAsync(SurfaceSceneName, LoadSceneMode.Additive);
+            Debug.LogError("MOTE: 월드 카메라가 없어.");
+            yield break;
+        }
+        originalCameraMask = worldCamera.cullingMask;
+
+        // The player must not briefly see underground terrain while loading.
+        bool cameraWasEnabled = worldCamera.enabled;
+        if (cameraWasEnabled) worldCamera.enabled = false;
+
+        surfaceScene = SceneManager.GetSceneByName(SurfaceSceneName);
+        // Opening SurfaceScene directly in the editor gives it the default
+        // physics scene. Reload only that empty authored scene with local physics.
+        if (surfaceScene.isLoaded &&
+            surfaceScene.GetPhysicsScene2D().Equals(Physics2D.defaultPhysicsScene))
+        {
+            AsyncOperation unload = SceneManager.UnloadSceneAsync(surfaceScene);
+            if (unload == null)
+            {
+                worldCamera.enabled = cameraWasEnabled;
+                Debug.LogError("MOTE: 독립 지상 물리 공간 초기화 실패.");
+                yield break;
+            }
+            yield return unload;
+            surfaceScene = SceneManager.GetSceneByName(SurfaceSceneName);
+        }
+        if (!surfaceScene.isLoaded)
+        {
+            var parameters = new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics2D);
+            AsyncOperation load = SceneManager.LoadSceneAsync(SurfaceSceneName, parameters);
             if (load == null)
             {
-                if (cameraWasEnabled) startupCamera.enabled = true;
+                worldCamera.enabled = cameraWasEnabled;
                 Debug.LogError("MOTE: SurfaceScene을 로드할 수 없어.");
                 yield break;
             }
             yield return load;
-            destination = SceneManager.GetSceneByName(SurfaceSceneName);
+            surfaceScene = SceneManager.GetSceneByName(SurfaceSceneName);
         }
-        if (!destination.isLoaded)
+        if (!surfaceScene.isLoaded)
         {
-            if (cameraWasEnabled) startupCamera.enabled = true;
+            worldCamera.enabled = cameraWasEnabled;
             yield break;
         }
-        foreach (GameObject root in destination.GetRootGameObjects())
+
+        PhysicsScene2D surfacePhysics = surfaceScene.GetPhysicsScene2D();
+        if (!surfacePhysics.IsValid() || surfacePhysics.Equals(Physics2D.defaultPhysicsScene))
+        {
+            worldCamera.enabled = cameraWasEnabled;
+            Debug.LogError("MOTE: 독립 지상 PhysicsScene2D 생성 실패.");
+            yield break;
+        }
+
+        foreach (GameObject root in surfaceScene.GetRootGameObjects())
         {
             surface = root.GetComponentInChildren<SurfaceWorldGenerator>(true);
             if (surface != null) break;
         }
-        if (surface == null || !surface.Generate(seed, SurfaceOrigin,
+        if (surface == null || !surface.Generate(seed, Vector3.zero,
                 groundRenderer != null ? groundRenderer.sharedMaterial : null))
         {
-            if (cameraWasEnabled) startupCamera.enabled = true;
+            worldCamera.enabled = cameraWasEnabled;
             Debug.LogError("MOTE: 지상 지형 생성 실패. SurfaceScene과 SurfaceArt를 확인해.");
             yield break;
         }
 
+        gameObject.AddComponent<SurfacePhysicsStepper>().Initialize(surfacePhysics);
         undergroundPosition = player.transform.position;
-        surfacePosition = SurfaceOrigin + new Vector3(.5f, .5f, undergroundPosition.z);
+        surfacePosition = new Vector3(.5f, .5f, undergroundPosition.z);
         ready = true;
         SwitchTo(WorldLayer.Surface);
-        if (cameraWasEnabled) startupCamera.enabled = true;
-        Debug.Log("MOTE: 지상/지하 로딩 완료. 지상에서 시작해.");
+        worldCamera.enabled = cameraWasEnabled;
+        Debug.Log("MOTE: 지상/지하 좌표 및 물리 공간 분리 완료.");
     }
 
     private void Update()
@@ -167,15 +218,87 @@ public sealed class WorldLayerController : MonoBehaviour
     private void LateUpdate()
     {
         if (!ready) return;
-        // Compare the feet with tree trunks on the same sorting layer.
+        // Feet are compared only within the actor's owning world.
         if (playerSprite != null)
-            playerSprite.sortingOrder = IsSurface
-                ? -Mathf.FloorToInt((playerSprite.bounds.min.y - SurfaceOrigin.y) * 16f)
+            playerSprite.sortingOrder = IsSurfaceScene(player.gameObject.scene)
+                ? -Mathf.FloorToInt(playerSprite.bounds.min.y * 16f)
                 : playerOriginalOrder;
         if (robotSprite != null)
-            robotSprite.sortingOrder = IsSurfacePosition(robotSprite.transform.position)
-                ? -Mathf.FloorToInt((robotSprite.bounds.min.y - SurfaceOrigin.y) * 16f)
+            robotSprite.sortingOrder = IsSurfaceScene(robot.gameObject.scene)
+                ? -Mathf.FloorToInt(robotSprite.bounds.min.y * 16f)
                 : robotOriginalOrder;
+    }
+
+    public static bool IsSurfaceScene(Scene scene) => scene.IsValid() && scene.name == SurfaceSceneName;
+
+    // Surface renderers alone use the dedicated camera layer. Tree and wall
+    // colliders keep their existing Building physics layer.
+    public static void MarkSurfaceVisual(GameObject visual)
+    {
+        if (visual == null) return;
+        int layer = LayerMask.NameToLayer(SurfaceVisualLayerName);
+        if (layer >= 0) visual.layer = layer;
+    }
+
+    private void ApplyVisualLayer(GameObject root, bool useSurfaceLayer, bool includeRoot = false)
+    {
+        if (root == null) return;
+        if (includeRoot) SetVisualObjectLayer(root, useSurfaceLayer);
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+            SetVisualObjectLayer(renderer.gameObject, useSurfaceLayer);
+    }
+
+    private void SetVisualObjectLayer(GameObject visual, bool useSurfaceLayer)
+    {
+        if (visual == null) return;
+        if (useSurfaceLayer)
+        {
+            if (!originalVisualLayers.ContainsKey(visual))
+                originalVisualLayers.Add(visual, visual.layer);
+            visual.layer = surfaceVisualLayer;
+        }
+        else if (originalVisualLayers.TryGetValue(visual, out int original))
+        {
+            visual.layer = original;
+            originalVisualLayers.Remove(visual);
+        }
+    }
+
+    private void ApplyCameraVisibility(bool showSurface)
+    {
+        // Global light and selection highlight are shared, not copies.
+        ApplyVisualLayer(sharedLight, showSurface, true);
+        ApplyVisualLayer(sharedHighlight, showSurface, true);
+        int surfaceMask = 1 << surfaceVisualLayer;
+        int uiMask = LayerMask.GetMask("UI");
+        worldCamera.cullingMask = showSurface
+            ? surfaceMask | (originalCameraMask & uiMask)
+            : originalCameraMask & ~surfaceMask;
+    }
+
+    // Transfer the actual rigidbody root so it enters the destination scene's
+    // physics world. References to inventory, animations and research survive.
+    public bool TryTransferActor(GameObject actor, Scene destination)
+    {
+        if (actor == null || !destination.isLoaded ||
+            (destination != undergroundScene && destination != surfaceScene)) return false;
+        if (actor.scene != destination)
+        {
+            if (actor.transform.parent != null)
+            {
+                Debug.LogWarning("MOTE: 월드 이동 대상은 씬의 루트 오브젝트여야 해.", actor);
+                return false;
+            }
+            SceneManager.MoveGameObjectToScene(actor, destination);
+        }
+        ApplyVisualLayer(actor, IsSurfaceScene(destination));
+        return true;
+    }
+
+    public bool TryGetWorldEntryPosition(Scene destination, out Vector3 position)
+    {
+        position = Vector3.zero;
+        return placer != null && placer.TryGetLadderPosition(destination, out position);
     }
 
     public bool SwitchViaLadder(Vector3 destinationPosition)
@@ -192,7 +315,6 @@ public sealed class WorldLayerController : MonoBehaviour
         if (!ready || player == null || destination == CurrentLayer || GameUIState.IsModalOpen)
             return false;
 
-        // Leave no modal, ghost, drag, mining or power-selection state behind.
         if (inventory != null && inventory.IsOpen) inventory.Close();
         placer.CancelCurrentMode();
         interaction?.CancelForLayerChange();
@@ -201,23 +323,26 @@ public sealed class WorldLayerController : MonoBehaviour
         if (CurrentLayer == WorldLayer.Underground) undergroundPosition = player.transform.position;
         else surfacePosition = player.transform.position;
 
+        Scene targetScene = destination == WorldLayer.Surface ? surfaceScene : undergroundScene;
+        if (!TryTransferActor(player.gameObject, targetScene)) return false;
         CurrentLayer = destination;
         Vector3 target = IsSurface ? surfacePosition : undergroundPosition;
         player.TeleportTo(target);
+        // Docked or recharging robots are not moved with the player.
         if (robot != null) robot.SnapToPlayerIfFollowing();
+        ApplyCameraVisibility(IsSurface);
         Physics2D.SyncTransforms();
         if (cameraFollow != null) cameraFollow.SnapToTarget();
         return true;
     }
 
-    // Useful for future layer-aware exploration and companion behavior.
-    public static bool IsSurfacePosition(Vector3 position)
-        => position.x >= SurfaceOrigin.x - 128f && position.x <= SurfaceOrigin.x + 128f;
-
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance != this) return;
+        if (worldCamera != null) worldCamera.cullingMask = originalCameraMask;
+        foreach (var pair in originalVisualLayers)
+            if (pair.Key != null) pair.Key.layer = pair.Value;
+        originalVisualLayers.Clear();
+        Instance = null;
     }
 }
-
-

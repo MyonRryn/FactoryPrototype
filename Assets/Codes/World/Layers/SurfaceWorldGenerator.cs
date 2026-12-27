@@ -170,6 +170,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
 
     private SpriteRenderer MakeRenderer(Transform target, Sprite sprite, string sortingLayer, int order)
     {
+        WorldLayerController.MarkSurfaceVisual(target.gameObject);
         var sr = target.gameObject.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
         sr.sortingLayerName = sortingLayer;
@@ -319,6 +320,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         if (layer >= 0) wall.gameObject.layer = layer;
     }
 }
+
 
 
 

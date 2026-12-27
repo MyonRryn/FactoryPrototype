@@ -63,7 +63,7 @@ public sealed class HubRobotDockZone : MonoBehaviour
     {
         if (zoneCollider == null ||
             !zoneCollider.enabled ||
-            playerRoot == null)
+            playerRoot == null || playerRoot.gameObject.scene != gameObject.scene)
         {
             return false;
         }

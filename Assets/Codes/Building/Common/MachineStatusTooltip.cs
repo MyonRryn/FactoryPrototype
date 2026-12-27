@@ -35,7 +35,7 @@ public sealed class MachineStatusTooltip : MonoBehaviour
     private static Vector2Int Bucket(Vector2 position) =>
         new Vector2Int(Mathf.FloorToInt(position.x / BucketSize), Mathf.FloorToInt(position.y / BucketSize));
 
-    internal bool ShouldShow => placer != null && placer.isActiveAndEnabled && !placer.IsBuildMode && !placer.IsDismantleMode;
+    internal bool ShouldShow => !WorldLayerController.IsSurface && placer != null && placer.isActiveAndEnabled && !placer.IsBuildMode && !placer.IsDismantleMode;
 
     internal void Register(MachineStatusIndicator indicator)
     {
@@ -66,8 +66,7 @@ public sealed class MachineStatusTooltip : MonoBehaviour
     private void LateUpdate()
     {
         using var profile = TickProfiler.Auto();
-        bool show = placer != null && placer.isActiveAndEnabled &&
-            !placer.IsBuildMode && !placer.IsDismantleMode;
+        bool show = ShouldShow;
 
         if (show != wasShowing)
         {
@@ -220,3 +219,4 @@ public sealed class MachineStatusTooltip : MonoBehaviour
         if (canvas != null) Destroy(canvas.gameObject);
     }
 }
+

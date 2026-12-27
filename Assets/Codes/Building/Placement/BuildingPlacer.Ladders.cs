@@ -51,6 +51,7 @@ public partial class BuildingPlacer
         var root = new GameObject(objectName);
         if (root.scene != scene) SceneManager.MoveGameObjectToScene(root, scene);
         if (parent != null) root.transform.SetParent(parent, false);
+        if (WorldLayerController.IsSurfaceScene(scene)) WorldLayerController.MarkSurfaceVisual(root);
         var renderer = root.AddComponent<SpriteRenderer>();
         renderer.sprite = sprite;
         renderer.sortingLayerName = "Ground";
@@ -133,7 +134,7 @@ public partial class BuildingPlacer
         Vector3 firstCenter = surface.LocalCellCenter(anchor);
         surfaceCenter = (firstCenter + surface.LocalCellCenter(anchor + LadderSize - Vector2Int.one)) * .5f;
         // Both endpoints share the same logical XY coordinates.
-        undergroundAnchor = grid.WorldToCell(firstCenter - WorldLayerController.SurfaceOrigin);
+        undergroundAnchor = grid.WorldToCell(firstCenter);
         undergroundAnchor.z = 0;
         undergroundCenter = (grid.GetCellCenterWorld(undergroundAnchor) +
             grid.GetCellCenterWorld(undergroundAnchor + new Vector3Int(LadderSize.x - 1, LadderSize.y - 1, 0))) * .5f;
@@ -152,6 +153,16 @@ public partial class BuildingPlacer
 
         ladderGhost.color = valid ? validGhostColor : invalidGhostColor;
         return valid;
+    }
+
+    public bool TryGetLadderPosition(Scene destination, out Vector3 position)
+    {
+        position = Vector3.zero;
+        if (!HasPlacedLadder) return false;
+        var endpoint = WorldLayerController.IsSurfaceScene(destination) ? surfaceLadder : undergroundLadder;
+        if (endpoint.gameObject.scene != destination) return false;
+        position = endpoint.bounds.center;
+        return true;
     }
 
     public bool TryGetNearbyLadder(Vector3 playerPosition, out Vector3 promptPosition)
@@ -175,3 +186,4 @@ public partial class BuildingPlacer
         return WorldLayerController.Instance != null && WorldLayerController.Instance.SwitchViaLadder(target);
     }
 }
+

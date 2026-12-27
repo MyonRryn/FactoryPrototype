@@ -129,11 +129,19 @@ public sealed class RobotFollower : MonoBehaviour
     public void SnapToPlayerIfFollowing()
     {
         if (currentState != RobotState.FollowingPlayer || player == null || rb == null) return;
+        bool changedScene = gameObject.scene != player.gameObject.scene;
+        if (changedScene)
+        {
+            StopMoving();
+            var world = WorldLayerController.Instance;
+            if (world == null || !world.TryTransferActor(gameObject, player.gameObject.scene)) return;
+        }
         Vector3 position = player.position + new Vector3(.7f, -.6f, 0);
         position.z = transform.position.z;
         StopMoving();
         rb.position = position;
         transform.position = position;
+        if (changedScene) Physics2D.SyncTransforms();
         followMovementActive = false;
     }
 
@@ -146,10 +154,9 @@ public sealed class RobotFollower : MonoBehaviour
             return;
         }
 
-        // A robot that was docked stays at the dock. If it resumes following
-        // later on the other layer, it must not fly thousands of cells across.
-        if (WorldLayerController.IsSurfacePosition(transform.position) !=
-            WorldLayerController.IsSurfacePosition(player.position))
+        // Same XY does not mean the same world. Following resumes by transferring
+        // the real rigidbody into the player's scene.
+        if (gameObject.scene != player.gameObject.scene)
         {
             SnapToPlayerIfFollowing();
             return;
@@ -215,6 +222,7 @@ public sealed class RobotFollower : MonoBehaviour
             return;
         }
 
+        if (!EnsureDockScene()) return;
         Vector2 robotPosition = rb.position;
         Vector2 destination = dockPoint.position;
         Vector2 offset = destination - robotPosition;
@@ -248,12 +256,31 @@ public sealed class RobotFollower : MonoBehaviour
 
     private void KeepDocked()
     {
-        if (dockPoint != null)
+        if (dockPoint != null && EnsureDockScene())
         {
             rb.position = dockPoint.position;
         }
 
         StopMoving();
+    }
+
+    // A remote recharge request uses the shared ladder endpoint in the dock's
+    // world, then continues ordinary dock movement in that world's physics.
+    private bool EnsureDockScene()
+    {
+        if (dockPoint == null || gameObject.scene == dockPoint.gameObject.scene) return true;
+        StopMoving();
+        var world = WorldLayerController.Instance;
+        if (world == null || !world.TryTransferActor(gameObject, dockPoint.gameObject.scene))
+            return false;
+        Vector3 entry = dockPoint.position;
+        if (world.TryGetWorldEntryPosition(dockPoint.gameObject.scene, out Vector3 ladderEntry))
+            entry = ladderEntry;
+        entry.z = transform.position.z;
+        rb.position = entry;
+        transform.position = entry;
+        Physics2D.SyncTransforms();
+        return true;
     }
 
     /// <summary>
@@ -336,6 +363,11 @@ public sealed class RobotFollower : MonoBehaviour
     {
         if (dockPoint != null)
         {
+            if (!EnsureDockScene())
+            {
+                currentState = RobotState.MovingToRechargeDock;
+                return;
+            }
             rb.position = dockPoint.position;
         }
 
@@ -371,7 +403,7 @@ public sealed class RobotFollower : MonoBehaviour
 
     private bool IsAtDockPoint()
     {
-        if (dockPoint == null || rb == null)
+        if (dockPoint == null || rb == null || gameObject.scene != dockPoint.gameObject.scene)
         {
             return false;
         }
@@ -443,5 +475,6 @@ public sealed class RobotFollower : MonoBehaviour
         );
     }
 }
+
 
 

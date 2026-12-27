@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class FloatingItemIconSpawner : MonoBehaviour
 {
@@ -66,6 +67,14 @@ public class FloatingItemIconSpawner : MonoBehaviour
             Quaternion.identity
         );
 
+        Scene ownerScene = spawnTarget.gameObject.scene;
+        if (ownerScene.isLoaded && icon.gameObject.scene != ownerScene)
+            SceneManager.MoveGameObjectToScene(icon.gameObject, ownerScene);
+        if (WorldLayerController.IsSurfaceScene(ownerScene))
+        {
+            foreach (Renderer renderer in icon.GetComponentsInChildren<Renderer>(true))
+                WorldLayerController.MarkSurfaceVisual(renderer.gameObject);
+        }
         icon.Initialize(iconSprite);
     }
 
@@ -163,3 +172,4 @@ public class FloatingItemIconSpawner : MonoBehaviour
     }
 #endif
 }
+

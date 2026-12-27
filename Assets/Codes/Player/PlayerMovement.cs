@@ -110,7 +110,7 @@ public class PlayerMovement : MonoBehaviour
     {
         moveInput = Vector2.zero;
 
-        if (GameUIState.IsModalOpen)
+        if (GameUIState.IsModalOpen || (WorldLayerController.Instance != null && !WorldLayerController.IsReady))
         {
             UpdateAnimation();
             return;
@@ -398,5 +398,6 @@ public class PlayerMovement : MonoBehaviour
         return slideMovement;
     }
 }
+
 
 

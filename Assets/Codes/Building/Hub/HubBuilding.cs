@@ -40,6 +40,11 @@ public class HubBuilding : MonoBehaviour, IBuildingCellInteractable
 
     private void LateUpdate()
     {
+        if (WorldLayerController.IsSurface)
+        {
+            if (arrow != null) arrow.enabled = false;
+            return;
+        }
         // Placement previews share the prefab but have no occupied cells.
         if (buildingInstance.OccupiedCells == null || buildingInstance.OccupiedCells.Count == 0)
             return;
@@ -175,3 +180,4 @@ public class HubBuilding : MonoBehaviour, IBuildingCellInteractable
     }
 #endif
 }
+
