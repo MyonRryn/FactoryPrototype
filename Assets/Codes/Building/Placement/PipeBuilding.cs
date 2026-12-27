@@ -26,6 +26,58 @@ public class PipeBuilding : MonoBehaviour
 
     private SpriteRenderer fluidOverlay;
     private SpriteRenderer baseRenderer;
+    private SpriteRenderer markerFrame, markerFill, mergedHover;
+    private bool mergedVisual;
+    private float mergedInteriorScale = 1f;
+    private Vector3 mergedInteriorPosition;
+    private Quaternion mergedInteriorRotation = Quaternion.identity;
+    private static Sprite pixelSprite;
+
+    public SpriteRenderer BaseRenderer
+    {
+        get
+        {
+            if (baseRenderer == null) baseRenderer = GetComponent<SpriteRenderer>();
+            return baseRenderer;
+        }
+    }
+    public Sprite LinearArtwork => linear;
+    public bool HasMergedVisual => mergedVisual;
+
+    // One world pixel at the same 16 PPU as the building artwork.
+    private static Sprite PixelSprite
+    {
+        get
+        {
+            if (pixelSprite == null)
+            {
+                pixelSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1),
+                    new Vector2(0.5f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+                pixelSprite.name = "Runtime Pipe Pixel";
+            }
+            return pixelSprite;
+        }
+    }
+
+    internal static SpriteRenderer SolidSprite(Transform parent, SpriteRenderer source,
+        string name, float width, float height, Color color, int orderOffset)
+    {
+        var obj = new GameObject(name);
+        obj.layer = source.gameObject.layer;
+        obj.transform.SetParent(parent, false);
+        obj.transform.localScale = new Vector3(width * 16f, height * 16f, 1f);
+        var renderer = obj.AddComponent<SpriteRenderer>();
+        renderer.sprite = PixelSprite;
+        renderer.sharedMaterial = source.sharedMaterial;
+        renderer.sortingLayerID = source.sortingLayerID;
+        renderer.sortingOrder = source.sortingOrder + orderOffset;
+        renderer.color = color;
+        return renderer;
+    }
+
+    internal static readonly Color MarkerFrameColor = new Color32(53, 53, 53, 255);
+    internal static Color FluidTypeColor => WaterColor; // 0.3 transports water only.
+
     private static readonly Color EmptyColor = new Color32(42, 51, 59, 255);
     private static readonly Color WaterColor = new Color32(70, 143, 201, 255);
     private static readonly Color FullColor = new Color32(133, 197, 240, 255);
@@ -71,11 +123,83 @@ public class PipeBuilding : MonoBehaviour
         }
     }
 
+    // The topology remains tile based. Only the redundant base sprite is hidden.
+    internal void SetMergedVisual(bool merged, bool joinNegative = false, bool joinPositive = false,
+        Quaternion runRotation = default)
+    {
+        mergedVisual = merged;
+        if (BaseRenderer != null) BaseRenderer.forceRenderingOff = merged;
+
+        // The linear mask has a one-pixel transparent cap on each end.
+        // Expand only at internal seams, retaining both outer caps.
+        float left = joinNegative ? -0.5f : -7f / 16f;
+        float right = joinPositive ? 0.5f : 7f / 16f;
+        mergedInteriorScale = merged ? (right - left) / (14f / 16f) : 1f;
+        mergedInteriorRotation = merged ? Quaternion.Inverse(transform.rotation) * runRotation : Quaternion.identity;
+        mergedInteriorPosition = merged
+            ? mergedInteriorRotation * new Vector3((left + right) * 0.5f, 0f, 0f)
+            : Vector3.zero;
+        UpdateOverlayTransform();
+        if (merged)
+        {
+            if (markerFrame != null) markerFrame.enabled = false;
+            if (markerFill != null) markerFill.enabled = false;
+        }
+        else
+        {
+            SetMergedDismantleHighlight(false, Color.clear);
+        }
+    }
+
+    private void UpdateOverlayTransform()
+    {
+        if (fluidOverlay == null || BaseRenderer == null) return;
+        fluidOverlay.transform.localPosition = mergedInteriorPosition;
+        fluidOverlay.transform.localRotation = mergedInteriorRotation;
+        fluidOverlay.transform.localScale = new Vector3(mergedInteriorScale, 1f, 1f);
+        fluidOverlay.sortingOrder = BaseRenderer.sortingOrder + (mergedVisual ? 2 : 1);
+    }
+
+    internal void SetMergedDismantleHighlight(bool visible, Color tint)
+    {
+        if (!visible || !mergedVisual)
+        {
+            if (mergedHover != null) mergedHover.enabled = false;
+            return;
+        }
+        if (mergedHover == null)
+            mergedHover = SolidSprite(transform, BaseRenderer, "Merged Pipe Selection",
+                1f, 10f / 16f, tint, 5);
+        tint.a = 0.65f;
+        mergedHover.color = tint;
+        mergedHover.enabled = true;
+    }
+
+    private void SetTypeMarker(bool visible, bool containsFluid)
+    {
+        if (!visible || mergedVisual || BaseRenderer == null)
+        {
+            if (markerFrame != null) markerFrame.enabled = false;
+            if (markerFill != null) markerFill.enabled = false;
+            return;
+        }
+        if (markerFrame == null)
+            markerFrame = SolidSprite(transform, BaseRenderer, "Fluid Type Frame",
+                4f / 16f, 4f / 16f, MarkerFrameColor, 3);
+        if (markerFill == null)
+            markerFill = SolidSprite(transform, BaseRenderer, "Fluid Type Color",
+                2f / 16f, 2f / 16f, FluidTypeColor, 4);
+        markerFrame.enabled = true;
+        markerFill.color = FluidTypeColor;
+        markerFill.enabled = containsFluid;
+    }
+
     public void SetFluidVisualization(bool visible, float fill, bool recentlyFlowed)
     {
         if (!visible)
         {
             if (fluidOverlay != null) fluidOverlay.enabled = false;
+            SetTypeMarker(false, false);
             return;
         }
 
@@ -84,6 +208,7 @@ public class PipeBuilding : MonoBehaviour
         if (inside == null || baseRenderer == null || baseRenderer.sprite == null)
         {
             if (fluidOverlay != null) fluidOverlay.enabled = false;
+            SetTypeMarker(false, false);
             return;
         }
 
@@ -94,13 +219,15 @@ public class PipeBuilding : MonoBehaviour
             overlay.transform.SetParent(transform, false);
             fluidOverlay = overlay.AddComponent<SpriteRenderer>();
             fluidOverlay.sharedMaterial = baseRenderer.sharedMaterial;
+            UpdateOverlayTransform();
         }
 
         if (fluidOverlay.sprite != inside) fluidOverlay.sprite = inside;
         if (fluidOverlay.sortingLayerID != baseRenderer.sortingLayerID)
             fluidOverlay.sortingLayerID = baseRenderer.sortingLayerID;
-        if (fluidOverlay.sortingOrder != baseRenderer.sortingOrder + 1)
-            fluidOverlay.sortingOrder = baseRenderer.sortingOrder + 1;
+        int overlayOrder = baseRenderer.sortingOrder + (mergedVisual ? 2 : 1);
+        if (fluidOverlay.sortingOrder != overlayOrder)
+            fluidOverlay.sortingOrder = overlayOrder;
         if (fluidOverlay.flipX != baseRenderer.flipX) fluidOverlay.flipX = baseRenderer.flipX;
         if (fluidOverlay.flipY != baseRenderer.flipY) fluidOverlay.flipY = baseRenderer.flipY;
         Color color = fill > 0f
@@ -108,6 +235,7 @@ public class PipeBuilding : MonoBehaviour
             : recentlyFlowed ? WaterColor : EmptyColor;
         if (fluidOverlay.color != color) fluidOverlay.color = color;
         if (fluidOverlay.enabled != baseRenderer.enabled) fluidOverlay.enabled = baseRenderer.enabled;
+        SetTypeMarker(baseRenderer.enabled, fill > 0f || recentlyFlowed);
     }
 
     public void SetConnections(int mask)

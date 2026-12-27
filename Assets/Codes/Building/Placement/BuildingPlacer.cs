@@ -1784,6 +1784,13 @@ public partial class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        if (buildingInstance.TryGetComponent<PipeBuilding>(out var pipe) && pipe.HasMergedVisual)
+        {
+            pipe.SetMergedDismantleHighlight(true, dismantleHoverColor);
+            mergedHighlightedPipes.Add(pipe);
+            return;
+        }
+
         SpriteRenderer[] renderers = buildingInstance.GetComponentsInChildren<SpriteRenderer>(true);
 
         for (int i = 0; i < renderers.Length; i++)
@@ -1808,6 +1815,9 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private void ClearDismantleHover()
     {
+        foreach (var pipe in mergedHighlightedPipes)
+            if (pipe != null) pipe.SetMergedDismantleHighlight(false, Color.clear);
+        mergedHighlightedPipes.Clear();
         foreach (KeyValuePair<SpriteRenderer, Color> pair in hoveredOriginalColors)
         {
             if (pair.Key != null)

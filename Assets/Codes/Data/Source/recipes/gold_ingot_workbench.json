@@ -1,6 +1,9 @@
 {
   "id": "gold_ingot_workbench",
   "name": "금 주괴",
+  "category": "제련 소재",
+  "categoryOrder": 10,
+  "displayOrder": 30,
   "machineId": [
     "workbench"
   ],

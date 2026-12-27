@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: copper_wire_workbench
   recipeName: "\uAD6C\uB9AC \uC804\uC120"
+  category: "\uAC00\uACF5 \uC18C\uC7AC"
+  categoryOrder: 20
+  displayOrder: 50
   machineType: 6
   machineTypes: 06000000
   craftTime: 1

@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: iron_plate_workbench
   recipeName: "\uCCA0\uD310"
+  category: "\uAC00\uACF5 \uC18C\uC7AC"
+  categoryOrder: 20
+  displayOrder: 10
   machineType: 6
   machineTypes: 06000000
   craftTime: 1.5

@@ -1,6 +1,9 @@
 {
   "id": "copper_plate_workbench",
   "name": "구리판",
+  "category": "가공 소재",
+  "categoryOrder": 20,
+  "displayOrder": 40,
   "machineId": [
     "workbench"
   ],

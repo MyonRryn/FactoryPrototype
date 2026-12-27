@@ -1,6 +1,9 @@
 {
   "id": "accurate_circuit_workbench",
   "name": "정밀 기판",
+  "category": "전기·전자 부품",
+  "categoryOrder": 40,
+  "displayOrder": 40,
   "machineId": [
     "workbench"
   ],

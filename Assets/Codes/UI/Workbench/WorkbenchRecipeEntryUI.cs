@@ -10,6 +10,7 @@ public class WorkbenchRecipeEntryUI : MonoBehaviour
     [SerializeField] private TMP_Text nameText;
 
     private RecipeData recipe;
+    public RecipeData Recipe => recipe;
     private Action<RecipeData> selected;
 
     private void Awake()

@@ -1,6 +1,9 @@
 {
   "id": "iron_plate_workbench",
   "name": "철판",
+  "category": "가공 소재",
+  "categoryOrder": 20,
+  "displayOrder": 10,
   "machineId": [
     "workbench"
   ],

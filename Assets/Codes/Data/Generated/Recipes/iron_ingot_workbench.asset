@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: iron_ingot_workbench
   recipeName: "\uCCA0 \uC8FC\uAD34"
+  category: "\uC81C\uB828 \uC18C\uC7AC"
+  categoryOrder: 10
+  displayOrder: 10
   machineType: 6
   machineTypes: 06000000
   craftTime: 1

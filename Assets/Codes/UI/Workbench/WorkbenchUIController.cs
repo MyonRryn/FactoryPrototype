@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 using TMPro;
@@ -30,6 +31,20 @@ public class WorkbenchUIController : MonoBehaviour
 
     private readonly List<WorkbenchRecipeEntryUI> recipeEntries =
         new List<WorkbenchRecipeEntryUI>();
+
+    private sealed class RecipeGroup
+    {
+        public string category;
+        public int order;
+        public readonly List<RecipeData> recipes = new List<RecipeData>();
+        public readonly List<WorkbenchRecipeEntryUI> entries = new List<WorkbenchRecipeEntryUI>();
+        public GameObject header;
+        public TMP_Text title;
+    }
+
+    // Collapsed groups persist for the session, not in recipe data.
+    private readonly List<RecipeGroup> recipeGroups = new List<RecipeGroup>();
+    private readonly HashSet<string> collapsedCategories = new HashSet<string>(StringComparer.Ordinal);
 
     private readonly List<WorkbenchIngredientRowUI> ingredientRows =
         new List<WorkbenchIngredientRowUI>();
@@ -159,7 +174,10 @@ public class WorkbenchUIController : MonoBehaviour
             }
         }
 
-        SelectRecipe(recipes.Count > 0 ? recipes[0] : null);
+        WorkbenchRecipeEntryUI firstVisible = recipeEntries.Find(entry =>
+            entry != null && entry.gameObject.activeSelf);
+        SelectRecipe(firstVisible != null ? firstVisible.Recipe :
+            recipeEntries.Count == 0 && recipes.Count > 0 ? recipes[0] : null);
     }
 
     public void Close()
@@ -194,7 +212,7 @@ public class WorkbenchUIController : MonoBehaviour
         {
             var row = recipeEntries[i];
             if (row != null && row.TryGetComponent(out MoteSurface surface))
-                surface.SetSelected(i < recipes.Count && recipes[i] == recipe);
+                surface.SetSelected(row.Recipe == recipe);
         }
 
         if (holdCraftButton != null)
@@ -239,29 +257,116 @@ public class WorkbenchUIController : MonoBehaviour
 
     private void BuildRecipeList()
     {
-        for (int i = recipeEntries.Count - 1; i >= 0; i--)
+        foreach (var entry in recipeEntries)
         {
-            if (recipeEntries[i] != null)
-            {
-                Destroy(recipeEntries[i].gameObject);
-            }
+            if (entry == null) continue;
+            entry.gameObject.SetActive(false);
+            Destroy(entry.gameObject);
+        }
+        foreach (var group in recipeGroups)
+        {
+            if (group.header == null) continue;
+            group.header.SetActive(false);
+            Destroy(group.header);
         }
 
         recipeEntries.Clear();
+        recipeGroups.Clear();
+        if (recipeContent == null || recipeEntryPrefab == null) return;
 
-        if (recipeContent == null || recipeEntryPrefab == null)
+        // Group by category first so an inconsistent categoryOrder never splits one header.
+        var groups = new Dictionary<string, RecipeGroup>(StringComparer.Ordinal);
+        foreach (var recipe in recipes)
         {
-            return;
+            string category = recipe.Category;
+            if (!groups.TryGetValue(category, out var group))
+            {
+                group = new RecipeGroup { category = category, order = recipe.CategoryOrder };
+                groups.Add(category, group);
+                recipeGroups.Add(group);
+            }
+            group.order = Mathf.Min(group.order, recipe.CategoryOrder);
+            group.recipes.Add(recipe);
         }
 
-        for (int i = 0; i < recipes.Count; i++)
+        recipeGroups.Sort((a, b) =>
         {
-            WorkbenchRecipeEntryUI entry =
-                Instantiate(recipeEntryPrefab, recipeContent);
+            int order = a.order.CompareTo(b.order);
+            return order != 0 ? order : string.CompareOrdinal(a.category, b.category);
+        });
 
-            entry.Bind(recipes[i], SelectRecipe);
-            recipeEntries.Add(entry);
+        foreach (var group in recipeGroups)
+        {
+            group.recipes.Sort((a, b) =>
+            {
+                int order = a.DisplayOrder.CompareTo(b.DisplayOrder);
+                return order != 0 ? order : string.CompareOrdinal(a.recipeId, b.recipeId);
+            });
+            CreateCategoryHeader(group);
+            foreach (var recipe in group.recipes)
+            {
+                var entry = Instantiate(recipeEntryPrefab, recipeContent);
+                entry.Bind(recipe, SelectRecipe);
+                group.entries.Add(entry);
+                recipeEntries.Add(entry);
+            }
+            RefreshCategory(group);
         }
+    }
+
+    private void CreateCategoryHeader(RecipeGroup group)
+    {
+        var header = new GameObject("Category - " + group.category,
+            typeof(RectTransform), typeof(LayoutElement), typeof(MoteSurface), typeof(MoteButton));
+        header.layer = recipeContent.gameObject.layer;
+        header.transform.SetParent(recipeContent, false);
+        var layout = header.GetComponent<LayoutElement>();
+        layout.minHeight = 40;
+        layout.preferredHeight = 44;
+        layout.flexibleHeight = 0;
+
+        var surface = header.GetComponent<MoteSurface>();
+        surface.Style = MoteSurface.Kind.Button;
+        var button = header.GetComponent<MoteButton>();
+        button.targetGraphic = surface;
+        button.onClick.AddListener(() =>
+        {
+            if (!collapsedCategories.Add(group.category))
+                collapsedCategories.Remove(group.category);
+            RefreshCategory(group);
+            if (recipeContent is RectTransform rect)
+                LayoutRebuilder.MarkLayoutForRebuild(rect);
+        });
+
+        var textObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.layer = header.layer;
+        var textRect = (RectTransform)textObject.transform;
+        textRect.SetParent(header.transform, false);
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(12, 0);
+        textRect.offsetMax = new Vector2(-12, 0);
+
+        var label = textObject.GetComponent<TextMeshProUGUI>();
+        var theme = MoteTheme.Shared;
+        if (theme != null && theme.font != null) label.font = theme.font;
+        label.fontSize = theme != null ? theme.bodySize : 20;
+        label.color = theme != null ? theme.ink : Color.white;
+        label.alignment = TextAlignmentOptions.Left;
+        label.enableWordWrapping = false;
+        label.overflowMode = TextOverflowModes.Ellipsis;
+        label.raycastTarget = false;
+        group.header = header;
+        group.title = label;
+    }
+
+    private void RefreshCategory(RecipeGroup group)
+    {
+        bool expanded = !collapsedCategories.Contains(group.category);
+        if (group.title != null)
+            group.title.text = (expanded ? "-  " : "+  ") + group.category;
+        foreach (var entry in group.entries)
+            if (entry != null) entry.gameObject.SetActive(expanded);
     }
 
     private void RefreshRecipeDetail()

@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeId: screws_workbench
   recipeName: "\uB098\uC0AC"
+  category: "\uAC00\uACF5 \uC18C\uC7AC"
+  categoryOrder: 20
+  displayOrder: 30
   machineType: 6
   machineTypes: 06000000
   craftTime: 2

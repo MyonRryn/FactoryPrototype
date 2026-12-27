@@ -1,6 +1,9 @@
 {
   "id": "steel_ingot_workbench",
   "name": "강철 주괴",
+  "category": "제련 소재",
+  "categoryOrder": 10,
+  "displayOrder": 40,
   "machineId": [
     "workbench"
   ],

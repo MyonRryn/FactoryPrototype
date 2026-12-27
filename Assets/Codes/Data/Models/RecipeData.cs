@@ -7,6 +7,15 @@ public class RecipeData : ScriptableObject
     public string recipeId;
     public string recipeName;
 
+    [Header("Workbench Display")]
+    public string category;
+    public int categoryOrder = 9999;
+    public int displayOrder = 9999;
+
+    public string Category => string.IsNullOrWhiteSpace(category) ? "기타" : category.Trim();
+    public int CategoryOrder => string.IsNullOrWhiteSpace(category) ? 9999 : categoryOrder;
+    public int DisplayOrder => displayOrder;
+
     [Tooltip("이전 단일 머신 데이터와의 호환용이야. 새 데이터는 machineTypes를 사용해.")]
     [HideInInspector]
     public MachineType machineType;
@@ -79,9 +88,15 @@ public class RecipeData : ScriptableObject
         float compiledCraftTime,
         List<ItemAmount> compiledInputs,
         List<ItemAmount> compiledOutputs,
-        int compiledUnlockTier
+        int compiledUnlockTier,
+        string compiledCategory = null,
+        int compiledCategoryOrder = 9999,
+        int compiledDisplayOrder = 9999
     )
     {
+        category = compiledCategory == null ? string.Empty : compiledCategory.Trim();
+        categoryOrder = string.IsNullOrWhiteSpace(category) ? 9999 : compiledCategoryOrder;
+        displayOrder = string.IsNullOrWhiteSpace(category) ? 9999 : compiledDisplayOrder;
         recipeId = compiledRecipeId == null ? string.Empty : compiledRecipeId.Trim();
         recipeName = compiledRecipeName == null ? string.Empty : compiledRecipeName.Trim();
         machineTypes = compiledMachineTypes != null

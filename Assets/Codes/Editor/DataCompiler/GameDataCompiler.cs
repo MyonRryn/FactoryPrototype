@@ -381,6 +381,14 @@ public static class GameDataCompiler
 
             if (!TryParseMachineTypes(source.machineId, out List<MachineType> machineTypes))
             {
+                // Keep source recipes for planned machines without blocking the current catalog.
+                // Do not silently reinterpret them as the existing Constructor or Refiner.
+                if (IsDeferredMachineOnly(source.machineId))
+                {
+                    Debug.LogWarning($"[Recipe Compiler] 미구현 기계 전용 레시피 보류: {source.id}");
+                    continue;
+                }
+
                 string machineIdText = source.machineId == null
                     ? "null"
                     : string.Join(", ", source.machineId);
@@ -416,7 +424,10 @@ public static class GameDataCompiler
                 Mathf.Max(0.01f, source.duration),
                 inputs,
                 outputs,
-                Mathf.Max(0, source.unlockTier)
+                Mathf.Max(0, source.unlockTier),
+                source.category,
+                source.categoryOrder,
+                source.displayOrder
             );
 
             EditorUtility.SetDirty(recipe);
@@ -1070,6 +1081,22 @@ public static class GameDataCompiler
                 category = default;
                 return false;
         }
+    }
+
+    private static bool IsDeferredMachineOnly(string[] values)
+    {
+        if (values == null || values.Length == 0) return false;
+
+        foreach (string value in values)
+        {
+            if (TryParseMachineType(value, out _)) return false;
+            string normalized = NormalizeEnumToken(value).ToLowerInvariant();
+            if (normalized != "beginningconstructor" &&
+                normalized != "electricconstructor" &&
+                normalized != "beginningsmelter")
+                return false;
+        }
+        return true;
     }
 
     private static bool TryParseMachineTypes(

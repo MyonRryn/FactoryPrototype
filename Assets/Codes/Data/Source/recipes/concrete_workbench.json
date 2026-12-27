@@ -1,6 +1,9 @@
 {
   "id": "concrete_workbench",
   "name": "콘크리트",
+  "category": "가공 소재",
+  "categoryOrder": 20,
+  "displayOrder": 70,
   "machineId": [
     "workbench"
   ],

@@ -1,6 +1,9 @@
 {
   "id": "accurate_part_workbench",
   "name": "정밀 부품",
+  "category": "기계 부품",
+  "categoryOrder": 30,
+  "displayOrder": 30,
   "machineId": [
     "workbench"
   ],

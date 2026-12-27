@@ -1,6 +1,9 @@
 {
   "id": "reinforced_plate_workbench",
   "name": "강화 철판",
+  "category": "기계 부품",
+  "categoryOrder": 30,
+  "displayOrder": 20,
   "machineId": [
     "workbench"
   ],

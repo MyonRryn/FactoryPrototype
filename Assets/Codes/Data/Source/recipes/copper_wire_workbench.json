@@ -1,6 +1,9 @@
 {
   "id": "copper_wire_workbench",
   "name": "구리 전선",
+  "category": "가공 소재",
+  "categoryOrder": 20,
+  "displayOrder": 50,
   "machineId": [
     "workbench"
   ],

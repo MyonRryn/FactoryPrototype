@@ -1,6 +1,9 @@
 {
   "id": "cable_workbench",
   "name": "전선 케이블",
+  "category": "전기·전자 부품",
+  "categoryOrder": 40,
+  "displayOrder": 10,
   "machineId": [
     "workbench"
   ],

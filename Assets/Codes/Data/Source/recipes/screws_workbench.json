@@ -1,6 +1,9 @@
 {
   "id": "screws_workbench",
   "name": "나사",
+  "category": "가공 소재",
+  "categoryOrder": 20,
+  "displayOrder": 30,
   "machineId": [
     "workbench"
   ],

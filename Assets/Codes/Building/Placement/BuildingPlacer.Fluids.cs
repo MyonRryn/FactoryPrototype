@@ -65,6 +65,7 @@ public partial class BuildingPlacer
         isFluidMode = false;
         foreach (var node in waterNodes.Values)
             if (node.pipe != null) node.pipe.SetFluidVisualization(false, 0f, false);
+        RefreshPipeRunMarkers(false);
         UpdateModeUI();
     }
 
@@ -73,6 +74,7 @@ public partial class BuildingPlacer
 
     private void RefreshFluidVisualization()
     {
+        EnsurePipeVisualRuns();
         foreach (var node in waterNodes.Values)
         {
             if (node.pipe == null) continue;
@@ -80,10 +82,12 @@ public partial class BuildingPlacer
             float fill = capacity > 0f ? node.packets.Count / capacity : 0f;
             node.pipe.SetFluidVisualization(true, fill, RecentlyFlowed(node));
         }
+        RefreshPipeRunMarkers(true);
     }
 
     private void LateUpdate()
     {
+        EnsurePipeVisualRuns();
         if (isFluidMode) RefreshFluidVisualization();
     }
 
@@ -208,6 +212,7 @@ public partial class BuildingPlacer
             RegisterWaterPort(port);
         }
         pipe.ApplyShape(shape, rotation);
+        pipeRunsDirty = true;
         instance.UpdatePipeRotation(rotation);
         RefreshPipesAround(cell);
         return true;
@@ -378,6 +383,7 @@ public partial class BuildingPlacer
                 ExpandPlacedPipe(expansion.Key, expansion.Value);
 
         waterNodes.Add(anchor, node);
+        pipeRunsDirty = true;
         if (machine != null)
         {
             machine.Install(anchor, instance.RotationIndex);
@@ -400,6 +406,7 @@ public partial class BuildingPlacer
             sockets.Remove((port.cell, port.dir));
         }
         waterNodes.Remove(instance.CellPosition);
+        pipeRunsDirty = true;
         foreach (var cell in instance.OccupiedCells) RefreshPipesAround(cell);
     }
 

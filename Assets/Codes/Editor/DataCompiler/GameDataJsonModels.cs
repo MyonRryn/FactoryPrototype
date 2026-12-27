@@ -26,6 +26,9 @@ public class RecipeJsonData
     public string id;
     public string name;
     public string[] machineId;
+    public string category;
+    public int categoryOrder = 9999;
+    public int displayOrder = 9999;
     public float duration = 1f;
     public RecipeItemJsonData[] inputs;
     public RecipeItemJsonData[] outputs;

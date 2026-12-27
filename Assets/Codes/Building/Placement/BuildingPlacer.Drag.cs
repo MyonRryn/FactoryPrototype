@@ -541,6 +541,7 @@ public partial class BuildingPlacer
     {
         CancelDragGestures();
         EndFluidMode();
+        ClearPipeVisualRuns();
     }
 }
 

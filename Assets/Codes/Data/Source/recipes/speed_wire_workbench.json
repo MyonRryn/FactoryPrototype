@@ -1,6 +1,9 @@
 {
   "id": "speed_wire_workbench",
   "name": "고속 전선",
+  "category": "전기·전자 부품",
+  "categoryOrder": 40,
+  "displayOrder": 30,
   "machineId": [
     "constructor"
   ],

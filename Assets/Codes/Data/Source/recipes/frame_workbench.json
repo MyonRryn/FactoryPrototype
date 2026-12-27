@@ -1,6 +1,9 @@
 {
   "id": "frame_workbench",
   "name": "프레임",
+  "category": "기계 부품",
+  "categoryOrder": 30,
+  "displayOrder": 10,
   "machineId": [
     "workbench"
   ],

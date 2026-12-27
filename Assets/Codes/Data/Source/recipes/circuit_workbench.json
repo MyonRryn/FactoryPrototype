@@ -1,6 +1,9 @@
 {
   "id": "circuit_workbench",
   "name": "회로 기판",
+  "category": "전기·전자 부품",
+  "categoryOrder": 40,
+  "displayOrder": 20,
   "machineId": [
     "workbench"
   ],
