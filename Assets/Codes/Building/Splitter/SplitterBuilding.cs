@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider
+public class SplitterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider, IBeltReceiverPreview
 {
+    public bool CanReceiveItem(ItemData item, Direction incomingMoveDirection)
+        => item != null && currentItem == null && incomingMoveDirection == mainOutputDirection;
+
     [Header("References")]
     [SerializeField] private Grid grid;
 

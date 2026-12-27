@@ -6,6 +6,8 @@ public class PowerNetwork
     private static int nextId = 1;
 
     private readonly HashSet<PowerNode> nodes = new();
+    private readonly List<PowerProducer> producers = new();
+    private readonly List<PowerConsumer> consumers = new();
 
     public int Id { get; }
 
@@ -32,7 +34,7 @@ public class PowerNetwork
     }
 
 
-    public bool AddNode(PowerNode node)
+    public bool AddNode(PowerNode node, bool recalculate = true)
     {
         if (node == null)
             return false;
@@ -43,19 +45,19 @@ public class PowerNetwork
         if (node.Network != null &&
             node.Network != this)
         {
-            node.Network.RemoveNode(node);
+            node.Network.RemoveNode(node, recalculate);
         }
 
         nodes.Add(node);
         node.SetNetwork(this);
 
-        RecalculatePower(false);
+        if (recalculate) RecalculatePower(false);
 
         return true;
     }
 
 
-    public bool RemoveNode(PowerNode node)
+    public bool RemoveNode(PowerNode node, bool recalculate = true)
     {
         if (node == null)
             return false;
@@ -66,7 +68,7 @@ public class PowerNetwork
         if (node.Network == this)
             node.SetNetwork(null);
 
-        RecalculatePower(false);
+        if (recalculate) RecalculatePower(false);
 
         return true;
     }
@@ -94,28 +96,23 @@ public class PowerNetwork
 
         foreach (PowerNode node in otherNodes)
         {
-            AddNode(node);
+            AddNode(node, false);
         }
 
+        other.Clear();
         RecalculatePower(false);
     }
 
 
     public void Clear()
     {
-        PowerNode[] currentNodes =
-            new PowerNode[nodes.Count];
-
-        nodes.CopyTo(currentNodes);
-
-        foreach (PowerNode node in currentNodes)
-        {
-            RemoveNode(node);
-        }
-
+        foreach (PowerNode node in nodes)
+            if (node != null && node.Network == this) node.SetNetwork(null);
+        nodes.Clear();
+        producers.Clear();
+        consumers.Clear();
         ResetPowerValues();
     }
-
 
     /// <summary>
     /// 현재 전력망의 발전량 / 소비량을 다시 계산하고,
@@ -127,13 +124,12 @@ public class PowerNetwork
         float currentGeneration = 0f;
         float availableGeneration = 0f;
         bool isTripped = false;
-        List<PowerProducer> producers = new List<PowerProducer>();
+        producers.Clear();
 
         float maxConsumption = 0f;
         float currentConsumption = 0f;
 
-        List<PowerConsumer> consumers =
-            new List<PowerConsumer>();
+        consumers.Clear();
 
 
         foreach (PowerNode node in nodes)
@@ -142,7 +138,8 @@ public class PowerNetwork
                 continue;
 
 
-            if (node.TryGetComponent(out PowerProducer producer))
+            PowerProducer producer = node.Producer;
+            if (producer != null)
             {
                 maxGeneration += producer.MaxGeneration;
                 currentGeneration += producer.CurrentGeneration;
@@ -152,7 +149,8 @@ public class PowerNetwork
             }
 
 
-            if (node.TryGetComponent(out PowerConsumer consumer))
+            PowerConsumer consumer = node.Consumer;
+            if (consumer != null)
             {
                 maxConsumption += consumer.MaxConsumption;
                 currentConsumption += consumer.CurrentConsumption;
@@ -212,8 +210,8 @@ public class PowerNetwork
 
         foreach (PowerNode node in nodes)
         {
-            if (node != null && node.TryGetComponent(out PowerProducer producer))
-                producer.ResetTrip();
+            if (node != null && node.Producer != null)
+                node.Producer.ResetTrip();
         }
         RecalculatePower(false);
         return true;

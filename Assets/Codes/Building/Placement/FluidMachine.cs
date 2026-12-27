@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver, IMachineStatusProvider
+public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver, IMachineStatusProvider, IBeltReceiverPreview
 {
+    public bool CanReceiveItem(ItemData item, Direction incomingMoveDirection)
+        => CanReceiveCoalFrom(incomingMoveDirection) && item != null &&
+           item.ItemId == CoalItemId && Coal < item.MaxStack;
+
     public MachineStatus GetMachineStatus()
     {
         if (kind == Kind.Pump)
@@ -268,7 +272,7 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver, IMachine
         {
             Sprite frame = Running && frames != null && frames.Length > 0
                 ? frames[(int)(Time.time * 8) % frames.Length] : idle;
-            if (frame != null) visual.sprite = frame;
+            if (frame != null && visual.sprite != frame) visual.sprite = frame;
         }
         return Stored;
     }

@@ -195,6 +195,7 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider, IMachineStatusPro
 
     private bool TryPlaceItemOnOutputBelt()
     {
+        using var profile = LogisticsRegistry.OutputProfiler.Auto();
         if (grid == null)
         {
             if (showDebugLog)
@@ -228,6 +229,9 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider, IMachineStatusPro
         }
 
         ConveyorOutputLockUtility.TryApplyOutputLockToReceiver(receiver, outputDirection);
+
+        if (receiver is IBeltReceiverPreview preview && !preview.CanReceiveItem(outputItemData, outputDirection))
+            return false;
 
         ItemOnBelt item = Instantiate(itemOnBeltPrefab);
         item.Initialize(outputItemData, GetIconForItem(outputItemData));

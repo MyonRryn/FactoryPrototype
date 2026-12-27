@@ -27,6 +27,7 @@ public class PowerConsumer : MonoBehaviour
     private void Awake()
     {
         powerNode = GetComponent<PowerNode>();
+        if (powerNode != null) powerNode.BindConsumer(this);
     }
 
 

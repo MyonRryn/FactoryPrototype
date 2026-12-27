@@ -119,7 +119,8 @@ public partial class BuildingPlacer
                         containsFluid = true;
                         break;
                     }
-            run.typeMarker.enabled = visible && containsFluid;
+            bool enabled = visible && containsFluid;
+            if (run.typeMarker.enabled != enabled) run.typeMarker.enabled = enabled;
         }
     }
 

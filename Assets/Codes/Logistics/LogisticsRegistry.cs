@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,9 +12,16 @@ public interface IDirectionalReceiver : IBeltReceiver
     bool TryReceiveFromDirection(ItemOnBelt item, Direction inputMoveDirection, float initialTimer = 0f);
 }
 
+// Optional, non-consuming check before a producer instantiates a world item.
+public interface IBeltReceiverPreview
+{
+    bool CanReceiveItem(ItemData item, Direction incomingMoveDirection);
+}
+
 public static class LogisticsRegistry
 {
     private static readonly Dictionary<Vector3Int, IBeltReceiver> receiversByCell = new();
+    internal static readonly ProfilerMarker OutputProfiler = new ProfilerMarker("MOTE.Logistics.Output");
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetRegistry()

@@ -1253,7 +1253,8 @@ public partial class BuildingPlacer : MonoBehaviour
         Vector3Int anchorCell,
         List<Vector3Int> footprintCells,
         int rotationIndex,
-        PipeShape pipeShape
+        PipeShape pipeShape,
+        bool logPlacement = true
     )
     {
         int appliedRotationIndex = IsHubRecipe(recipe)
@@ -1316,7 +1317,7 @@ public partial class BuildingPlacer : MonoBehaviour
         InstallWater(buildingInstance);
         MachineStatusIndicator.AttachTo(buildingInstance, grid, this);
 
-        Debug.Log("건물 설치: " + building.name);
+        if (logPlacement) Debug.Log("건물 설치: " + building.name);
     }
 
     private void SetupMinerIfNeeded(GameObject building, Vector3Int anchorCell, List<Vector3Int> footprintCells, int rotationIndex)

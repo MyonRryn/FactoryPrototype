@@ -42,7 +42,7 @@ public class SyncedConveyorSpriteAnimator : MonoBehaviour
         float safeFps = Mathf.Max(0.01f, framesPerSecond);
         int frameIndex = Mathf.FloorToInt(Time.time * safeFps) % frames.Length;
 
-        spriteRenderer.sprite = frames[frameIndex];
+        if (spriteRenderer.sprite != frames[frameIndex]) spriteRenderer.sprite = frames[frameIndex];
     }
 
     private void AutoAssignReferences()

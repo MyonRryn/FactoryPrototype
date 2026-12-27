@@ -5,6 +5,8 @@ public class PowerCable : MonoBehaviour
 {
     private LineRenderer lineRenderer;
     private bool initialized;
+    private bool positionsSet;
+    private Vector3 lastA, lastB;
 
     public PowerNode NodeA { get; private set; }
     public PowerNode NodeB { get; private set; }
@@ -40,9 +42,17 @@ public class PowerCable : MonoBehaviour
         PowerNode nodeA,
         PowerNode nodeB)
     {
+        if (initialized)
+        {
+            if (NodeA != null) NodeA.UnregisterCable(this);
+            if (NodeB != null) NodeB.UnregisterCable(this);
+        }
         NodeA = nodeA;
         NodeB = nodeB;
         initialized = true;
+        positionsSet = false;
+        if (NodeA != null) NodeA.RegisterCable(this);
+        if (NodeB != null) NodeB.RegisterCable(this);
 
         UpdatePositions();
     }
@@ -56,15 +66,16 @@ public class PowerCable : MonoBehaviour
         if (NodeA == null || NodeB == null)
             return;
 
-        lineRenderer.SetPosition(
-            0,
-            NodeA.ConnectionPosition
-        );
-
-        lineRenderer.SetPosition(
-            1,
-            NodeB.ConnectionPosition
-        );
+        Vector3 a = NodeA.ConnectionPosition;
+        Vector3 b = NodeB.ConnectionPosition;
+        if (!positionsSet || a != lastA || b != lastB)
+        {
+            lineRenderer.SetPosition(0, a);
+            lineRenderer.SetPosition(1, b);
+            lastA = a;
+            lastB = b;
+            positionsSet = true;
+        }
     }
 
 
@@ -91,6 +102,8 @@ public class PowerCable : MonoBehaviour
             return;
 
         initialized = false;
+        if (NodeA != null) NodeA.UnregisterCable(this);
+        if (NodeB != null) NodeB.UnregisterCable(this);
 
         if (NodeA != null &&
             NodeB != null &&

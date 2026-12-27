@@ -36,6 +36,7 @@ public class PowerProducer : MonoBehaviour
     private void Awake()
     {
         powerNode = GetComponent<PowerNode>();
+        if (powerNode != null) powerNode.BindProducer(this);
         coalPlant = GetComponent<FluidMachine>();
         biomassBurner = GetComponent<BiomassBurner>();
     }

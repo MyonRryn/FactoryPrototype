@@ -7,8 +7,15 @@ using UnityEngine;
 /// </summary>
 public class StorageInputReceiver :
     MonoBehaviour,
-    IDirectionalReceiver
+    IDirectionalReceiver, IBeltReceiverPreview
 {
+    public bool CanReceiveItem(ItemData item, Direction incomingMoveDirection)
+    {
+        if (incomingMoveDirection != InputMoveDirection || item == null) return false;
+        ResolveBuildingInventory();
+        return buildingInventory != null && buildingInventory.CanAddItem(item);
+    }
+
     [Header("References")]
     [SerializeField] private Grid grid;
     [SerializeField] private BuildingInventory buildingInventory;

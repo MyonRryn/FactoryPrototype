@@ -19,6 +19,17 @@ public static class ConveyorOutputLockUtility
             return false;
         }
 
+        if (receiver is ConveyorTransport transport)
+        {
+            if (transport.OwnerBuilding != null)
+                transport.OwnerBuilding.SetFixedInputDirection(incomingMoveDirection);
+            else
+                transport.SetFixedInputDirection(incomingMoveDirection);
+            return true;
+        }
+
+        // Only a conveyor transport/building can have an input direction lock.
+        // Retain the compatibility path for other component-backed receivers.
         if (receiver is Component component)
         {
             ConveyorBuilding conveyorBuilding = component.GetComponent<ConveyorBuilding>();

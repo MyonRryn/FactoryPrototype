@@ -11,12 +11,26 @@ public class PowerNode : MonoBehaviour
     private Transform connectionPoint;
 
     private readonly List<PowerNode> connections = new();
+    private readonly List<PowerCable> cables = new();
+
+    internal void RegisterCable(PowerCable cable)
+    {
+        if (cable != null && !cables.Contains(cable)) cables.Add(cable);
+    }
+    internal void UnregisterCable(PowerCable cable) => cables.Remove(cable);
     private bool hasStarted;
 
+
+    internal PowerConsumer Consumer { get; private set; }
+    internal PowerProducer Producer { get; private set; }
+    internal void BindConsumer(PowerConsumer consumer) => Consumer = consumer;
+    internal void BindProducer(PowerProducer producer) => Producer = producer;
 
     private void Awake()
     {
         ResolveConnectionPoint();
+        Consumer = GetComponent<PowerConsumer>();
+        Producer = GetComponent<PowerProducer>();
     }
 
     private void ResolveConnectionPoint()
@@ -68,20 +82,14 @@ public class PowerNode : MonoBehaviour
 
     private void OnDisable()
     {
-        if (ConnectionCount > 0)
+        // Each cable registers with both endpoints. Avoid a scene-wide scan on
+        // every building demolished, especially during area dismantling.
+        while (cables.Count > 0)
         {
-            PowerCable[] cables = FindObjectsByType<PowerCable>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
-
-            foreach (PowerCable cable in cables)
-            {
-                if (cable.NodeA == this || cable.NodeB == this)
-                {
-                    cable.DisconnectAndDestroy();
-                }
-            }
+            int last = cables.Count - 1;
+            PowerCable cable = cables[last];
+            cables.RemoveAt(last);
+            if (cable != null) cable.DisconnectAndDestroy();
         }
 
         if (PowerNetworkManager.Instance != null)

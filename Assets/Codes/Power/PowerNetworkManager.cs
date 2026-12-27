@@ -1,8 +1,10 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class PowerNetworkManager : MonoBehaviour
 {
+    private static readonly ProfilerMarker TickProfiler = new ProfilerMarker("MOTE.Power.Tick");
     public static PowerNetworkManager Instance { get; private set; }
 
     private readonly List<PowerNetwork> networks = new();
@@ -24,8 +26,9 @@ public class PowerNetworkManager : MonoBehaviour
 
     private void Update()
     {
-        // 0.2 초기 구현에서는 매 프레임 계산해.
-        // 이후 최적화할 때 상태 변경 시점 기반으로 바꿀 수 있어.
+        using var profile = TickProfiler.Auto();
+        // Keep the original per-frame timing: demand, fuel and trips can change
+        // during machine updates. Recalculate without allocating temporary lists.
         foreach (PowerNetwork network in networks)
         {
             network?.RecalculatePower();
@@ -242,7 +245,7 @@ public class PowerNetworkManager : MonoBehaviour
                 PowerNode current =
                     queue.Dequeue();
 
-                newNetwork.AddNode(current);
+                newNetwork.AddNode(current, false);
 
 
                 foreach (PowerNode connected in current.Connections)

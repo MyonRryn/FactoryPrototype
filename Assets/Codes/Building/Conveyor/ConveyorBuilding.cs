@@ -106,6 +106,14 @@ public class ConveyorBuilding : MonoBehaviour
 
     public void SetFixedInputDirection(Direction incomingMoveDirection)
     {
+        if (hasFixedInputDirection && fixedInputDirection == incomingMoveDirection &&
+            conveyorVisual != null && conveyorTransport != null &&
+            conveyorTransport.HasFixedInputDirection &&
+            conveyorTransport.FixedInputDirection == incomingMoveDirection &&
+            conveyorTransport.InputMoveDirection == inputMoveDirection &&
+            conveyorTransport.OutputDirection == outputDirection &&
+            conveyorTransport.VisualKind == visualKind)
+            return;
         hasFixedInputDirection = true;
         fixedInputDirection = incomingMoveDirection;
 

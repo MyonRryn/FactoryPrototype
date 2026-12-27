@@ -8,8 +8,15 @@ using UnityEngine;
 /// 기본 프리팹 방향은 Right를 기준으로 해.
 /// 2x1 제련기라면 뒤쪽 칸이 입력, 앞쪽 칸이 출력이 돼.
 /// </summary>
-public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider, IMachineStatusProvider
+public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider, IMachineStatusProvider, IBeltReceiverPreview
 {
+    public bool CanReceiveItem(ItemData item, Direction incomingMoveDirection)
+    {
+        if (incomingMoveDirection != outputDirection) return false;
+        ResolveReferences();
+        return inputInventory != null && CanAcceptInput(item) && inputInventory.CanAddItem(item);
+    }
+
     public MachineStatus GetMachineStatus()
     {
         if (!IsValidRecipe())
@@ -253,7 +260,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
     private void CompleteCraft()
     {
         Dictionary<ItemData, int> requiredInputs =
-            BuildItemAmountMap(recipe.inputs);
+            recipe.InputAmounts;
 
         foreach (KeyValuePair<ItemData, int> input in requiredInputs)
         {
@@ -264,7 +271,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         }
 
         Dictionary<ItemData, int> producedOutputs =
-            BuildItemAmountMap(recipe.outputs);
+            recipe.OutputAmounts;
 
         foreach (KeyValuePair<ItemData, int> output in producedOutputs)
         {
@@ -322,7 +329,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         }
 
         Dictionary<ItemData, int> requiredInputs =
-            BuildItemAmountMap(recipe.inputs);
+            recipe.InputAmounts;
 
         if (requiredInputs.Count == 0)
         {
@@ -351,7 +358,7 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
         }
 
         Dictionary<ItemData, int> requiredSpace =
-            BuildItemAmountMap(recipe.outputs);
+            recipe.OutputAmounts;
 
         if (requiredSpace.Count == 0)
         {
@@ -407,42 +414,9 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             itemAmount.amount > 0;
     }
 
-    private Dictionary<ItemData, int> BuildItemAmountMap(
-        List<ItemAmount> itemAmounts
-    )
-    {
-        Dictionary<ItemData, int> result =
-            new Dictionary<ItemData, int>(ItemDataComparer.Instance);
-
-        if (itemAmounts == null)
-        {
-            return result;
-        }
-
-        for (int i = 0; i < itemAmounts.Count; i++)
-        {
-            ItemAmount itemAmount = itemAmounts[i];
-
-            if (!IsUsableItemAmount(itemAmount))
-            {
-                continue;
-            }
-
-            ItemData itemType = itemAmount.item;
-
-            if (!result.ContainsKey(itemType))
-            {
-                result.Add(itemType, 0);
-            }
-
-            result[itemType] += itemAmount.amount;
-        }
-
-        return result;
-    }
-
     private void TrySendOneOutput()
     {
+        using var profile = LogisticsRegistry.OutputProfiler.Auto();
         ResolveReferences();
         EnsureFallbackCells();
 
@@ -468,6 +442,9 @@ public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortP
             receiver,
             outputDirection
         );
+
+        if (receiver is IBeltReceiverPreview preview && !preview.CanReceiveItem(itemType, outputDirection))
+            return;
 
         ItemOnBelt worldItem = Instantiate(itemOnBeltPrefab);
         worldItem.Initialize(itemType, GetIcon(itemType));

@@ -30,6 +30,65 @@ public class RecipeData : ScriptableObject
 
     public int unlockTier;
 
+    [System.NonSerialized] private AmountSnapshot inputAmounts;
+    [System.NonSerialized] private AmountSnapshot outputAmounts;
+
+    internal Dictionary<ItemData, int> InputAmounts =>
+        (inputAmounts ??= new AmountSnapshot()).Read(inputs);
+    internal Dictionary<ItemData, int> OutputAmounts =>
+        (outputAmounts ??= new AmountSnapshot()).Read(outputs);
+
+    private sealed class AmountSnapshot
+    {
+        private struct Entry
+        {
+            public ItemData item;
+            public string id;
+            public int amount;
+        }
+        private List<Entry> entries = new List<Entry>();
+        private Dictionary<ItemData, int> amounts;
+
+        public Dictionary<ItemData, int> Read(List<ItemAmount> source)
+        {
+            int count = source != null ? source.Count : 0;
+            bool unchanged = amounts != null && entries.Count == count;
+            if (unchanged)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    ItemAmount entry = source[i];
+                    ItemData item = entry != null ? entry.item : null;
+                    if (!ReferenceEquals(entries[i].item, item) ||
+                        entries[i].id != (item != null ? item.ItemId : null) ||
+                        entries[i].amount != (entry != null ? entry.amount : 0))
+                    {
+                        unchanged = false;
+                        break;
+                    }
+                }
+            }
+            if (unchanged) return amounts;
+
+            // Replace rather than clear the previous map: inventory change callbacks may
+            // be enumerating the old snapshot while a recipe is edited.
+            var map = new Dictionary<ItemData, int>(ItemDataComparer.Instance);
+            entries.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                ItemAmount entry = source[i];
+                ItemData item = entry != null ? entry.item : null;
+                int amount = entry != null ? entry.amount : 0;
+                entries.Add(new Entry { item = item, id = item != null ? item.ItemId : null, amount = amount });
+                if (item == null || amount <= 0) continue;
+                map.TryGetValue(item, out int previous);
+                map[item] = previous + amount;
+            }
+            amounts = map;
+            return amounts;
+        }
+    }
+
     /// <summary>
     /// 이 레시피를 지정한 기계에서 사용할 수 있는지 확인해.
     /// 새 배열 데이터가 없으면 이전 단일 machineType 값을 대신 사용해.

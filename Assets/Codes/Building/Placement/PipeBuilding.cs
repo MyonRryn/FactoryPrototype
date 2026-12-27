@@ -189,9 +189,9 @@ public class PipeBuilding : MonoBehaviour
         if (markerFill == null)
             markerFill = SolidSprite(transform, BaseRenderer, "Fluid Type Color",
                 2f / 16f, 2f / 16f, FluidTypeColor, 4);
-        markerFrame.enabled = true;
-        markerFill.color = FluidTypeColor;
-        markerFill.enabled = containsFluid;
+        if (!markerFrame.enabled) markerFrame.enabled = true;
+        if (markerFill.color != FluidTypeColor) markerFill.color = FluidTypeColor;
+        if (markerFill.enabled != containsFluid) markerFill.enabled = containsFluid;
     }
 
     public void SetFluidVisualization(bool visible, float fill, bool recentlyFlowed)

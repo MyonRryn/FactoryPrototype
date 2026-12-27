@@ -1,9 +1,11 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
 public partial class BuildingPlacer
 {
+    private static readonly ProfilerMarker FluidTickProfiler = new ProfilerMarker("MOTE.Fluid.Tick");
     // One packet is 0.5 L. A port is keyed by its cell and outward direction.
     private sealed class Port
     {
@@ -23,6 +25,7 @@ public partial class BuildingPlacer
         public float send, receive;
         public int split, merge;
         public Port request, accepted;
+        public bool hasIncomingRequest;
         public int Space => (machine == null ? 2 : machine.Capacity) - packets.Count;
         public float Rate => machine != null ? machine.Rate : 60;
     }
@@ -31,6 +34,8 @@ public partial class BuildingPlacer
     public bool IsFluidMode => isFluidMode;
     private bool IsOrdinaryInventoryOpen => ordinaryInventoryUI != null && ordinaryInventoryUI.IsOpen;
     private const float FlowHighlightSeconds = 0.75f;
+    private const float FluidVisualInterval = 0.1f;
+    private float nextFluidVisualRefresh;
 
     private bool HandleFluidModeHotkeys()
     {
@@ -44,6 +49,7 @@ public partial class BuildingPlacer
             {
                 CancelCurrentMode();
                 isFluidMode = true;
+                nextFluidVisualRefresh = Time.unscaledTime + FluidVisualInterval;
                 UpdateModeUI();
                 RefreshFluidVisualization();
             }
@@ -72,8 +78,11 @@ public partial class BuildingPlacer
     private static bool RecentlyFlowed(WaterNode node)
         => Time.time - node.lastFluidTransferAt <= FlowHighlightSeconds;
 
+    private static readonly ProfilerMarker FluidVisualProfiler = new ProfilerMarker("MOTE.Fluid.Visuals");
+
     private void RefreshFluidVisualization()
     {
+        using var profile = FluidVisualProfiler.Auto();
         EnsurePipeVisualRuns();
         foreach (var node in waterNodes.Values)
         {
@@ -87,11 +96,17 @@ public partial class BuildingPlacer
 
     private void LateUpdate()
     {
+        bool topologyChanged = pipeRunsDirty;
         EnsurePipeVisualRuns();
-        if (isFluidMode) RefreshFluidVisualization();
+        if (isFluidMode && (topologyChanged || Time.unscaledTime >= nextFluidVisualRefresh))
+        {
+            nextFluidVisualRefresh = Time.unscaledTime + FluidVisualInterval;
+            RefreshFluidVisualization();
+        }
     }
 
     private readonly Dictionary<Vector3Int, WaterNode> waterNodes = new Dictionary<Vector3Int, WaterNode>();
+    private readonly List<WaterNode> fluidMachines = new List<WaterNode>();
     private readonly Dictionary<(Vector3Int, Vector3Int), Port> sockets = new Dictionary<(Vector3Int, Vector3Int), Port>();
     private readonly HashSet<Vector3Int> waterCells = new HashSet<Vector3Int>();
     [Header("Water Terrain")]
@@ -386,6 +401,7 @@ public partial class BuildingPlacer
         pipeRunsDirty = true;
         if (machine != null)
         {
+            fluidMachines.Add(node);
             machine.Install(anchor, instance.RotationIndex);
             var interactable = instance.GetComponent<FluidMachineInteractable>();
             if (interactable == null) interactable = instance.gameObject.AddComponent<FluidMachineInteractable>();
@@ -399,7 +415,11 @@ public partial class BuildingPlacer
     private void RemoveWater(BuildingInstance instance)
     {
         if (!waterNodes.TryGetValue(instance.CellPosition, out var node)) return;
-        if (node.machine != null) node.machine.Recover(playerInventory);
+        if (node.machine != null)
+        {
+            fluidMachines.Remove(node);
+            node.machine.Recover(playerInventory);
+        }
         foreach (var port in node.ports)
         {
             if (port.peer != null) port.peer.peer = null;
@@ -412,10 +432,12 @@ public partial class BuildingPlacer
 
     private void FixedUpdate()
     {
+        using var profile = FluidTickProfiler.Auto();
         float dt = Time.fixedDeltaTime;
         foreach (var n in waterNodes.Values)
         {
             n.request = n.accepted = null;
+            n.hasIncomingRequest = false;
             if (n.machine != null)
             {
                 int target = n.machine.Step(dt, n.packets.Count, n.ports[0].peer != null);
@@ -438,12 +460,14 @@ public partial class BuildingPlacer
                 var to = port.peer.owner;
                 if (to.Space <= 0 || to.Rate <= 0 || to.receive < 0.999999f) continue;
                 n.request = port;
+                to.hasIncomingRequest = true;
                 break;
             }
         }
 
         foreach (var n in waterNodes.Values)
         {
+            if (!n.hasIncomingRequest) continue;
             for (int i = 0; i < n.ports.Count; i++)
             {
                 int index = (i + n.merge) % n.ports.Count;
@@ -460,17 +484,18 @@ public partial class BuildingPlacer
             if (n.accepted == null) continue;
             var source = n.accepted.peer.owner;
             source.packets.Dequeue();
-            source.split = (source.ports.IndexOf(source.request) + 1) % source.ports.Count;
+            int sourcePortIndex = source.ports.IndexOf(source.request);
+            source.split = (sourcePortIndex + 1) % source.ports.Count;
             source.send = Mathf.Max(0, source.send - 1);
             n.receive = Mathf.Max(0, n.receive - 1);
             n.packets.Enqueue(n.accepted.dir);
             source.lastFluidTransferAt = n.lastFluidTransferAt = Time.time;
-            source.machine?.RecordFluidOutgoing(source.ports.IndexOf(source.request));
+            source.machine?.RecordFluidOutgoing(sourcePortIndex);
             n.machine?.RecordFluidIncoming();
         }
 
         // Observe the actual post-transfer buffer, not the pre-transfer Step value.
-        foreach (var n in waterNodes.Values)
+        foreach (var n in fluidMachines)
         {
             if (n.machine == null) continue;
             int linked = 0;

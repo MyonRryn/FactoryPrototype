@@ -1,3 +1,4 @@
+using Unity.Profiling;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -8,11 +9,17 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class MachineStatusTooltip : MonoBehaviour
 {
+    private static readonly ProfilerMarker TickProfiler = new ProfilerMarker("MOTE.Status.Tick");
     private const float RefreshSeconds = .2f;
     private readonly List<MachineStatusIndicator> indicators = new List<MachineStatusIndicator>();
     private BuildingPlacer placer;
     private InventoryUI inventory;
-    private float nextRefresh;
+    private const float BucketSize = 1f;
+    private readonly Dictionary<Vector2Int, List<MachineStatusIndicator>> byCell = new();
+    private readonly Dictionary<MachineStatusIndicator, Vector2Int> registeredCells = new();
+    private int sampleCursor;
+    private bool wasShowing = true;
+    private float sampleCredit;
     private Canvas canvas;
     private RectTransform root, tip;
     private TextMeshProUGUI label;
@@ -25,26 +32,71 @@ public sealed class MachineStatusTooltip : MonoBehaviour
         inventory = FindFirstObjectByType<InventoryUI>(FindObjectsInactive.Include);
     }
 
-    internal void Register(MachineStatusIndicator indicator) => indicators.Add(indicator);
-    internal void Unregister(MachineStatusIndicator indicator) => indicators.Remove(indicator);
+    private static Vector2Int Bucket(Vector2 position) =>
+        new Vector2Int(Mathf.FloorToInt(position.x / BucketSize), Mathf.FloorToInt(position.y / BucketSize));
+
+    internal bool ShouldShow => placer != null && placer.isActiveAndEnabled && !placer.IsBuildMode && !placer.IsDismantleMode;
+
+    internal void Register(MachineStatusIndicator indicator)
+    {
+        if (registeredCells.ContainsKey(indicator)) return;
+        Vector2Int cell = Bucket(indicator.BadgePosition);
+        if (!byCell.TryGetValue(cell, out var bucket))
+            byCell.Add(cell, bucket = new List<MachineStatusIndicator>());
+        bucket.Add(indicator);
+        registeredCells.Add(indicator, cell);
+        indicators.Add(indicator);
+    }
+
+    internal void Unregister(MachineStatusIndicator indicator)
+    {
+        if (registeredCells.TryGetValue(indicator, out var cell))
+        {
+            if (byCell.TryGetValue(cell, out var bucket))
+            {
+                bucket.Remove(indicator);
+                if (bucket.Count == 0) byCell.Remove(cell);
+            }
+            registeredCells.Remove(indicator);
+        }
+        indicators.Remove(indicator);
+        if (sampleCursor >= indicators.Count) sampleCursor = 0;
+    }
 
     private void LateUpdate()
     {
-        if (placer == null || !placer.isActiveAndEnabled)
-        {
-            foreach (var indicator in indicators)
-                if (indicator != null) indicator.Refresh(false, false);
-            Hide();
-            return;
-        }
+        using var profile = TickProfiler.Auto();
+        bool show = placer != null && placer.isActiveAndEnabled &&
+            !placer.IsBuildMode && !placer.IsDismantleMode;
 
-        bool show = !placer.IsBuildMode && !placer.IsDismantleMode;
-        bool sample = Time.unscaledTime >= nextRefresh;
-        if (sample) nextRefresh = Time.unscaledTime + RefreshSeconds;
-        for (int i = indicators.Count - 1; i >= 0; i--)
+        if (show != wasShowing)
         {
-            if (indicators[i] == null) indicators.RemoveAt(i);
-            else indicators[i].Refresh(show, sample);
+            // Mode transitions must hide or restore every badge immediately.
+            foreach (var indicator in indicators)
+                if (indicator != null) indicator.Refresh(show, show);
+            wasShowing = show;
+            sampleCursor = 0;
+            sampleCredit = 0;
+        }
+        else if (show && indicators.Count > 0)
+        {
+            // Spread status samples across frames instead of all machines spiking at once.
+            // Each indicator is visited approximately once per RefreshSeconds.
+            sampleCredit += indicators.Count * Time.unscaledDeltaTime / RefreshSeconds;
+            int budget = Mathf.Min(indicators.Count, Mathf.FloorToInt(sampleCredit));
+            sampleCredit = Mathf.Min(1f, sampleCredit - budget);
+            for (int i = 0; i < budget && indicators.Count > 0; i++)
+            {
+                if (sampleCursor >= indicators.Count) sampleCursor = 0;
+                MachineStatusIndicator indicator = indicators[sampleCursor];
+                if (indicator == null)
+                {
+                    indicators.RemoveAt(sampleCursor);
+                    continue;
+                }
+                sampleCursor++;
+                indicator.Refresh(true, true);
+            }
         }
 
         if (!show || GameUIState.IsModalOpen || (inventory != null && inventory.IsOpen) ||
@@ -70,12 +122,19 @@ public sealed class MachineStatusTooltip : MonoBehaviour
             return;
         }
         Vector2 world = ray.GetPoint(distance);
-        for (int i = indicators.Count - 1; i >= 0; i--)
+        Vector2Int center = Bucket(world);
+        // The glyph is smaller than a cell. Neighbour buckets cover its boundaries.
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
         {
-            MachineStatusIndicator indicator = indicators[i];
-            if (!indicator.Contains(world)) continue;
-            Show(indicator.CurrentStatus.Reason, indicator.StatusColor);
-            return;
+            if (!byCell.TryGetValue(center + new Vector2Int(x, y), out var bucket)) continue;
+            for (int i = bucket.Count - 1; i >= 0; i--)
+            {
+                MachineStatusIndicator indicator = bucket[i];
+                if (indicator == null || !indicator.Contains(world)) continue;
+                Show(indicator.CurrentStatus.Reason, indicator.StatusColor);
+                return;
+            }
         }
         Hide();
     }
@@ -150,6 +209,7 @@ public sealed class MachineStatusTooltip : MonoBehaviour
 
     private void OnDisable()
     {
+        wasShowing = false;
         foreach (var indicator in indicators)
             if (indicator != null) indicator.Refresh(false, false);
         Hide();

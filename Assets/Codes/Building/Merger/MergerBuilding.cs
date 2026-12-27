@@ -1,8 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider
+public class MergerBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider, IBeltReceiverPreview
 {
+    public bool CanReceiveItem(ItemData item, Direction incomingMoveDirection)
+    {
+        int index = GetInputIndex(incomingMoveDirection);
+        return item != null && index >= 0 && index < inputBuffers.Length && !inputBuffers[index].HasItem;
+    }
+
     [Header("References")]
     [SerializeField] private Grid grid;
 

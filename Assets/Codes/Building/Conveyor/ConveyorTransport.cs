@@ -1,7 +1,10 @@
 using UnityEngine;
 
-public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
+public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver, IBeltReceiverPreview
 {
+    public bool CanReceiveItem(ItemData item, Direction incomingMoveDirection)
+        => item != null && currentItem == null && CanReceiveFrom(incomingMoveDirection);
+
     [Header("References")]
     [SerializeField] private Grid grid;
 
@@ -27,6 +30,16 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
     private Vector3Int registeredCell;
     private bool isRegistered;
 
+    private ConveyorBuilding ownerBuilding;
+    public ConveyorBuilding OwnerBuilding
+    {
+        get
+        {
+            if (ownerBuilding == null) ownerBuilding = GetComponent<ConveyorBuilding>();
+            return ownerBuilding;
+        }
+    }
+    public ConveyorVisualKind VisualKind => visualKind;
     private ItemOnBelt currentItem;
     private float moveTimer;
 
@@ -38,6 +51,7 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
 
     private void Awake()
     {
+        ownerBuilding = GetComponent<ConveyorBuilding>();
         ResolveGrid();
         ApplyInputLockToCurrentPath();
     }
@@ -95,6 +109,8 @@ public class ConveyorTransport : MonoBehaviour, IDirectionalReceiver
 
     public void SetFixedInputDirection(Direction incomingMoveDirection)
     {
+        if (hasFixedInputDirection && fixedInputDirection == incomingMoveDirection &&
+            inputMoveDirection == incomingMoveDirection) return;
         hasFixedInputDirection = true;
         fixedInputDirection = incomingMoveDirection;
 

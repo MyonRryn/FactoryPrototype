@@ -162,7 +162,7 @@ public sealed class MachineStatusIndicator : MonoBehaviour
         plate.sortingOrder = (top != null ? top.sortingOrder : 0) + 6;
         glyph.sortingOrder = plate.sortingOrder + 1;
         controller.Register(this);
-        Refresh(true, true);
+        Refresh(controller.ShouldShow, true);
     }
 
     internal void Refresh(bool show, bool sample)
@@ -173,17 +173,20 @@ public sealed class MachineStatusIndicator : MonoBehaviour
         {
             status = provider.GetMachineStatus();
             int index = (int)status.Kind;
-            glyph.sprite = sprites != null && index < sprites.Length ? sprites[index] : null;
-            glyph.color = StatusColor;
+            Sprite sprite = sprites != null && index < sprites.Length ? sprites[index] : null;
+            if (glyph.sprite != sprite) glyph.sprite = sprite;
+            Color color = StatusColor;
+            if (glyph.color != color) glyph.color = color;
             // A missing glyph still has a colored, visible status plate.
-            plate.color = glyph.sprite != null ? PlateColor : StatusColor;
+            Color plateColor = sprite != null ? PlateColor : color;
+            if (plate.color != plateColor) plate.color = plateColor;
         }
         if (visible != wasVisible)
         {
             plate.enabled = glyph.enabled = visible;
             wasVisible = visible;
         }
-        else if (!visible)
+        else if (!visible && (plate.enabled || glyph.enabled))
         {
             plate.enabled = glyph.enabled = false;
         }
