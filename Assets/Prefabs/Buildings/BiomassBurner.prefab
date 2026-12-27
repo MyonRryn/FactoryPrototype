@@ -178,8 +178,6 @@ MonoBehaviour:
     burnSeconds: 1
   - itemId: wood
     burnSeconds: 2
-  - itemId: coal
-    burnSeconds: 4
 --- !u!114 &8293315161583168782
 MonoBehaviour:
   m_ObjectHideFlags: 0

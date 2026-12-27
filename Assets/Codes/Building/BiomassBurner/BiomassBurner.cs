@@ -75,8 +75,7 @@ public class BiomassBurner : MonoBehaviour, IMachineStatusProvider
         new List<FuelDefinition>()
         {
             new FuelDefinition("grass", 1f),
-            new FuelDefinition("wood", 2f),
-            new FuelDefinition("coal", 4f)
+            new FuelDefinition("wood", 2f)
         };
 
 
@@ -143,6 +142,9 @@ public class BiomassBurner : MonoBehaviour, IMachineStatusProvider
     private void Awake()
     {
         ResolveReferences();
+        RemoveCoalFuel();
+        if (fuelInventory != null)
+            fuelInventory.SetItemFilter(IsFuel);
 
         if (powerProducer != null)
         {
@@ -350,7 +352,7 @@ public class BiomassBurner : MonoBehaviour, IMachineStatusProvider
         ResolveFuelItems();
 
         // Inspector의 Fuel 목록 순서가 우선순위야.
-        // 기본: 풀 -> 나무 -> 석탄.
+        // 기본: 풀 -> 나무.
         for (int i = 0; i < fuels.Count; i++)
         {
             FuelDefinition fuel =
@@ -390,8 +392,17 @@ public class BiomassBurner : MonoBehaviour, IMachineStatusProvider
     }
 
 
+    private void RemoveCoalFuel()
+    {
+        // Older prefab instances may still contain the serialized coal entry.
+        if (fuels == null) fuels = new List<FuelDefinition>();
+        fuels.RemoveAll(fuel => fuel != null &&
+            string.Equals(fuel.itemId?.Trim(), "coal", StringComparison.OrdinalIgnoreCase));
+    }
+
     private void ResolveFuelItems()
     {
+        RemoveCoalFuel();
         if (ItemDatabase.Instance == null)
         {
             fuelItemsResolved = false;
@@ -502,6 +513,7 @@ public class BiomassBurner : MonoBehaviour, IMachineStatusProvider
 #if UNITY_EDITOR
     private void OnValidate()
     {
+        RemoveCoalFuel();
         generationMW =
             Mathf.Max(0f, generationMW);
 
