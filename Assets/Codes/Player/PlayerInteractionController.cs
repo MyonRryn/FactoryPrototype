@@ -12,7 +12,8 @@ public class PlayerInteractionController : MonoBehaviour
     {
         None,
         Object,
-        Mining
+        Mining,
+        Gathering
     }
 
     public GuideTargetType CurrentGuideTarget { get; private set; } = GuideTargetType.None;
@@ -66,6 +67,9 @@ public class PlayerInteractionController : MonoBehaviour
     private int autoMiningRange;
 
     public bool IsAutoMining => autoMiningActive;
+    private SurfaceWorldGenerator.GatherTarget gatheringTarget;
+    private float gatherProgress;
+    private int gatheringRange;
 
     private void Awake()
     {
@@ -141,6 +145,7 @@ public class PlayerInteractionController : MonoBehaviour
         CurrentGuideTarget = GuideTargetType.None;
         CancelAutoMining();
         ResetMiningHold();
+        ResetGathering();
         HidePrompt();
         HideSelectionHighlight();
     }
@@ -148,9 +153,12 @@ public class PlayerInteractionController : MonoBehaviour
     private void Update()
     {
         CurrentGuideTarget = GuideTargetType.None;
-        // Surface collection will use its own natural-resource selection rather
-        // than scanning the underground building and mineral registries.
-        if (WorldLayerController.IsSurface) return;
+        // Surface collection never scans or modifies underground registries.
+        if (WorldLayerController.IsSurface)
+        {
+            UpdateSurfaceGathering();
+            return;
+        }
 
         // 건물 UI를 E로 닫은 프레임에는 같은 E 입력으로
         // 바로 다시 건물을 여는 일이 없도록 상호작용을 한 프레임 막아.
@@ -354,6 +362,82 @@ public class PlayerInteractionController : MonoBehaviour
         ResetMiningHold();
         HidePrompt();
         HideSelectionHighlight();
+    }
+
+    private void UpdateSurfaceGathering()
+    {
+        var world = WorldLayerController.Instance;
+        var surface = world != null ? world.SurfaceWorld : null;
+        if (surface == null || playerInventory == null || GameUIState.IsModalOpen ||
+            GameUIState.IsPlayerInteractionBlockedThisFrame || world.IsInventoryOpen)
+        {
+            ResetGathering();
+            HidePrompt();
+            HideSelectionHighlight();
+            return;
+        }
+
+        bool held = Input.GetKey(interactionKey);
+        if (!held || !surface.CanGather(gatheringTarget, transform.position, gatheringRange))
+            ResetGathering();
+        // Keep a valid target locked while holding E. Releasing the key or
+        // walking out of reach cancels the unfinished harvest.
+        var target = gatheringTarget;
+        int range = gatheringRange;
+        if (target == null)
+            target = surface.FindGatherTarget(transform.position, GetMouseWorldPosition(), worldCamera != null,
+                objectInteractionRange, mouseInteractionRange, out range);
+        if (target == null)
+        {
+            ResetGathering();
+            HidePrompt();
+            HideSelectionHighlight();
+            return;
+        }
+
+        CurrentGuideTarget = GuideTargetType.Gathering;
+        // Use the surface's own logical cell and not the underground Grid.
+        if (selectionHighlight != null)
+        {
+            Vector3 position = surface.LocalCellCenter(target.Cell);
+            position.z = selectionHighlight.position.z;
+            selectionHighlight.position = position;
+            if (!selectionHighlight.gameObject.activeSelf) selectionHighlight.gameObject.SetActive(true);
+        }
+
+        if (!held)
+        {
+            ShowPrompt(target.PromptPosition, $"[{interactionKey} 길게] {target.DisplayName} 채집");
+            return;
+        }
+
+        if (!ReferenceEquals(gatheringTarget, target))
+        {
+            gatheringTarget = target;
+            gatheringRange = range;
+            gatherProgress = 0f;
+        }
+        gatherProgress += Time.deltaTime;
+        int percent = Mathf.Clamp(Mathf.FloorToInt(gatherProgress / target.GatherSeconds * 100), 0, 100);
+        ShowPrompt(target.PromptPosition, $"{target.DisplayName} 채집 {percent}%");
+        if (gatherProgress < target.GatherSeconds) return;
+
+        if (surface.TryGather(target, playerInventory, gatheringRange, out _))
+        {
+            GetComponent<PlayerMovement>()?.PlayMiningSprite();
+            AudioManager.Play(SoundType.PlayerMine);
+            HidePrompt();
+            HideSelectionHighlight();
+        }
+        else ShowPrompt(target.PromptPosition, "채집 실패: 아이템 데이터 확인");
+        ResetGathering();
+    }
+
+    private void ResetGathering()
+    {
+        gatheringTarget = null;
+        gatherProgress = 0f;
+        gatheringRange = 0;
     }
 
     private void UpdateMiningHold(Vector3Int resourceCell)
@@ -617,5 +701,6 @@ public class PlayerInteractionController : MonoBehaviour
         }
     }
 }
+
 
 

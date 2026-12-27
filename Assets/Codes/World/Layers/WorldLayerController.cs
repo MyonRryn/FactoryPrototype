@@ -26,6 +26,8 @@ public sealed class WorldLayerController : MonoBehaviour
     public WorldLayer CurrentLayer { get; private set; } = WorldLayer.Underground;
     [SerializeField] private KeyCode temporarySwitchKey = KeyCode.F6;
     public KeyCode TemporarySwitchKey => temporarySwitchKey;
+    public SurfaceWorldGenerator SurfaceWorld => surface;
+    public bool IsInventoryOpen => inventory != null && inventory.IsOpen;
 
     private bool ready;
     private PlayerMovement player;
@@ -190,3 +192,4 @@ public sealed class WorldLayerController : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 }
+

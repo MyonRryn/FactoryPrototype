@@ -184,6 +184,24 @@
       "maxStack": 400,
       "iconId": "item_speedwire",
       "worldSpriteId": "item_speedwire"
+    },
+    {
+      "id": "grass",
+      "name": "풀",
+      "category": "natural",
+      "maxStack": 200,
+      "iconId": "Assets/Aseprite/Decorations/vegetation_Grass.aseprite",
+      "worldSpriteId": "Assets/Aseprite/Decorations/vegetation_Grass.aseprite",
+      "description": "지상에서 채집하는 바이오매스 연료."
+    },
+    {
+      "id": "wood",
+      "name": "목재",
+      "category": "natural",
+      "maxStack": 200,
+      "iconId": "Assets/Aseprite/Decorations/vegetation_TreeStump.aseprite",
+      "worldSpriteId": "Assets/Aseprite/Decorations/vegetation_TreeStump.aseprite",
+      "description": "나무에서 얻는 바이오매스 연료."
     }
   ]
 }

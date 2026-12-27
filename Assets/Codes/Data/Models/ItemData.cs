@@ -60,5 +60,7 @@ public enum ItemCategory
     Ore = 0,
     Ingot = 1,
     Part = 2,
-    Alien = 3
+    Alien = 3,
+    Natural = 4
 }
+

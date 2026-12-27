@@ -11,6 +11,8 @@ public static class ItemGuide
             case "gold_ore": return "금을 얻는 광석";
             case "copper_ore": return "구리를 얻는 광석";
             case "coal": return "발전용 연료";
+            case "grass": return "지상에서 채집하는 연료";
+            case "wood": return "나무에서 얻는 연료";
             case "limestone": return "콘크리트 원료";
             case "iron_ingot": return "철 부품의 소재";
             case "gold_ingot": return "정밀 부품용 금속";
@@ -91,8 +93,11 @@ public static class ItemGuide
             {
                 "iron_ore" or "gold_ore" or "copper_ore" or "limestone" or "coal"
                     => item.DisplayName + " 광맥에서 채굴",
+                "grass" => "지상에서 풀 또는 덤불 채집",
+                "wood" => "지상에서 나무 채집",
                 _ => "등록된 제작법이 없어"
             });
         return pages;
     }
 }
+

@@ -13,6 +13,42 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float treeChance = .48f;
     [SerializeField, Range(0f, 1f)] private float bushChance = .035f;
     [SerializeField, Range(0f, 1f)] private float grassChance = .12f;
+    [Header("Gathering")]
+    [SerializeField, Min(.05f)] private float treeGatherSeconds = 1.5f;
+    [SerializeField, Min(.05f)] private float bushGatherSeconds = .6f;
+    [SerializeField, Min(.05f)] private float grassGatherSeconds = .35f;
+    [SerializeField, Min(1)] private int treeYield = 3;
+    [SerializeField, Min(1)] private int bushYield = 2;
+    [SerializeField, Min(1)] private int grassYield = 1;
+
+    public enum ResourceKind { Tree, Bush, Grass }
+
+    // A lightweight record; no extra Update or scene-wide registry scan for plants.
+    public sealed class GatherTarget
+    {
+        public Vector2Int Cell { get; internal set; }
+        public ResourceKind Kind { get; internal set; }
+        public string ItemId { get; internal set; }
+        public string DisplayName { get; internal set; }
+        public float GatherSeconds { get; internal set; }
+        public int Amount { get; internal set; }
+        internal Transform Root;
+        internal SpriteRenderer Renderer;
+        internal BoxCollider2D Trunk;
+        public Vector3 Position => Root != null ? Root.position : Vector3.zero;
+        public Vector3 PromptPosition
+        {
+            get
+            {
+                if (Renderer == null) return Position;
+                Bounds bounds = Renderer.bounds;
+                return new Vector3(bounds.center.x, bounds.max.y + .1f, Position.z);
+            }
+        }
+    }
+
+    private readonly Dictionary<Vector2Int, GatherTarget> resources = new Dictionary<Vector2Int, GatherTarget>();
+    public int RemainingResources => resources.Count;
     private const int ChunkSize = 16;
     private const int SpawnClearance = 5;
     private Transform generated;
@@ -72,7 +108,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
             if (InSpawnArea(cell)) continue;
             float patch = Mathf.PerlinNoise(nx + cell.x * .075f, ny + cell.y * .075f);
             if (rng.NextDouble() >= treeChance * Mathf.Lerp(.24f, 1.5f, patch)) continue;
-            Plant(foliage, art.tree, cell, "Tree", true);
+            Plant(foliage, art.tree, cell, ResourceKind.Tree);
             occupied.Add(cell);
             trees++;
         }
@@ -85,12 +121,12 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
             float sample = (float)rng.NextDouble();
             if (sample < bushChance)
             {
-                Plant(foliage, art.bush, cell, "Bush", false);
+                Plant(foliage, art.bush, cell, ResourceKind.Bush);
                 bushes++;
             }
             else if (sample < bushChance + grassChance)
             {
-                Plant(foliage, art.grass, cell, "Grass", false);
+                Plant(foliage, art.grass, cell, ResourceKind.Grass);
                 grasses++;
             }
         }
@@ -128,25 +164,121 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         return sr;
     }
 
-    private void Plant(Transform parent, Sprite sprite, Vector2Int cell, string name, bool tree)
+    private void Plant(Transform parent, Sprite sprite, Vector2Int cell, ResourceKind kind)
     {
-        Transform plant = NewChild(name, parent);
+        bool tree = kind == ResourceKind.Tree;
+        Transform plant = NewChild(kind.ToString(), parent);
         plant.localPosition = new Vector3(cell.x + .5f, cell.y + .5f, 0);
         Transform visual = NewChild("Visual", plant);
-        // Aseprite sprites are trimmed, with a bottom-center pivot. Respect
-        // an edited pivot rather than assuming it never changes.
-        float ppu = Mathf.Max(1, sprite.pixelsPerUnit);
-        visual.localPosition = new Vector3((sprite.pivot.x - sprite.rect.width * .5f) / ppu,
-            sprite.pivot.y / ppu, 0);
-        MakeRenderer(visual, sprite, tree ? "Player" : "Ground", tree ? -Mathf.FloorToInt((cell.y + .5f) * 16f) : 1);
+        SetVisualPivot(visual, sprite);
+        var renderer = MakeRenderer(visual, sprite, tree ? "Player" : "Ground",
+            tree ? -Mathf.FloorToInt((cell.y + .5f) * 16f) : 1);
+        BoxCollider2D trunk = null;
         if (tree)
         {
-            var trunk = plant.gameObject.AddComponent<BoxCollider2D>();
+            trunk = plant.gameObject.AddComponent<BoxCollider2D>();
             trunk.size = new Vector2(.55f, .42f);
             trunk.offset = new Vector2(0, .21f);
             int obstacleLayer = LayerMask.NameToLayer("Building");
             if (obstacleLayer >= 0) plant.gameObject.layer = obstacleLayer;
         }
+        resources.Add(cell, new GatherTarget
+        {
+            Cell = cell,
+            Kind = kind,
+            Root = plant,
+            Renderer = renderer,
+            Trunk = trunk,
+            ItemId = tree ? "wood" : "grass",
+            DisplayName = tree ? "나무" : kind == ResourceKind.Bush ? "덤불" : "풀",
+            GatherSeconds = Mathf.Max(.05f, tree ? treeGatherSeconds : kind == ResourceKind.Bush ? bushGatherSeconds : grassGatherSeconds),
+            Amount = Mathf.Max(1, tree ? treeYield : kind == ResourceKind.Bush ? bushYield : grassYield)
+        });
+    }
+
+    private static void SetVisualPivot(Transform visual, Sprite sprite)
+    {
+        float ppu = Mathf.Max(1, sprite.pixelsPerUnit);
+        visual.localPosition = new Vector3((sprite.pivot.x - sprite.rect.width * .5f) / ppu,
+            sprite.pivot.y / ppu, 0);
+    }
+
+    public bool CanGather(GatherTarget target, Vector3 player, int range)
+    {
+        if (!WorldLayerController.IsSurface || target == null || target.Root == null || target.Renderer == null ||
+            !resources.TryGetValue(target.Cell, out var current) || !ReferenceEquals(current, target)) return false;
+        Vector2Int cell = WorldToLocalCell(player);
+        return Mathf.Abs(cell.x - target.Cell.x) <= range && Mathf.Abs(cell.y - target.Cell.y) <= range;
+    }
+
+    public GatherTarget FindGatherTarget(Vector3 player, Vector3 pointer, bool usePointer,
+        int automaticRange, int pointerRange, out int selectedRange)
+    {
+        GatherTarget underPointer = null, nearest = null;
+        float pointerDistance = float.MaxValue, nearestDistance = float.MaxValue;
+        Vector2Int cell = WorldToLocalCell(player);
+        int range = Mathf.Max(automaticRange, pointerRange);
+        for (int x = -range; x <= range; x++)
+        for (int y = -range; y <= range; y++)
+        {
+            if (!resources.TryGetValue(cell + new Vector2Int(x, y), out var node) ||
+                node.Root == null || node.Renderer == null) continue;
+            Vector2 position = node.Position;
+            if (usePointer && Mathf.Abs(x) <= pointerRange && Mathf.Abs(y) <= pointerRange &&
+                node.Renderer.bounds.Contains(new Vector3(pointer.x, pointer.y, node.Renderer.bounds.center.z)))
+            {
+                float distance = ((Vector2)pointer - position).sqrMagnitude;
+                if (distance < pointerDistance)
+                {
+                    underPointer = node;
+                    pointerDistance = distance;
+                }
+            }
+            if (Mathf.Abs(x) <= automaticRange && Mathf.Abs(y) <= automaticRange)
+            {
+                float distance = ((Vector2)player - position).sqrMagnitude;
+                if (distance < nearestDistance)
+                {
+                    nearest = node;
+                    nearestDistance = distance;
+                }
+            }
+        }
+        selectedRange = underPointer != null ? pointerRange : automaticRange;
+        return underPointer ?? nearest;
+    }
+
+    public bool TryGather(GatherTarget target, PlayerInventory inventory, int range, out ItemData item)
+    {
+        item = null;
+        if (inventory == null || !CanGather(target, inventory.transform.position, range)) return false;
+        item = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemData(target.ItemId) : null;
+        if (item == null) return false; // Do not destroy a resource whose data is missing.
+
+        // Imported Aseprite sub-asset IDs are resolved by the editor compiler.
+        // A fresh checkout can still display the item before data compilation.
+        Sprite fallback = target.Kind == ResourceKind.Tree ? art.treeStump : art.grass;
+        if (item.icon == null) item.icon = fallback;
+        if (item.worldSprite == null) item.worldSprite = fallback;
+
+        // Remove from lookup before awarding, so a finished harvest cannot pay twice.
+        resources.Remove(target.Cell);
+        if (target.Kind == ResourceKind.Tree && art != null && art.treeStump != null)
+        {
+            target.Root.name = "TreeStump";
+            if (target.Trunk != null) target.Trunk.enabled = false;
+            target.Renderer.sprite = art.treeStump;
+            target.Renderer.sortingLayerName = "Ground";
+            target.Renderer.sortingOrder = 2;
+            SetVisualPivot(target.Renderer.transform, art.treeStump);
+        }
+        else
+        {
+            target.Root.gameObject.SetActive(false);
+            Destroy(target.Root.gameObject);
+        }
+        inventory.AddItem(item, target.Amount);
+        return true;
     }
 
     private static void AddWall(Transform parent, string name, Vector2 position, Vector2 size)
@@ -158,3 +290,4 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         if (layer >= 0) wall.gameObject.layer = layer;
     }
 }
+

@@ -1077,6 +1077,10 @@ public static class GameDataCompiler
                 category = ItemCategory.Alien;
                 return true;
 
+            case "natural":
+                category = ItemCategory.Natural;
+                return true;
+
             default:
                 category = default;
                 return false;
@@ -1181,6 +1185,18 @@ public static class GameDataCompiler
         }
 
         string target = spriteId.Trim();
+        if (target.StartsWith("Assets/", StringComparison.Ordinal))
+        {
+            string preferred = Path.GetFileNameWithoutExtension(target);
+            Sprite first = null;
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(target))
+            {
+                if (!(asset is Sprite sprite)) continue;
+                if (string.Equals(sprite.name, preferred, StringComparison.OrdinalIgnoreCase)) return sprite;
+                if (first == null) first = sprite;
+            }
+            return first;
+        }
         string[] guids = AssetDatabase.FindAssets($"{target} t:Sprite");
 
         for (int i = 0; i < guids.Length; i++)
@@ -1511,3 +1527,4 @@ public static class GameDataCompiler
     }
 }
 #endif
+
