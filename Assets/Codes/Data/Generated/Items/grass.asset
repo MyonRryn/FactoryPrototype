@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: grass
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: grass
-  itemName: "\ud480"
-  icon: {fileID: 0}
-  worldSprite: {fileID: 0}
+  itemName: "\uD480"
+  icon: {fileID: -2237535509921152271, guid: 683ec136cfe20ca44b79f8483c2812c0, type: 3}
+  worldSprite: {fileID: -2237535509921152271, guid: 683ec136cfe20ca44b79f8483c2812c0, type: 3}
   category: 4
   tier: 0
   maxStack: 200
-  description: "\uc9c0\uc0c1\uc5d0\uc11c \ucc44\uc9d1\ud558\ub294 \ubc14\uc774\uc624\ub9e4\uc2a4 \uc5f0\ub8cc."
-
+  description: "\uC9C0\uC0C1\uC5D0\uC11C \uCC44\uC9D1\uD558\uB294 \uBC14\uC774\uC624\uB9E4\uC2A4
+    \uC5F0\uB8CC."

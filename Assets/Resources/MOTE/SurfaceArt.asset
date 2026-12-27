@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8782fc176e644e4d9aba638fe7c0881d, type: 3}
+  m_Name: SurfaceArt
+  m_EditorClassIdentifier: Assembly-CSharp::MoteSurfaceArt
+  grassGround: {fileID: -1187426553251145348, guid: 6dadc8f84e811c347b25b068ba999242, type: 3}
+  tree: {fileID: 1725673683695275022, guid: d63a09303b2c4244ab26a9b2c8fab2f5, type: 3}
+  treeStump: {fileID: -6638605123991993309, guid: 36010475cfe4bd340a8ba13778332c57, type: 3}
+  bush: {fileID: -6452445666274803134, guid: 76a6358c879c7334196a2b97ccb1aaaf, type: 3}
+  grass: {fileID: -2237535509921152271, guid: 683ec136cfe20ca44b79f8483c2812c0, type: 3}
