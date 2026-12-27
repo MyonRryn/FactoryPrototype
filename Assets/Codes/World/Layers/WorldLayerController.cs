@@ -218,6 +218,8 @@ public sealed class WorldLayerController : MonoBehaviour
     private void LateUpdate()
     {
         if (!ready) return;
+        if (IsSurface && surface != null && player != null)
+            surface.UpdateStreaming(player.transform.position);
         // Feet are compared only within the actor's owning world.
         if (playerSprite != null)
             playerSprite.sortingOrder = IsSurfaceScene(player.gameObject.scene)
@@ -327,6 +329,7 @@ public sealed class WorldLayerController : MonoBehaviour
         if (!TryTransferActor(player.gameObject, targetScene)) return false;
         CurrentLayer = destination;
         Vector3 target = IsSurface ? surfacePosition : undergroundPosition;
+        if (IsSurface && surface != null) surface.PrepareAround(target);
         player.TeleportTo(target);
         // Docked or recharging robots are not moved with the player.
         if (robot != null) robot.SnapToPlayerIfFollowing();
@@ -346,3 +349,4 @@ public sealed class WorldLayerController : MonoBehaviour
         Instance = null;
     }
 }
+

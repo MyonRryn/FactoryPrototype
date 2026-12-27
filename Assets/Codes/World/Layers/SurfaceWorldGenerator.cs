@@ -3,13 +3,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Seeded natural surface; it deliberately has no Grid, BuildingPlacer or
-/// ResourceMap registration. Coordinates are local to the separate world.
-/// Grass background is chunked, and flora has no per-object Update loops.
+/// Deterministic streamed surface. Only nearby chunks own live renderers and
+/// colliders; harvested cells store sparse deltas from the seed. No surface
+/// chunk is registered with the underground construction Grid.
 /// </summary>
 public sealed class SurfaceWorldGenerator : MonoBehaviour
 {
-    [SerializeField, Range(12, 100)] private int halfSize = 50;
+    [Header("Streaming")]
+    [SerializeField, Range(32, 1024)] private int worldHalfSize = 512;
+    [SerializeField, Range(1, 3)] private int activeChunkRadius = 1;
+    [SerializeField, Min(16)] private int cellsPerFrame = 128;
+    [Header("Vegetation")]
     [SerializeField, Range(0f, 1f)] private float treeChance = .48f;
     [SerializeField, Range(0f, 1f)] private float bushChance = .035f;
     [SerializeField, Range(0f, 1f)] private float grassChance = .12f;
@@ -45,14 +49,41 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         }
     }
 
-    private readonly Dictionary<Vector2Int, GatherTarget> resources = new Dictionary<Vector2Int, GatherTarget>();
-    public int RemainingResources => resources.Count;
-    private const int ChunkSize = 16;
+    public const int ChunkSize = 32;
     private const int SpawnClearance = 5;
-    private Transform generated;
+    private sealed class ChunkRuntime
+    {
+        public Transform Root, Foliage;
+        public int MinX, MinY, Width, Height, NextCell;
+        public bool Complete => NextCell >= Width * Height;
+        public readonly List<Vector2Int> CreatedCells = new();
+    }
+
+    // Runtime references are bounded by the streaming radius. Only deltas and
+    // visited chunk coordinates survive unloading; untouched cells cost no memory.
+    private readonly Dictionary<Vector2Int, ChunkRuntime> chunks = new();
+    private readonly Dictionary<Vector2Int, GatherTarget> resources = new();
+    private readonly Dictionary<Vector2Int, Transform> stumps = new();
+    private readonly Dictionary<Vector2Int, int> remainingHarvestsByCell = new();
+    private readonly HashSet<Vector2Int> reservedLadderCells = new();
+    private readonly HashSet<Vector2Int> visitedChunks = new();
+    private readonly HashSet<Vector2Int> wantedChunks = new();
+    private readonly List<Vector2Int> pendingChunks = new();
+    private readonly List<Vector2Int> retireScratch = new();
+    private Vector2Int activeCenter;
+    private bool hasActiveCenter;
+    public int RemainingResources => resources.Count;
+    public int ActiveChunkCount => chunks.Count;
+    public int VisitedChunkCount => visitedChunks.Count;
+    public int ModifiedResourceCount => remainingHarvestsByCell.Count;
+    private int Extent => Mathf.Clamp(worldHalfSize, ChunkSize, 1024);
+
+    private Transform generated, chunkParent;
     private Material worldMaterial;
     private MoteSurfaceArt art;
     private System.Random harvestRandom;
+    private int worldSeed;
+    private float noiseX, noiseY;
 
     public Vector3 LocalCellCenter(Vector2Int cell) =>
         transform.TransformPoint(new Vector3(cell.x + .5f, cell.y + .5f, 0));
@@ -69,10 +100,32 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         for (int y = 0; y < size.y; y++)
         {
             Vector2Int cell = anchor + new Vector2Int(x, y);
-            if (cell.x < -halfSize || cell.x >= halfSize || cell.y < -halfSize ||
-                cell.y >= halfSize || resources.ContainsKey(cell)) return false;
+            if (!InsideWorld(cell) || reservedLadderCells.Contains(cell)) return false;
+            // Even a not-yet-built chunk has a deterministic resource layout.
+            // Fully depleted trees are decorative stumps, not obstacles.
+            if (TryGetResourceKind(cell, out var kind) && GetRemainingHarvests(cell, kind) > 0)
+                return false;
         }
         return true;
+    }
+
+    public void ReserveLadderFootprint(Vector2Int anchor, Vector2Int size)
+    {
+        for (int x = 0; x < size.x; x++)
+        for (int y = 0; y < size.y; y++)
+        {
+            Vector2Int cell = anchor + new Vector2Int(x, y);
+            reservedLadderCells.Add(cell);
+            if (stumps.TryGetValue(cell, out Transform stump))
+            {
+                stumps.Remove(cell);
+                if (stump != null)
+                {
+                    stump.gameObject.SetActive(false);
+                    Destroy(stump.gameObject);
+                }
+            }
+        }
     }
 
     public bool Generate(int seed, Vector3 origin, Material material)
@@ -85,73 +138,259 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
             return false;
         }
         worldMaterial = material;
+        worldSeed = seed;
         transform.position = origin;
+        var noiseRandom = new System.Random(seed ^ 0x412D3);
+        noiseX = noiseRandom.Next(1000) * .13f;
+        noiseY = noiseRandom.Next(1000) * .13f;
+        harvestRandom = new System.Random(seed ^ 0x54F21);
         generated = NewChild("Generated Surface", transform);
-        var ground = NewChild("Grass Ground", generated);
-        var foliage = NewChild("Vegetation", generated);
+        chunkParent = NewChild("Active Chunks", generated);
         var walls = NewChild("Surface Bounds", generated);
 
-        // Chunking keeps the 100x100 grass field out of the construction Grid,
-        // and lets SpriteRenderer cull far-away chunks normally.
-        for (int x = -halfSize; x < halfSize; x += ChunkSize)
-        for (int y = -halfSize; y < halfSize; y += ChunkSize)
-        {
-            int w = Mathf.Min(ChunkSize, halfSize - x);
-            int h = Mathf.Min(ChunkSize, halfSize - y);
-            var chunk = NewChild($"Grass {x},{y}", ground);
-            chunk.localPosition = new Vector3(x + w * .5f, y + h * .5f, 0);
-            SpriteRenderer sr = MakeRenderer(chunk, art.grassGround, "Ground", -10);
-            sr.drawMode = SpriteDrawMode.Tiled;
-            sr.tileMode = SpriteTileMode.Continuous;
-            sr.size = new Vector2(w, h);
-        }
-
-        var rng = new System.Random(seed ^ 0x412D3);
-        // Separate from world generation so harvest counts never change vegetation layout.
-        harvestRandom = new System.Random(seed ^ 0x54F21);
-        float nx = rng.Next(1000) * .13f;
-        float ny = rng.Next(1000) * .13f;
-        var occupied = new HashSet<Vector2Int>();
-        int trees = 0, bushes = 0, grasses = 0;
-
-        // One jittered candidate per 3x3 block avoids dense, overlapping trunks.
-        for (int x = -halfSize + 2; x < halfSize - 3; x += 3)
-        for (int y = -halfSize + 2; y < halfSize - 3; y += 3)
-        {
-            var cell = new Vector2Int(x + rng.Next(0, 2), y + rng.Next(0, 2));
-            if (InSpawnArea(cell)) continue;
-            float patch = Mathf.PerlinNoise(nx + cell.x * .075f, ny + cell.y * .075f);
-            if (rng.NextDouble() >= treeChance * Mathf.Lerp(.24f, 1.5f, patch)) continue;
-            Plant(foliage, art.tree, cell, ResourceKind.Tree);
-            occupied.Add(cell);
-            trees++;
-        }
-
-        for (int x = -halfSize + 1; x < halfSize - 1; x++)
-        for (int y = -halfSize + 1; y < halfSize - 1; y++)
-        {
-            var cell = new Vector2Int(x, y);
-            if (occupied.Contains(cell) || InSpawnArea(cell)) continue;
-            float sample = (float)rng.NextDouble();
-            if (sample < bushChance)
-            {
-                Plant(foliage, art.bush, cell, ResourceKind.Bush);
-                bushes++;
-            }
-            else if (sample < bushChance + grassChance)
-            {
-                Plant(foliage, art.grass, cell, ResourceKind.Grass);
-                grasses++;
-            }
-        }
-
-        float extent = halfSize;
+        float extent = Extent;
         AddWall(walls, "Left", new Vector2(-extent - .5f, 0), new Vector2(1, extent * 2 + 2));
         AddWall(walls, "Right", new Vector2(extent + .5f, 0), new Vector2(1, extent * 2 + 2));
         AddWall(walls, "Bottom", new Vector2(0, -extent - .5f), new Vector2(extent * 2 + 2, 1));
         AddWall(walls, "Top", new Vector2(0, extent + .5f), new Vector2(extent * 2 + 2, 1));
-        Debug.Log($"MOTE Surface: seed {seed}, {halfSize * 2}x{halfSize * 2}, trees {trees}, bushes {bushes}, grass {grasses}.");
+
+        // Complete the initial playable area before the world camera becomes visible.
+        PrepareAround(LocalCellCenter(Vector2Int.zero));
+        Debug.Log($"MOTE Surface: seed {seed}, {Extent * 2}x{Extent * 2}, {ChunkSize}x{ChunkSize} chunks, {ActiveChunkCount} active.");
         return true;
+    }
+
+    private bool InsideWorld(Vector2Int cell)
+        => cell.x >= -Extent && cell.x < Extent && cell.y >= -Extent && cell.y < Extent;
+
+    private static int FloorDivide(int value, int divisor)
+    {
+        int quotient = value / divisor;
+        return value % divisor < 0 ? quotient - 1 : quotient;
+    }
+
+    private static Vector2Int ChunkOf(Vector2Int cell)
+        => new Vector2Int(FloorDivide(cell.x, ChunkSize), FloorDivide(cell.y, ChunkSize));
+
+    private bool ChunkIntersectsWorld(Vector2Int coord)
+    {
+        int x = coord.x * ChunkSize, y = coord.y * ChunkSize;
+        return x < Extent && x + ChunkSize > -Extent && y < Extent && y + ChunkSize > -Extent;
+    }
+
+    // Called before a ladder/debug teleport so the landing always has full
+    // terrain and collision. Ordinary walking uses the incremental budget.
+    public void PrepareAround(Vector3 worldPosition)
+    {
+        if (generated == null) return;
+        RefreshWanted(ChunkOf(WorldToLocalCell(worldPosition)));
+        while (pendingChunks.Count > 0)
+            PopulatePending(int.MaxValue);
+    }
+
+    public void UpdateStreaming(Vector3 worldPosition)
+    {
+        if (generated == null) return;
+        Vector2Int center = ChunkOf(WorldToLocalCell(worldPosition));
+        if (!hasActiveCenter || center != activeCenter)
+            RefreshWanted(center);
+
+        // If an external teleport jumps ahead of the queued outer ring, finish
+        // the current chunk immediately instead of walking through unbuilt colliders.
+        if (wantedChunks.Contains(center))
+        {
+            ChunkRuntime current = GetOrCreateChunk(center);
+            if (!current.Complete)
+            {
+                PopulateChunk(current, int.MaxValue);
+                pendingChunks.Remove(center);
+            }
+        }
+        if (pendingChunks.Count > 0)
+            PopulatePending(Mathf.Max(16, cellsPerFrame));
+    }
+
+    private void RefreshWanted(Vector2Int center)
+    {
+        activeCenter = center;
+        hasActiveCenter = true;
+        if (ChunkIntersectsWorld(center)) visitedChunks.Add(center);
+        wantedChunks.Clear();
+        int radius = Mathf.Clamp(activeChunkRadius, 1, 3);
+        for (int x = -radius; x <= radius; x++)
+        for (int y = -radius; y <= radius; y++)
+        {
+            Vector2Int coord = center + new Vector2Int(x, y);
+            if (ChunkIntersectsWorld(coord)) wantedChunks.Add(coord);
+        }
+
+        retireScratch.Clear();
+        foreach (var pair in chunks)
+            if (!wantedChunks.Contains(pair.Key)) retireScratch.Add(pair.Key);
+        foreach (Vector2Int coord in retireScratch) UnloadChunk(coord);
+
+        pendingChunks.Clear();
+        foreach (Vector2Int coord in wantedChunks)
+            if (!chunks.TryGetValue(coord, out var chunk) || !chunk.Complete)
+                pendingChunks.Add(coord);
+        pendingChunks.Sort((a, b) =>
+        {
+            Vector2Int da = a - center, db = b - center;
+            int distance = da.sqrMagnitude.CompareTo(db.sqrMagnitude);
+            if (distance != 0) return distance;
+            int x = a.x.CompareTo(b.x);
+            return x != 0 ? x : a.y.CompareTo(b.y);
+        });
+    }
+
+    private ChunkRuntime GetOrCreateChunk(Vector2Int coord)
+    {
+        if (chunks.TryGetValue(coord, out var existing)) return existing;
+        int x = coord.x * ChunkSize, y = coord.y * ChunkSize;
+        int minX = Mathf.Max(x, -Extent), minY = Mathf.Max(y, -Extent);
+        int width = Mathf.Min(x + ChunkSize, Extent) - minX;
+        int height = Mathf.Min(y + ChunkSize, Extent) - minY;
+        Transform root = NewChild($"Chunk {coord.x},{coord.y}", chunkParent);
+        Transform ground = NewChild("Grass Ground", root);
+        ground.localPosition = new Vector3(minX + width * .5f, minY + height * .5f, 0);
+        SpriteRenderer renderer = MakeRenderer(ground, art.grassGround, "Ground", -10);
+        renderer.drawMode = SpriteDrawMode.Tiled;
+        renderer.tileMode = SpriteTileMode.Continuous;
+        renderer.size = new Vector2(width, height);
+        var chunk = new ChunkRuntime
+        {
+            Root = root,
+            Foliage = NewChild("Vegetation", root),
+            MinX = minX, MinY = minY, Width = width, Height = height
+        };
+        chunks.Add(coord, chunk);
+        return chunk;
+    }
+
+    private void PopulatePending(int budget)
+    {
+        while (pendingChunks.Count > 0 && budget > 0)
+        {
+            Vector2Int coord = pendingChunks[0];
+            ChunkRuntime chunk = GetOrCreateChunk(coord);
+            budget -= PopulateChunk(chunk, budget);
+            if (!chunk.Complete) return;
+            pendingChunks.RemoveAt(0);
+        }
+    }
+
+    private int PopulateChunk(ChunkRuntime chunk, int budget)
+    {
+        int count = Mathf.Min(budget, chunk.Width * chunk.Height - chunk.NextCell);
+        int end = chunk.NextCell + count;
+        for (; chunk.NextCell < end; chunk.NextCell++)
+        {
+            Vector2Int cell = new Vector2Int(chunk.MinX + chunk.NextCell % chunk.Width,
+                chunk.MinY + chunk.NextCell / chunk.Width);
+            if (!TryGetResourceKind(cell, out var kind)) continue;
+            int remaining = GetRemainingHarvests(cell, kind);
+            if (remaining == 0)
+            {
+                if (kind == ResourceKind.Tree && art.treeStump != null)
+                {
+                    CreateStump(chunk.Foliage, cell);
+                    chunk.CreatedCells.Add(cell);
+                }
+                continue;
+            }
+
+            Sprite sprite = kind == ResourceKind.Tree ? art.tree :
+                kind == ResourceKind.Bush ? art.bush : art.grass;
+            Plant(chunk.Foliage, sprite, cell, kind, remaining);
+            chunk.CreatedCells.Add(cell);
+        }
+        return count;
+    }
+
+    private void UnloadChunk(Vector2Int coord)
+    {
+        if (!chunks.TryGetValue(coord, out var chunk)) return;
+        foreach (Vector2Int cell in chunk.CreatedCells)
+        {
+            resources.Remove(cell);
+            stumps.Remove(cell);
+        }
+        // Destroy is deferred by Unity; deactivate immediately to eliminate
+        // stale colliders and renderers before any replacement can be created.
+        if (chunk.Root != null)
+        {
+            chunk.Root.gameObject.SetActive(false);
+            Destroy(chunk.Root.gameObject);
+        }
+        chunks.Remove(coord);
+    }
+
+    private uint CellHash(Vector2Int cell, uint salt)
+    {
+        unchecked
+        {
+            uint hash = (uint)worldSeed ^ ((uint)cell.x * 0x9E3779B9u)
+                ^ ((uint)cell.y * 0x85EBCA6Bu) ^ salt;
+            hash ^= hash >> 16;
+            hash *= 0x7FEB352Du;
+            hash ^= hash >> 15;
+            hash *= 0x846CA68Bu;
+            hash ^= hash >> 16;
+            return hash;
+        }
+    }
+
+    private float Sample01(Vector2Int cell, uint salt)
+        => (CellHash(cell, salt) & 0xFFFFFFu) / 16777216f;
+
+    private bool TryGetResourceKind(Vector2Int cell, out ResourceKind kind)
+    {
+        kind = default;
+        if (!InsideWorld(cell) || InSpawnArea(cell) || reservedLadderCells.Contains(cell)) return false;
+
+        // Jittered 3x3 global lattice, independent of the chunk boundaries.
+        // This avoids tree placement changing when traversal order changes.
+        Vector2Int block = new Vector2Int(FloorDivide(cell.x, 3), FloorDivide(cell.y, 3));
+        Vector2Int treeCell = block * 3 + new Vector2Int((int)(CellHash(block, 0xA51u) % 2u),
+            (int)(CellHash(block, 0xB62u) % 2u));
+        if (cell == treeCell && Mathf.Abs(cell.x) < Extent - 1 && Mathf.Abs(cell.y) < Extent - 1)
+        {
+            float patch = Mathf.PerlinNoise(noiseX + cell.x * .075f, noiseY + cell.y * .075f);
+            if (Sample01(cell, 0xC73u) < treeChance * Mathf.Lerp(.24f, 1.5f, patch))
+            {
+                kind = ResourceKind.Tree;
+                return true;
+            }
+        }
+
+        float sample = Sample01(cell, 0xD84u);
+        if (sample < bushChance)
+        {
+            kind = ResourceKind.Bush;
+            return true;
+        }
+        if (sample < bushChance + grassChance)
+        {
+            kind = ResourceKind.Grass;
+            return true;
+        }
+        return false;
+    }
+
+    private int GetRemainingHarvests(Vector2Int cell, ResourceKind kind)
+    {
+        if (remainingHarvestsByCell.TryGetValue(cell, out int remaining)) return remaining;
+        return kind == ResourceKind.Tree ? 3 + (int)(CellHash(cell, 0xE95u) % 3u) : 1;
+    }
+
+    private void CreateStump(Transform parent, Vector2Int cell)
+    {
+        Transform stump = NewChild("TreeStump", parent);
+        stump.localPosition = new Vector3(cell.x + .5f, cell.y + .5f, 0);
+        Transform visual = NewChild("Visual", stump);
+        SetVisualPivot(visual, art.treeStump);
+        MakeRenderer(visual, art.treeStump, "Ground", 2);
+        stumps[cell] = stump;
     }
 
     private static bool InSpawnArea(Vector2Int cell)
@@ -179,7 +418,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         return sr;
     }
 
-    private void Plant(Transform parent, Sprite sprite, Vector2Int cell, ResourceKind kind)
+    private void Plant(Transform parent, Sprite sprite, Vector2Int cell, ResourceKind kind, int remaining)
     {
         bool tree = kind == ResourceKind.Tree;
         Transform plant = NewChild(kind.ToString(), parent);
@@ -206,7 +445,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
             Trunk = trunk,
             ItemId = tree ? "wood" : "grass",
             DisplayName = tree ? "나무" : kind == ResourceKind.Bush ? "덤불" : "풀",
-            RemainingHarvests = tree ? harvestRandom.Next(3, 6) : 1,
+            RemainingHarvests = remaining,
             Amount = tree ? 1 : Mathf.Max(1, kind == ResourceKind.Bush ? bushYield : grassYield)
         });
     }
@@ -277,6 +516,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
 
         int grassAmount = tree ? harvestRandom.Next(0, 3) : 0;
         target.RemainingHarvests--;
+        remainingHarvestsByCell[target.Cell] = target.RemainingHarvests;
         if (target.RemainingHarvests == 0)
             Deplete(target);
 
@@ -298,6 +538,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         if (target.Kind == ResourceKind.Tree && art != null && art.treeStump != null)
         {
             target.Root.name = "TreeStump";
+            stumps[target.Cell] = target.Root;
             if (target.Trunk != null) target.Trunk.enabled = false;
             target.Renderer.sprite = art.treeStump;
             target.Renderer.sortingLayerName = "Ground";
@@ -320,6 +561,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         if (layer >= 0) wall.gameObject.layer = layer;
     }
 }
+
 
 
 

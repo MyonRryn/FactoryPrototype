@@ -163,7 +163,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a483066372a541b283b5c65f0b624ff5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceWorldGenerator
-  halfSize: 50
+  worldHalfSize: 512
+  activeChunkRadius: 1
+  cellsPerFrame: 128
   treeChance: 0.48
   bushChance: 0.035
   grassChance: 0.12
@@ -172,3 +174,4 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 1001}
+

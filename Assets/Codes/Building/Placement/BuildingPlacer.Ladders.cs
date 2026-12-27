@@ -43,7 +43,7 @@ public partial class BuildingPlacer
         ladderGhost.color = invalidGhostColor;
         UpdateModeUI();
         if (buildingCostUI != null) buildingCostUI.Hide();
-        UpdateLadderGhost(out _, out _, out _);
+        UpdateLadderGhost(out _, out _, out _, out _);
     }
 
     private SpriteRenderer CreateLadderVisual(string objectName, Sprite sprite, Scene scene, Transform parent)
@@ -92,7 +92,7 @@ public partial class BuildingPlacer
         }
 
         bool valid = UpdateLadderGhost(out Vector3 surfaceCenter, out Vector3 undergroundCenter,
-            out Vector3Int undergroundAnchor);
+            out Vector3Int undergroundAnchor, out Vector2Int surfaceAnchor);
         if (!Input.GetMouseButtonDown(0) || GameUIState.IsPlayerInteractionBlockedThisFrame ||
             (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())) return;
 
@@ -110,6 +110,7 @@ public partial class BuildingPlacer
         undergroundLadder = CreateLadderVisual("지상으로 올라가는 사다리", ladderArt.ladderUp,
             scene, buildingParent);
         SetLadderCenter(surfaceLadder, surfaceCenter);
+        surface.ReserveLadderFootprint(surfaceAnchor, LadderSize);
         SetLadderCenter(undergroundLadder, undergroundCenter);
         for (int x = 0; x < LadderSize.x; x++)
         for (int y = 0; y < LadderSize.y; y++)
@@ -121,16 +122,18 @@ public partial class BuildingPlacer
     }
 
     private bool UpdateLadderGhost(out Vector3 surfaceCenter, out Vector3 undergroundCenter,
-        out Vector3Int undergroundAnchor)
+        out Vector3Int undergroundAnchor, out Vector2Int surfaceAnchor)
     {
         surfaceCenter = undergroundCenter = Vector3.zero;
         undergroundAnchor = Vector3Int.zero;
+        surfaceAnchor = Vector2Int.zero;
         var surface = WorldLayerController.Instance != null ? WorldLayerController.Instance.SurfaceWorld : null;
         Camera camera = Camera.main;
         if (surface == null || grid == null || ladderGhost == null || camera == null) return false;
 
         Vector3 pointer = camera.ScreenToWorldPoint(Input.mousePosition);
         Vector2Int anchor = surface.WorldToLocalCell(pointer);
+        surfaceAnchor = anchor;
         Vector3 firstCenter = surface.LocalCellCenter(anchor);
         surfaceCenter = (firstCenter + surface.LocalCellCenter(anchor + LadderSize - Vector2Int.one)) * .5f;
         // Both endpoints share the same logical XY coordinates.
@@ -186,4 +189,5 @@ public partial class BuildingPlacer
         return WorldLayerController.Instance != null && WorldLayerController.Instance.SwitchViaLadder(target);
     }
 }
+
 
