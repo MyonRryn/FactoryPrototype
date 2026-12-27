@@ -1,10 +1,16 @@
 fileFormatVersion: 2
-guid: ba0b6d7804be787458f2e3652b3f6249
+guid: aa7e615c6649a5040aaf96c33152a846
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5545601904269524544
-    second: building_statelight_0
+      213: -1183179350086764136
+    second: status_0
+  - first:
+      213: -3714546850557584898
+    second: status_1
+  - first:
+      213: -5091419776382905624
+    second: status_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +43,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 1
+    filterMode: 0
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -51,7 +57,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -75,7 +81,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -100,13 +106,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: building_statelight_0
+      name: status_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 6
-        height: 4
+        width: 8
+        height: 8
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +121,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0c1094e23701a03b0800000000000000
-      internalID: -5545601904269524544
+      spriteID: 899308c56a0849fe0800000000000000
+      internalID: -1183179350086764136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: status_1
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 0
+        width: 14
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef918f6e157437cc0800000000000000
+      internalID: -3714546850557584898
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: status_2
+      rect:
+        serializedVersion: 2
+        x: 23
+        y: 0
+        width: 16
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e25c4a50b4a759b0800000000000000
+      internalID: -5091419776382905624
       vertices: []
       indices: 
       edges: []
@@ -135,7 +185,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      building_statelight_0: -5545601904269524544
+      status_0: -1183179350086764136
+      status_1: -3714546850557584898
+      status_2: -5091419776382905624
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
