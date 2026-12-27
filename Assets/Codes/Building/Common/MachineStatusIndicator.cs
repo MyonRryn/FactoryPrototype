@@ -43,7 +43,8 @@ public interface IMachineStatusProvider
 [DisallowMultipleComponent]
 public sealed class MachineStatusIndicator : MonoBehaviour
 {
-    private const float BadgeSize = 8f / 16f;
+    private const float BadgeSize = 4f / 16f; // half the width and height, one quarter of the area
+    private const float GlyphSourceSize = 8f / 16f;
     private const float CornerInset = 1f / 16f;
     private static Sprite plateSprite;
     private static readonly Color PlateColor = new Color32(34, 38, 45, 255);
@@ -150,6 +151,7 @@ public sealed class MachineStatusIndicator : MonoBehaviour
         var icon = new GameObject("Status Glyph");
         icon.layer = gameObject.layer;
         icon.transform.SetParent(badge.transform, false);
+        icon.transform.localScale = Vector3.one * (BadgeSize / GlyphSourceSize);
         glyph = icon.AddComponent<SpriteRenderer>();
         if (top != null)
         {
