@@ -8914,7 +8914,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0}
+  m_Offset: {x: 0, y: -0.4}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -8924,7 +8924,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 0.7, y: 0.4}
   m_EdgeRadius: 0
 --- !u!114 &295742359
 MonoBehaviour:
@@ -17220,13 +17220,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d258bb603d3dcaa4ba9d7e36db4e3f0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildingPlacer
+  waterTerrainTexture: {fileID: 2800000, guid: 1e7a08c104c50a4c8b0c5179e3498999, type: 3}
   grid: {fileID: 1939609931}
   groundTilemap: {fileID: 407723695}
   buildingParent: {fileID: 1738785178}
   playerInventory: {fileID: 295742355}
   resourceMap: {fileID: 428975966}
   buildingRecipes: []
-  waterTerrainTexture: {fileID: 2800000, guid: 1e7a08c104c50a4c8b0c5179e3498999, type: 3}
   requireGroundTile: 0
   dismantleRefundRate: 1
   dismantleHoverColor: {r: 1, g: 0.627451, b: 0.25, a: 0.75}
@@ -17857,6 +17857,10 @@ MonoBehaviour:
   objectInteractionText: "[E] \uC0C1\uD638\uC791\uC6A9\n[Q] \uAC74\uCD95\n[F] \uD574\uCCB4
     \uBAA8\uB4DC"
   miningText: "[E] \uC0C1\uD638\uC791\uC6A9\n[Q] \uAC74\uCD95\n[F] \uD574\uCCB4 \uBAA8\uB4DC"
+  fluidModeText: "[P / ESC / \uC6B0\uD074\uB9AD] \uC720\uCCB4 \uBAA8\uB4DC \uC885\uB8CC\n[E]
+    \uC124\uBE44 \uC815\uBCF4\n\uD68C\uC0C9: \uBE44\uC5B4 \uC788\uC74C / \uD30C\uB780\uC0C9:
+    \uBB3C"
+  fluidModeEntryText: "[P] \uC720\uCCB4 \uBAA8\uB4DC"
 --- !u!114 &476835587
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22440,6 +22444,7 @@ MonoBehaviour:
   buildColor: {r: 0.3, g: 0.7, b: 1, a: 0.35}
   dismantleColor: {r: 0.89, g: 0.42, b: 0.38, a: 0.32}
   powerColor: {r: 0.9528302, g: 0.7102011, b: 0.049439307, a: 0.25}
+  fluidColor: {r: 0.1254902, g: 0.8509804, b: 0.7607843, a: 0.29803923}
 --- !u!1 &1108893658
 GameObject:
   m_ObjectHideFlags: 0
