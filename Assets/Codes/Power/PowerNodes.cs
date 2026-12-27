@@ -14,6 +14,39 @@ public class PowerNode : MonoBehaviour
     private bool hasStarted;
 
 
+    private void Awake()
+    {
+        ResolveConnectionPoint();
+    }
+
+    private void ResolveConnectionPoint()
+    {
+        // An explicitly assigned transform always wins (including prefab overrides).
+        if (connectionPoint != null) return;
+
+        // Fluid machines add their PowerNode at placement time, so their prefab
+        // may only contain the named child, without a serialized node reference.
+        foreach (Transform child in transform)
+        {
+            if (string.Equals(child.name, "ConnectionPoint", System.StringComparison.OrdinalIgnoreCase))
+            {
+                connectionPoint = child;
+                return;
+            }
+        }
+
+        foreach (Transform child in GetComponentsInChildren<Transform>(true))
+        {
+            if (child == transform) continue;
+            if (string.Equals(child.name, "ConnectionPoint", System.StringComparison.OrdinalIgnoreCase))
+            {
+                connectionPoint = child;
+                return;
+            }
+        }
+    }
+
+
     private void Start()
     {
         hasStarted = true;
