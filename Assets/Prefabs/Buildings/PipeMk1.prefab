@@ -108,3 +108,8 @@ MonoBehaviour:
   bend: {fileID: -417833868930496929, guid: 91cd75560557bf14ebc6cf8626a7e838, type: 3}
   tee: {fileID: -1615913445629260050, guid: 06365b6f9af5b7349a8b3848c4118ce8, type: 3}
   cross: {fileID: -4934103150165082114, guid: afe7929902b44424790ea6628770a195, type: 3}
+  linearInside: {fileID: -1337723757517695665, guid: 1ea029f9c0f3958418244a8dab192d4a, type: 3}
+  bendInside: {fileID: -4609558100987111166, guid: 26f504e47a6c7d640a7c9a040984ddba, type: 3}
+  teeInside: {fileID: 1961175447146265531, guid: 7a229214e8060ef419a03958f0dda2fd, type: 3}
+  crossInside: {fileID: 8648810049855420056, guid: 9ffece51be8c7044a9f325fbfcee459e, type: 3}
+

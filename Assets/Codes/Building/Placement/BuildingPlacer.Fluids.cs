@@ -16,6 +16,8 @@ public partial class BuildingPlacer
     private sealed class WaterNode
     {
         public FluidMachine machine;
+        public PipeBuilding pipe;
+        public float lastFluidTransferAt = float.NegativeInfinity;
         public readonly List<Port> ports = new List<Port>();
         public readonly Queue<Vector3Int> packets = new Queue<Vector3Int>();
         public float send, receive;
@@ -23,6 +25,66 @@ public partial class BuildingPlacer
         public Port request, accepted;
         public int Space => (machine == null ? 2 : machine.Capacity) - packets.Count;
         public float Rate => machine != null ? machine.Rate : 60;
+    }
+
+    private bool isFluidMode;
+    public bool IsFluidMode => isFluidMode;
+    private bool IsOrdinaryInventoryOpen => ordinaryInventoryUI != null && ordinaryInventoryUI.IsOpen;
+    private const float FlowHighlightSeconds = 0.75f;
+
+    private bool HandleFluidModeHotkeys()
+    {
+        if (IsOrdinaryInventoryOpen || GameUIState.IsPlayerInteractionBlockedThisFrame)
+            return false;
+
+        if (Input.GetKeyDown(KeyCode.P))
+        {
+            if (isFluidMode) EndFluidMode();
+            else
+            {
+                CancelCurrentMode();
+                isFluidMode = true;
+                UpdateModeUI();
+                RefreshFluidVisualization();
+            }
+            return true;
+        }
+
+        if (isFluidMode && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)))
+        {
+            EndFluidMode();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void EndFluidMode()
+    {
+        if (!isFluidMode) return;
+        isFluidMode = false;
+        foreach (var node in waterNodes.Values)
+            if (node.pipe != null) node.pipe.SetFluidVisualization(false, 0f, false);
+        UpdateModeUI();
+    }
+
+    private static bool RecentlyFlowed(WaterNode node)
+        => Time.time - node.lastFluidTransferAt <= FlowHighlightSeconds;
+
+    private void RefreshFluidVisualization()
+    {
+        foreach (var node in waterNodes.Values)
+        {
+            if (node.pipe == null) continue;
+            float capacity = node.Space + node.packets.Count;
+            float fill = capacity > 0f ? node.packets.Count / capacity : 0f;
+            node.pipe.SetFluidVisualization(true, fill, RecentlyFlowed(node));
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (isFluidMode) RefreshFluidVisualization();
     }
 
     private readonly Dictionary<Vector3Int, WaterNode> waterNodes = new Dictionary<Vector3Int, WaterNode>();
@@ -307,6 +369,7 @@ public partial class BuildingPlacer
         if (pipe == null && machine == null) return;
         var anchor = instance.CellPosition;
         var node = DescribeWater(instance.gameObject, anchor, instance.RotationIndex, pipe == null ? 0 : pipe.PortMask);
+        node.pipe = pipe;
 
         // Expand neighbouring pipes before registering the new machine's sockets.
         // The same final topology has already been checked during the preview.
@@ -394,6 +457,7 @@ public partial class BuildingPlacer
             source.send = Mathf.Max(0, source.send - 1);
             n.receive = Mathf.Max(0, n.receive - 1);
             n.packets.Enqueue(n.accepted.dir);
+            source.lastFluidTransferAt = n.lastFluidTransferAt = Time.time;
             source.machine?.RecordFluidOutgoing(source.ports.IndexOf(source.request));
             n.machine?.RecordFluidIncoming();
         }
@@ -695,7 +759,10 @@ public partial class BuildingPlacer
 
     private WaterNode InspectedWater()
     {
-        if (BlocksPlayerInteraction || GameUIState.IsModalOpen || Camera.main == null || grid == null) return null;
+        if (BlocksPlayerInteraction || GameUIState.IsModalOpen || IsOrdinaryInventoryOpen ||
+            GameUIState.IsPlayerInteractionBlockedThisFrame ||
+            (powerConnectionController != null && powerConnectionController.IsConnectionMode) ||
+            Camera.main == null || grid == null) return null;
         if (!placedBuildings.TryGetValue(GetMouseCellPosition(), out var building)) return null;
         waterNodes.TryGetValue(building.CellPosition, out var node);
         return node;
@@ -704,7 +771,7 @@ public partial class BuildingPlacer
     private void ControlWater()
     {
         if (!Input.GetKeyDown(KeyCode.LeftBracket) && !Input.GetKeyDown(KeyCode.RightBracket)
-            && !Input.GetKeyDown(KeyCode.P)) return;
+            && !Input.GetKeyDown(KeyCode.R)) return;
         var machine = InspectedWater()?.machine;
         if (machine == null) return;
         if (machine.kind == FluidMachine.Kind.Valve)
@@ -713,8 +780,8 @@ public partial class BuildingPlacer
             if (Input.GetKeyDown(KeyCode.LeftBracket)) machine.SetRate(machine.Rate - step);
             if (Input.GetKeyDown(KeyCode.RightBracket)) machine.SetRate(machine.Rate + step);
         }
-        if (machine.kind == FluidMachine.Kind.Generator && Input.GetKeyDown(KeyCode.P))
-            machine.GetComponent<PowerNode>().Network?.TryRestart();
+        if (machine.kind == FluidMachine.Kind.Generator && Input.GetKeyDown(KeyCode.R))
+            machine.GeneratorPowerNode?.Network?.TryRestart();
     }
 
     private void OnGUI()
@@ -726,6 +793,13 @@ public partial class BuildingPlacer
         // All fluid machines use the regular E-key UI; only bare pipes have this hover readout.
         if (machine != null) return;
         string info = $"Water  {node.packets.Count * 0.5f:0.0} / {(node.Space + node.packets.Count) * 0.5f:0.0} L";
+        if (isFluidMode)
+        {
+            string state = RecentlyFlowed(node) ? "Flowing" :
+                node.packets.Count > 0 ? "Stored" : "Empty";
+            info += "  |  " + state;
+        }
         GUI.Box(new Rect((Screen.width - 340) / 2f, Screen.height - 48, 340, 30), info);
     }
 }
+

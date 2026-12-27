@@ -540,5 +540,7 @@ public partial class BuildingPlacer
     private void OnDisable()
     {
         CancelDragGestures();
+        EndFluidMode();
     }
 }
+

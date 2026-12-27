@@ -50,6 +50,12 @@ public class KeyGuideUI : MonoBehaviour
     [TextArea(2, 8)]
     [SerializeField] private string miningText = "";
 
+    [TextArea(2, 8)]
+    [SerializeField] private string fluidModeText =
+        "[P / ESC / 우클릭] 유체 모드 종료\n[E] 설비 정보\n회색: 비어 있음 / 파란색: 물";
+
+    [SerializeField] private string fluidModeEntryText = "[P] 유체 모드";
+
     private string lastRenderedText;
     private bool lastVisible;
 
@@ -118,6 +124,9 @@ public class KeyGuideUI : MonoBehaviour
 
                 case ModeBorderUI.Mode.Power:
                     return powerModeText;
+
+                case ModeBorderUI.Mode.Fluid:
+                    return fluidModeText;
             }
         }
 
@@ -126,14 +135,14 @@ public class KeyGuideUI : MonoBehaviour
             switch (interactionController.CurrentGuideTarget)
             {
                 case PlayerInteractionController.GuideTargetType.Mining:
-                    return miningText;
+                    return Combine(miningText, fluidModeEntryText);
 
                 case PlayerInteractionController.GuideTargetType.Object:
-                    return objectInteractionText;
+                    return Combine(objectInteractionText, fluidModeEntryText);
             }
         }
 
-        return defaultText;
+        return Combine(defaultText, fluidModeEntryText);
     }
 
     private string Combine(string first, string second)
@@ -159,3 +168,4 @@ public class KeyGuideUI : MonoBehaviour
         return string.Empty;
     }
 }
+

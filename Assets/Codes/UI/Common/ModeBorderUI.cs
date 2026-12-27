@@ -19,12 +19,16 @@ public class ModeBorderUI : MonoBehaviour
         new Color(0.1f, 0.55f, 1f, 0.25f);
 
 
+    [SerializeField] private Color fluidColor =
+        new Color32(32, 217, 194, 76);
+
     public enum Mode
     {
         None,
         Build,
         Dismantle,
-        Power
+        Power,
+        Fluid
     }
 
 
@@ -99,6 +103,11 @@ public class ModeBorderUI : MonoBehaviour
                     powerColor;
                 break;
 
+            case Mode.Fluid:
+                borderImage.color =
+                    fluidColor;
+                break;
+
             default:
                 borderImage.color =
                     noneColor;
@@ -128,3 +137,4 @@ public class ModeBorderUI : MonoBehaviour
             );
     }
 }
+

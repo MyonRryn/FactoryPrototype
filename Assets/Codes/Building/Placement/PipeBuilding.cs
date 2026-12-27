@@ -18,6 +18,18 @@ public class PipeBuilding : MonoBehaviour
     [SerializeField] private Sprite tee;
     [SerializeField] private Sprite cross;
 
+    [Header("Fluid Visualization")]
+    [SerializeField] private Sprite linearInside;
+    [SerializeField] private Sprite bendInside;
+    [SerializeField] private Sprite teeInside;
+    [SerializeField] private Sprite crossInside;
+
+    private SpriteRenderer fluidOverlay;
+    private SpriteRenderer baseRenderer;
+    private static readonly Color EmptyColor = new Color32(42, 51, 59, 255);
+    private static readonly Color WaterColor = new Color32(70, 143, 201, 255);
+    private static readonly Color FullColor = new Color32(133, 197, 240, 255);
+
     // PortMask describes the player-selected openings; ConnectionMask only
     // describes real links to compatible neighbors.
     public PipeShape Shape { get; private set; } = PipeShape.Linear;
@@ -42,6 +54,60 @@ public class PipeBuilding : MonoBehaviour
         if (renderer != null && (sprite != null || linear != null))
             renderer.sprite = sprite != null ? sprite : linear;
         transform.rotation = Quaternion.Euler(0, 0, PipeTopology.NormalizeRotation(rotationIndex) * 90f);
+
+        // The child shares the pipe transform, so bends and branches stay aligned.
+        if (fluidOverlay != null)
+            fluidOverlay.sprite = GetInsideSprite();
+    }
+
+    private Sprite GetInsideSprite()
+    {
+        switch (Shape)
+        {
+            case PipeShape.Bend: return bendInside;
+            case PipeShape.Tline: return teeInside;
+            case PipeShape.Cross: return crossInside;
+            default: return linearInside;
+        }
+    }
+
+    public void SetFluidVisualization(bool visible, float fill, bool recentlyFlowed)
+    {
+        if (!visible)
+        {
+            if (fluidOverlay != null) fluidOverlay.enabled = false;
+            return;
+        }
+
+        var inside = GetInsideSprite();
+        if (baseRenderer == null) baseRenderer = GetComponent<SpriteRenderer>();
+        if (inside == null || baseRenderer == null || baseRenderer.sprite == null)
+        {
+            if (fluidOverlay != null) fluidOverlay.enabled = false;
+            return;
+        }
+
+        if (fluidOverlay == null)
+        {
+            var overlay = new GameObject("Fluid Interior");
+            overlay.layer = gameObject.layer;
+            overlay.transform.SetParent(transform, false);
+            fluidOverlay = overlay.AddComponent<SpriteRenderer>();
+            fluidOverlay.sharedMaterial = baseRenderer.sharedMaterial;
+        }
+
+        if (fluidOverlay.sprite != inside) fluidOverlay.sprite = inside;
+        if (fluidOverlay.sortingLayerID != baseRenderer.sortingLayerID)
+            fluidOverlay.sortingLayerID = baseRenderer.sortingLayerID;
+        if (fluidOverlay.sortingOrder != baseRenderer.sortingOrder + 1)
+            fluidOverlay.sortingOrder = baseRenderer.sortingOrder + 1;
+        if (fluidOverlay.flipX != baseRenderer.flipX) fluidOverlay.flipX = baseRenderer.flipX;
+        if (fluidOverlay.flipY != baseRenderer.flipY) fluidOverlay.flipY = baseRenderer.flipY;
+        Color color = fill > 0f
+            ? Color.Lerp(WaterColor, FullColor, Mathf.Clamp01((fill - 0.5f) * 2f))
+            : recentlyFlowed ? WaterColor : EmptyColor;
+        if (fluidOverlay.color != color) fluidOverlay.color = color;
+        if (fluidOverlay.enabled != baseRenderer.enabled) fluidOverlay.enabled = baseRenderer.enabled;
     }
 
     public void SetConnections(int mask)
@@ -148,3 +214,4 @@ public static class PipeTopology
         return false;
     }
 }
+

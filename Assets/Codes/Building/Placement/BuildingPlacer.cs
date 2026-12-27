@@ -56,6 +56,7 @@ public partial class BuildingPlacer : MonoBehaviour
     private PipeShape placementPipeShape = PipeShape.Linear;
     private GameObject ghostObject;
     private PowerConnectionController powerConnectionController;
+    private InventoryUI ordinaryInventoryUI;
 
     private Vector3Int currentAnchorCell;
     private List<Vector3Int> currentFootprint = new List<Vector3Int>();
@@ -105,6 +106,9 @@ public partial class BuildingPlacer : MonoBehaviour
 
         if (powerConnectionController == null)
             powerConnectionController = FindFirstObjectByType<PowerConnectionController>();
+
+        if (ordinaryInventoryUI == null)
+            ordinaryInventoryUI = FindFirstObjectByType<InventoryUI>(FindObjectsInactive.Include);
     }
 
     private void EndPowerConnectionMode()
@@ -165,6 +169,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     public void CancelCurrentMode()
     {
+        EndFluidMode();
         if (isBuildMode)
         {
             CancelBuildMode();
@@ -190,6 +195,8 @@ public partial class BuildingPlacer : MonoBehaviour
             CancelDragGestures();
             return;
         }
+
+        if (HandleFluidModeHotkeys()) return;
 
         ControlWater();
         HandleModeHotkeys();
@@ -630,6 +637,7 @@ public partial class BuildingPlacer : MonoBehaviour
             return false;
         }
 
+        EndFluidMode();
         EndPowerConnectionMode();
 
         if (isDismantleMode)
@@ -667,6 +675,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private void StartDismantleMode()
     {
+        EndFluidMode();
         EndPowerConnectionMode();
 
         if (isBuildMode)
@@ -737,6 +746,10 @@ public partial class BuildingPlacer : MonoBehaviour
         else if (isDismantleMode)
         {
             modeBorderUI.SetMode(ModeBorderUI.Mode.Dismantle);
+        }
+        else if (isFluidMode)
+        {
+            modeBorderUI.SetMode(ModeBorderUI.Mode.Fluid);
         }
         else
         {
@@ -2196,3 +2209,4 @@ public partial class BuildingPlacer : MonoBehaviour
         }
     }
 }
+

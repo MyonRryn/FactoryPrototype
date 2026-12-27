@@ -10,6 +10,7 @@ using UnityEngine;
 public sealed class MoteFluidArtRepair : AssetPostprocessor
 {
     private const string ArtFolder = "Assets/Arts/Sprites/Buildings/";
+    private const string AsepriteFolder = "Assets/Aseprite/Buildings/";
     private const string PrefabFolder = "Assets/Prefabs/Buildings/";
     private const string DataFolder = "Assets/Codes/Data/Generated/Buildings/";
     private static bool queued, repairing;
@@ -34,11 +35,15 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
 
     private static bool IsFluidArt(string path)
     {
-        if (!path.StartsWith(ArtFolder, StringComparison.OrdinalIgnoreCase) ||
+        bool inArtFolder = path.StartsWith(ArtFolder, StringComparison.OrdinalIgnoreCase);
+        bool inAsepriteFolder = path.StartsWith(AsepriteFolder, StringComparison.OrdinalIgnoreCase);
+        if ((!inArtFolder && !inAsepriteFolder) ||
             !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return false;
         string name = System.IO.Path.GetFileNameWithoutExtension(path);
         if (name.StartsWith("building_", StringComparison.OrdinalIgnoreCase))
             name = name.Substring("building_".Length);
+        if (IsPipeInteriorName(name)) return true;
+        if (!inArtFolder) return false;
         return name.Equals("PipeLinear", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("PipeBend", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("PipeTline", StringComparison.OrdinalIgnoreCase) ||
@@ -49,6 +54,12 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
                name.Equals("CoalGenerator", StringComparison.OrdinalIgnoreCase) ||
                name.Equals("CoalGeneratorTurnedOn", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsPipeInteriorName(string name)
+        => name.Equals("PipeLinearInside", StringComparison.OrdinalIgnoreCase) ||
+           name.Equals("PipeBendInside", StringComparison.OrdinalIgnoreCase) ||
+           name.Equals("PipeTlineInside", StringComparison.OrdinalIgnoreCase) ||
+           name.Equals("PipeCrossInside", StringComparison.OrdinalIgnoreCase);
 
     private static void QueueRepair()
     {
@@ -73,7 +84,11 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
             var tee = LoadFrames("PipeTline", 16, 16, 1);
             var cross = LoadFrames("PipeCross", 16, 16, 1);
             RepairPipe(straight.FirstOrDefault(), corner.FirstOrDefault(),
-                tee.FirstOrDefault(), cross.FirstOrDefault());
+                tee.FirstOrDefault(), cross.FirstOrDefault(),
+                LoadFrames("PipeLinearInside", 16, 16, 1).FirstOrDefault(),
+                LoadFrames("PipeBendinside", 16, 16, 1).FirstOrDefault(),
+                LoadFrames("PipeTlineInside", 16, 16, 1).FirstOrDefault(),
+                LoadFrames("PipeCrossInside", 16, 16, 1).FirstOrDefault());
 
             var pump = LoadFrames("Pumpmk1", 32, 32, 4);
             var valve = LoadFrames("PipeValve", 16, 16, 1);
@@ -101,6 +116,8 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
     {
         string path = ArtFolder + "building_" + name + ".png";
         if (AssetImporter.GetAtPath(path) == null) path = ArtFolder + name + ".png";
+        if (AssetImporter.GetAtPath(path) == null && IsPipeInteriorName(name))
+            path = AsepriteFolder + name + ".png";
         var importer = AssetImporter.GetAtPath(path) as TextureImporter;
         if (importer == null) return Array.Empty<Sprite>();
 
@@ -178,7 +195,8 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
         return true;
     }
 
-    private static void RepairPipe(Sprite straight, Sprite corner, Sprite tee, Sprite cross)
+    private static void RepairPipe(Sprite straight, Sprite corner, Sprite tee, Sprite cross,
+        Sprite straightInside, Sprite cornerInside, Sprite teeInside, Sprite crossInside)
     {
         string path = PrefabFolder + "PipeMk1.prefab";
         if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) return;
@@ -192,6 +210,10 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
             changed |= FillMissing(serialized, "bend", corner);
             changed |= FillMissing(serialized, "tee", tee);
             changed |= FillMissing(serialized, "cross", cross);
+            changed |= FillMissing(serialized, "linearInside", straightInside);
+            changed |= FillMissing(serialized, "bendInside", cornerInside);
+            changed |= FillMissing(serialized, "teeInside", teeInside);
+            changed |= FillMissing(serialized, "crossInside", crossInside);
             if (changed) serialized.ApplyModifiedPropertiesWithoutUndo();
             var renderer = root.GetComponent<SpriteRenderer>();
             if (renderer != null && renderer.sprite == null && straight != null)
@@ -271,3 +293,4 @@ public sealed class MoteFluidArtRepair : AssetPostprocessor
     }
 }
 #endif
+
