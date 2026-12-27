@@ -15,6 +15,14 @@ public class BuildingInventory : MonoBehaviour
 
     public event Action OnInventoryChanged;
 
+    // Optional per-inventory input policy. Extraction and existing items are unaffected.
+    private Func<ItemData, bool> itemFilter;
+
+    public void SetItemFilter(Func<ItemData, bool> filter)
+    {
+        itemFilter = filter;
+    }
+
     public bool Split(InventorySlotData source, int count)
     {
         if (!StackOrder.Split(slots, source, count, true)) return false;
@@ -49,6 +57,8 @@ public class BuildingInventory : MonoBehaviour
         {
             return 0;
         }
+
+        if (itemFilter != null && !itemFilter(itemType)) return amount;
 
         EnsureSlots();
 
@@ -180,6 +190,8 @@ public class BuildingInventory : MonoBehaviour
             return true;
         }
 
+        if (itemFilter != null && !itemFilter(itemType)) return false;
+
         EnsureSlots();
 
         int remainingAmount = amount;
@@ -242,6 +254,8 @@ public class BuildingInventory : MonoBehaviour
             {
                 continue;
             }
+
+            if (itemFilter != null && !itemFilter(itemAmount.Key)) return false;
 
             int maxStack = GetMaxStack(itemAmount.Key);
 
