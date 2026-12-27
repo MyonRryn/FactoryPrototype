@@ -24,6 +24,7 @@ public partial class BuildingPlacer
         public Vector3Int cell;
         public int rotation;
         public PipeShape pipeShape;
+        public bool expandExistingPipe;
         public ConveyorPathData conveyorPath;
     }
 
@@ -158,7 +159,7 @@ public partial class BuildingPlacer
     {
         if (!placedBuildings.ContainsKey(cell)) return false;
         if (IsPipeRecipe(recipe))
-            return (GetPipePortsAt(cell) & DragPortBit(neighbor - cell)) != 0;
+            return sockets.ContainsKey((cell, neighbor - cell));
         if (!TryGetDirectionFromCellToCell(first ? cell : neighbor, first ? neighbor : cell, out var direction))
             return false;
         if (TryGetConveyorAtCell(cell, out var conveyor))
@@ -168,22 +169,12 @@ public partial class BuildingPlacer
             : HasItemMachineInput(cell, direction);
     }
 
-    private static bool TryGetDragPipeShape(int mask, out PipeShape shape, out int rotation)
+    private static int CountNewDragSegments(List<DragSegment> segments)
     {
-        // A path has two openings: opposite openings make a straight pipe,
-        // perpendicular openings make a bend. T/cross remain manual T-key options.
-        foreach (PipeShape candidate in new[] { PipeShape.Linear, PipeShape.Bend })
-            for (int i = 0; i < 4; i++)
-                if (PipeTopology.GetPortMask(candidate, i) == mask)
-                {
-                    shape = candidate;
-                    rotation = i;
-                    return true;
-                }
-
-        shape = PipeShape.Linear;
-        rotation = 0;
-        return false;
+        int count = 0;
+        foreach (var segment in segments)
+            if (!segment.expandExistingPipe) count++;
+        return count;
     }
 
     private bool BuildDragPlan(BuildingData recipe, out List<DragSegment> segments)
@@ -202,7 +193,26 @@ public partial class BuildingPlacer
                 : placementDragCells[1] - cell;
             Vector3Int outgoing = i < last ? placementDragCells[i + 1] - cell : incoming;
 
-            // Existing compatible start/end tiles are anchors, not extra purchases.
+            // Only actually drawn edges count at a reused pipe endpoint. The
+            // implicit straight continuation is for new pipe tiles, not existing ones.
+            int routeMask = (i > 0 ? DragPortBit(-incoming) : 0)
+                | (i < last ? DragPortBit(outgoing) : 0);
+            if (pipe && TryGetPlacedPipe(cell, out _, out var existingPipe, out _))
+            {
+                int combined = existingPipe.PortMask | routeMask | GetAdjacentMachinePortMask(cell);
+                if (combined != existingPipe.PortMask)
+                {
+                    var expansion = new DragSegment { cell = cell, expandExistingPipe = true };
+                    if (!PipeTopology.TryGetShapeForMask(combined, out expansion.pipeShape, out expansion.rotation))
+                        valid = false;
+                    segments.Add(expansion);
+                }
+                // An unchanged existing pipe is a free part of the route, including
+                // mid-route cells. It remains in the final graph during cycle checks.
+                continue;
+            }
+
+            // Existing compatible machines and conveyors remain endpoint anchors.
             if (i == 0 && IsCompatibleDragEndpoint(recipe, cell, placementDragCells[1], true)) continue;
             if (i == last && IsCompatibleDragEndpoint(recipe, cell, placementDragCells[i - 1], false)) continue;
 
@@ -210,13 +220,11 @@ public partial class BuildingPlacer
             if (pipe)
             {
                 int mask = DragPortBit(-incoming) | DragPortBit(outgoing);
-                if (!TryGetDragPipeShape(mask, out segment.pipeShape, out segment.rotation))
+                if (!PipeTopology.TryGetShapeForMask(mask, out segment.pipeShape, out segment.rotation))
                     valid = false;
 
-                // At the start/end the unused straight opening is only a default.
-                // Keep the actual drawn path and bend its free end toward a machine.
-                int routeMask = (i > 0 ? DragPortBit(-incoming) : 0)
-                    | (i < last ? DragPortBit(outgoing) : 0);
+                // At a new start/end the unused straight opening is only a default.
+                // Keep the drawn path and bend its free end toward a machine.
                 ResolvePipeForMachinePorts(cell, routeMask, ref segment.pipeShape, ref segment.rotation);
             }
             else
@@ -244,58 +252,29 @@ public partial class BuildingPlacer
             }
 
             if (!CanPlaceBuildingAt(recipe, cell, new List<Vector3Int> { cell }, false,
-                segment.rotation, segment.pipeShape))
+                segment.rotation, segment.pipeShape, validateWaterTopology: !pipe, checkCost: false))
                 valid = false;
             segments.Add(segment);
         }
 
-        if (segments.Count == 0) return false;
-        if (!developerBuildMode && !playerInventory.HasItems(GetDragCosts(recipe, segments.Count))) valid = false;
+        int newCount = CountNewDragSegments(segments);
+        // A pipe-only edit may have zero new tiles; existing material is never charged twice.
+        if (!pipe && segments.Count == 0) return false;
+        if (!developerBuildMode && newCount > 0 &&
+            !playerInventory.HasItems(GetDragCosts(recipe, newCount))) valid = false;
         if (pipe && WouldDragCreateWaterCycle(segments)) valid = false;
         return valid;
     }
 
-    // The proposed route is already one connected component. Linking it twice
-    // to any one existing water component, or linking nonconsecutive route tiles,
-    // would create a cycle even when each individual placement looks legal.
+    // Include both the new tiles and the widened masks. The graph traversal
+    // handles existing links, planned links, nonconsecutive contacts and machine ports.
     private bool WouldDragCreateWaterCycle(List<DragSegment> segments)
     {
-        var proposed = new Dictionary<Vector3Int, int>();
-        var routeIndices = new Dictionary<Vector3Int, int>();
-        for (int i = 0; i < placementDragCells.Count; i++)
-            routeIndices[placementDragCells[i]] = i;
+        var edits = new Dictionary<Vector3Int, WaterNode>();
         foreach (var segment in segments)
-            proposed[segment.cell] = PipeTopology.GetPortMask(segment.pipeShape, segment.rotation);
-
-        var visited = new HashSet<WaterNode>();
-        var pending = new Stack<WaterNode>();
-        foreach (var segment in segments)
-        {
-            Vector3Int cell = segment.cell;
-            int mask = proposed[cell];
-            for (int i = 0; i < 4; i++)
-            {
-                if ((mask & (1 << i)) == 0) continue;
-                Vector3Int direction = PipeTopology.Directions[i];
-                Vector3Int next = cell + direction;
-                if (proposed.TryGetValue(next, out int nextMask))
-                {
-                    if ((nextMask & DragPortBit(-direction)) != 0 &&
-                        Mathf.Abs(routeIndices[cell] - routeIndices[next]) != 1)
-                        return true;
-                    continue;
-                }
-
-                if (!sockets.TryGetValue((next, -direction), out var peer)) continue;
-                if (!visited.Add(peer.owner)) return true;
-                pending.Push(peer.owner);
-                while (pending.Count > 0)
-                    foreach (var edge in pending.Pop().ports)
-                        if (edge.peer != null && visited.Add(edge.peer.owner))
-                            pending.Push(edge.peer.owner);
-            }
-        }
-        return false;
+            edits[segment.cell] = DescribePipe(segment.cell,
+                PipeTopology.GetPortMask(segment.pipeShape, segment.rotation));
+        return WouldWaterEditCreateCycle(edits);
     }
 
     private static List<ItemAmount> GetDragCosts(BuildingData recipe, int count)
@@ -337,12 +316,19 @@ public partial class BuildingPlacer
             return false;
         }
 
-        // Pay for the entire validated path once; never build a partial path on insufficient materials.
-        if (!developerBuildMode && !playerInventory.TryRemoveItems(GetDragCosts(recipe, segments.Count)))
+        // Pay for new tiles only, once, before changing any existing links.
+        int newCount = CountNewDragSegments(segments);
+        if (!developerBuildMode && newCount > 0 &&
+            !playerInventory.TryRemoveItems(GetDragCosts(recipe, newCount)))
             return false;
 
         foreach (var segment in segments)
         {
+            if (segment.expandExistingPipe)
+            {
+                ExpandPlacedPipe(segment.cell, PipeTopology.GetPortMask(segment.pipeShape, segment.rotation));
+                continue;
+            }
             PlaceBuilding(recipe, segment.cell, new List<Vector3Int> { segment.cell },
                 segment.rotation, segment.pipeShape);
             if (!IsPipeRecipe(recipe))
@@ -369,7 +355,7 @@ public partial class BuildingPlacer
     {
         bool valid = BuildDragPlan(recipe, out var segments);
         if (ghostObject != null) ghostObject.SetActive(false);
-        ShowDragCost(recipe, segments.Count);
+        ShowDragCost(recipe, CountNewDragSegments(segments));
 
         for (int i = 0; i < segments.Count; i++)
         {

@@ -842,6 +842,8 @@ public partial class BuildingPlacer : MonoBehaviour
         else if (IsConveyorRecipe(recipe))
             appliedRotationIndex = DragRotation(ResolveConveyorPlacementOutput(
                 currentAnchorCell, GetDirectionFromRotationIndex(appliedRotationIndex)));
+        else if (IsValveRecipe(recipe))
+            ResolveValveReplacementRotation(recipe, currentAnchorCell, ref appliedRotationIndex);
 
         currentPlacementRotationIndex = appliedRotationIndex;
         currentFootprint = GetBuildingFootprint(
@@ -976,6 +978,22 @@ public partial class BuildingPlacer : MonoBehaviour
             return;
         }
 
+        // Replacing a pipe with a valve uses normal construction/refund
+        // accounting, but transfers the old water queue instead of dumping it.
+        WaterNode preservedWater = null;
+        if (TryGetValveReplacement(recipe, currentAnchorCell, out var replacedPipe, out _, out var oldNode))
+        {
+            preservedWater = oldNode;
+            if (!DismantleBuilding(replacedPipe))
+            {
+                if (!developerBuildMode) playerInventory.AddItems(recipe.Costs);
+                AudioManager.Play(SoundType.BuildFail);
+                return;
+            }
+            // Destroy is deferred until the end of the frame; hide the old pipe immediately.
+            if (replacedPipe != null) replacedPipe.gameObject.SetActive(false);
+        }
+
         PlaceBuilding(
             recipe,
             currentAnchorCell,
@@ -983,6 +1001,15 @@ public partial class BuildingPlacer : MonoBehaviour
             currentPlacementRotationIndex,
             currentPlacementPipeShape
         );
+
+        if (preservedWater != null && waterNodes.TryGetValue(currentAnchorCell, out var installedValve))
+        {
+            // Both a pipe and a valve hold two half-liter packets.
+            foreach (var packet in preservedWater.packets)
+                if (installedValve.Space > 0) installedValve.packets.Enqueue(packet);
+            installedValve.send = preservedWater.send;
+            installedValve.receive = preservedWater.receive;
+        }
 
         AudioManager.Play(SoundType.BuildPlace);
 
@@ -996,7 +1023,7 @@ public partial class BuildingPlacer : MonoBehaviour
     }
 
     private bool CanPlaceBuildingAt(BuildingData recipe, Vector3Int anchorCell, List<Vector3Int> footprintCells,
-        bool showLog, int rotationIndex, PipeShape pipeShape)
+        bool showLog, int rotationIndex, PipeShape pipeShape, bool validateWaterTopology = true, bool checkCost = true)
     {
         if (recipe == null)
         {
@@ -1046,7 +1073,7 @@ public partial class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (!developerBuildMode && !playerInventory.HasItems(recipe.Costs))
+        if (checkCost && !developerBuildMode && !playerInventory.HasItems(recipe.Costs))
         {
             if (showLog)
             {
@@ -1072,12 +1099,19 @@ public partial class BuildingPlacer : MonoBehaviour
 
             if (placedBuildings.ContainsKey(cell))
             {
-                if (showLog)
+                // Only a single-cell valve may replace a registered pipe.
+                if (cell != anchorCell || footprintCells.Count != 1 ||
+                    !TryGetValveReplacement(recipe, cell, out _, out _, out var oldNode))
                 {
-                    Debug.Log("설치 범위에 이미 건물이 있어.");
+                    if (showLog) Debug.Log("설치 범위에 이미 건물이 있어.");
+                    return false;
                 }
-
-                return false;
+                int valvePorts = PipeTopology.GetPortMask(PipeShape.Linear, rotationIndex);
+                if ((ConnectedWaterMask(oldNode) & ~valvePorts) != 0)
+                {
+                    if (showLog) Debug.Log("현재 연결을 유지할 수 없는 파이프에는 밸브를 설치할 수 없어.");
+                    return false;
+                }
             }
 
             if (requireGroundTile && !groundTilemap.HasTile(cell))
@@ -1091,7 +1125,7 @@ public partial class BuildingPlacer : MonoBehaviour
             }
         }
 
-        if (InvalidWaterPlacement(recipe, anchorCell, footprintCells, rotationIndex, pipeShape))
+        if (InvalidWaterPlacement(recipe, anchorCell, footprintCells, rotationIndex, pipeShape, validateWaterTopology))
         {
             if (showLog) Debug.Log("수면 위치나 배관 순환 연결을 확인해.");
             return false;

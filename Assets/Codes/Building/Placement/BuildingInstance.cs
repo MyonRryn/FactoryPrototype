@@ -29,6 +29,12 @@ public class BuildingInstance : MonoBehaviour
         buildCosts = CloneItemAmounts(paid && buildingData != null ? buildingData.Costs : null);
     }
 
+    // Expanding a pipe changes its artwork/ports without rebuilding the paid instance.
+    internal void UpdatePipeRotation(int rotationIndex)
+    {
+        RotationIndex = PipeTopology.NormalizeRotation(rotationIndex);
+    }
+
     public List<ItemAmount> CreateRefundItems(float refundRate)
     {
         List<ItemAmount> result = new List<ItemAmount>();

@@ -34,26 +34,32 @@ public partial class BuildingPlacer
     private Tile runtimeWaterTile;
     private Sprite runtimeWaterSprite;
 
+    // Descriptions are side-effect free. Preview validation uses these virtual nodes;
+    // real socket registration happens only after placement has been accepted.
+    private WaterNode DescribePipe(Vector3Int cell, int mask)
+    {
+        var node = new WaterNode();
+        for (int i = 0; i < PipeTopology.Directions.Length; i++)
+            if ((mask & (1 << i)) != 0)
+                node.ports.Add(new Port { owner = node, cell = cell,
+                    dir = PipeTopology.Directions[i], input = true, output = true });
+        return node;
+    }
+
     private WaterNode DescribeWater(GameObject obj, Vector3Int cell, int turns, int mask)
     {
-        var node = new WaterNode { machine = obj.GetComponent<FluidMachine>() };
+        var machine = obj.GetComponent<FluidMachine>();
+        if (machine == null) return DescribePipe(cell, mask);
+
+        var node = new WaterNode { machine = machine };
         void Add(Vector3Int pos, Vector3Int dir, bool input, bool output)
         {
-            var port = new Port { owner = node, cell = pos, dir = dir, input = input, output = output };
-            if (sockets.TryGetValue((pos + dir, -dir), out var other) &&
-                ((other.input && output) || (other.output && input))) port.peer = other;
-            node.ports.Add(port);
-        }
-        if (node.machine == null)
-        {
-            for (int i = 0; i < 4; i++)
-                if ((mask & (1 << i)) != 0) Add(cell, PipeTopology.Directions[i], true, true);
-            return node;
+            node.ports.Add(new Port { owner = node, cell = pos, dir = dir, input = input, output = output });
         }
 
         var right = RotateCellOffset(Vector3Int.right, turns);
         var up = RotateCellOffset(Vector3Int.up, turns);
-        switch (node.machine.kind)
+        switch (machine.kind)
         {
             case FluidMachine.Kind.Pump: Add(cell + right, right, false, true); break;
             case FluidMachine.Kind.Generator: Add(cell + up, -right, true, false); break;
@@ -69,18 +75,179 @@ public partial class BuildingPlacer
         return node;
     }
 
-    // Keep manual R/T settings away from machines. At a machine port, choose
-    // the closest shape/rotation that actually opens toward all required ports.
-    private void ResolvePipeForMachinePorts(Vector3Int cell, int routeMask, ref PipeShape shape, ref int rotation)
+    private static bool CompatibleWaterPorts(Port a, Port b)
+        => a.owner != b.owner && ((a.input && b.output) || (a.output && b.input));
+
+    private void RegisterWaterPort(Port port)
     {
-        int machineMask = 0;
+        sockets.Add((port.cell, port.dir), port);
+        if (sockets.TryGetValue((port.cell + port.dir, -port.dir), out var peer) &&
+            CompatibleWaterPorts(port, peer))
+        {
+            port.peer = peer;
+            peer.peer = port;
+        }
+    }
+
+    private bool TryGetPlacedPipe(Vector3Int cell, out BuildingInstance instance,
+        out PipeBuilding pipe, out WaterNode node)
+    {
+        pipe = null;
+        node = null;
+        return placedBuildings.TryGetValue(cell, out instance) && instance != null &&
+            instance.CellPosition == cell && instance.TryGetComponent(out pipe) &&
+            waterNodes.TryGetValue(cell, out node) && node.machine == null;
+    }
+
+    private int GetAdjacentMachinePortMask(Vector3Int cell)
+    {
+        int mask = 0;
         for (int i = 0; i < PipeTopology.Directions.Length; i++)
         {
             var direction = PipeTopology.Directions[i];
             if (sockets.TryGetValue((cell + direction, -direction), out var port) &&
                 port.owner.machine != null)
-                machineMask |= 1 << i;
+                mask |= 1 << i;
         }
+        return mask;
+    }
+
+    // A machine placed after the pipe may open a new branch in that pipe.
+    // Never remove any of the pipe's existing openings.
+    private Dictionary<Vector3Int, int> GetMachinePipeExpansions(WaterNode machine)
+    {
+        var expansions = new Dictionary<Vector3Int, int>();
+        foreach (var port in machine.ports)
+        {
+            var cell = port.cell + port.dir;
+            if (!TryGetPlacedPipe(cell, out _, out var pipe, out _)) continue;
+            if (!expansions.TryGetValue(cell, out int mask)) mask = pipe.PortMask;
+            mask |= DragPortBit(-port.dir);
+            if (mask != pipe.PortMask)
+                expansions[cell] = mask;
+        }
+        return expansions;
+    }
+
+    // Add only missing ports, retaining the original WaterNode, its queue,
+    // throughput credits, existing peers, build cost and object identity.
+    private bool ExpandPlacedPipe(Vector3Int cell, int requiredMask)
+    {
+        if (!TryGetPlacedPipe(cell, out var instance, out var pipe, out var node)) return false;
+        int oldMask = pipe.PortMask;
+        int combined = oldMask | requiredMask;
+        if (combined == oldMask) return true;
+        if (!PipeTopology.TryGetShapeForMask(combined, out var shape, out int rotation)) return false;
+
+        foreach (var port in DescribePipe(cell, combined & ~oldMask).ports)
+        {
+            port.owner = node;
+            node.ports.Add(port);
+            RegisterWaterPort(port);
+        }
+        pipe.ApplyShape(shape, rotation);
+        instance.UpdatePipeRotation(rotation);
+        RefreshPipesAround(cell);
+        return true;
+    }
+
+    // Validate the final topology, not a series of isolated additions. All
+    // existing nodes whose ports change are replaced only in this virtual graph.
+    // This also distinguishes continuing along an existing branch from creating a cycle.
+    private bool WouldWaterEditCreateCycle(Dictionary<Vector3Int, WaterNode> edits)
+    {
+        if (edits.Count == 0) return false;
+        var replaced = new HashSet<WaterNode>();
+        var editedSockets = new Dictionary<(Vector3Int, Vector3Int), Port>();
+        foreach (var edit in edits)
+        {
+            if (waterNodes.TryGetValue(edit.Key, out var existing))
+                replaced.Add(existing);
+            foreach (var port in edit.Value.ports)
+                editedSockets.Add((port.cell, port.dir), port);
+        }
+
+        Port PeerAfterEdit(Port port)
+        {
+            var key = (port.cell + port.dir, -port.dir);
+            if (!editedSockets.TryGetValue(key, out var peer))
+            {
+                if (!sockets.TryGetValue(key, out peer) || replaced.Contains(peer.owner))
+                    return null;
+            }
+            return CompatibleWaterPorts(port, peer) ? peer : null;
+        }
+
+        var visited = new HashSet<WaterNode>();
+        var traversal = new Stack<(WaterNode node, Port entry)>();
+        foreach (var edited in edits.Values)
+        {
+            if (!visited.Add(edited)) continue;
+            traversal.Push((edited, null));
+            while (traversal.Count > 0)
+            {
+                var current = traversal.Pop();
+                foreach (var port in current.node.ports)
+                {
+                    if (port == current.entry) continue; // skip only the reverse edge
+                    var peer = PeerAfterEdit(port);
+                    if (peer == null) continue;
+                    if (!visited.Add(peer.owner)) return true;
+                    traversal.Push((peer.owner, peer));
+                }
+            }
+        }
+        return false;
+    }
+
+    private static bool IsValveRecipe(BuildingData recipe)
+        => recipe != null && recipe.Prefab != null &&
+            recipe.FootprintSize == Vector2Int.one &&
+            recipe.Prefab.TryGetComponent<FluidMachine>(out var machine) &&
+            machine.kind == FluidMachine.Kind.Valve;
+
+    private bool TryGetValveReplacement(BuildingData recipe, Vector3Int cell,
+        out BuildingInstance instance, out PipeBuilding pipe, out WaterNode node)
+    {
+        instance = null;
+        pipe = null;
+        node = null;
+        return IsValveRecipe(recipe) && TryGetPlacedPipe(cell, out instance, out pipe, out node);
+    }
+
+    private static int ConnectedWaterMask(WaterNode node)
+    {
+        int mask = 0;
+        foreach (var port in node.ports)
+            if (port.peer != null) mask |= DragPortBit(port.dir);
+        return mask;
+    }
+
+    // A valve has two opposite ports. Prefer the old pipe axis and the
+    // player's chosen facing; never silently disconnect a live branch.
+    private void ResolveValveReplacementRotation(BuildingData recipe, Vector3Int cell, ref int rotation)
+    {
+        if (!TryGetValveReplacement(recipe, cell, out _, out var pipe, out var node)) return;
+        int connected = ConnectedWaterMask(node);
+        int requested = PipeTopology.NormalizeRotation(rotation);
+        int best = int.MaxValue;
+        for (int turns = 0; turns < 4; turns++)
+        {
+            int mask = PipeTopology.GetPortMask(PipeShape.Linear, turns);
+            if ((connected & ~mask) != 0) continue;
+            int delta = (turns - requested + 4) % 4;
+            int score = PipeTopology.CountConnections(pipe.PortMask & ~mask) * 10 + Mathf.Min(delta, 4 - delta);
+            if (score >= best) continue;
+            best = score;
+            rotation = turns;
+        }
+    }
+
+    // Keep manual R/T settings away from machines. At a machine port, choose
+    // the closest shape/rotation that actually opens toward all required ports.
+    private void ResolvePipeForMachinePorts(Vector3Int cell, int routeMask, ref PipeShape shape, ref int rotation)
+    {
+        int machineMask = GetAdjacentMachinePortMask(cell);
         if (machineMask == 0) return;
 
         int required = machineMask | routeMask;
@@ -114,29 +281,23 @@ public partial class BuildingPlacer
     }
 
     private bool InvalidWaterPlacement(BuildingData recipe, Vector3Int anchor, List<Vector3Int> cells,
-        int rotationIndex, PipeShape pipeShape)
+        int rotationIndex, PipeShape pipeShape, bool validateTopology = true)
     {
         var machine = recipe.Prefab.GetComponent<FluidMachine>();
         bool pump = machine != null && machine.kind == FluidMachine.Kind.Pump;
         foreach (var cell in cells)
             if (waterCells.Contains(cell) != pump) return true;
         if (machine == null && !IsPipeRecipe(recipe)) return false;
+        if (!validateTopology) return false;
+
         var candidate = DescribeWater(recipe.Prefab, anchor, rotationIndex,
             PipeTopology.GetPortMask(pipeShape, rotationIndex));
-        // Two ports touching the same connected component would close a loop.
-        if (candidate.ports.FindAll(port => port.peer != null).Count < 2) return false;
-        var visited = new HashSet<WaterNode>();
-        var pending = new Stack<WaterNode>();
-        foreach (var port in candidate.ports)
-        {
-            if (port.peer == null) continue;
-            if (!visited.Add(port.peer.owner)) return true;
-            pending.Push(port.peer.owner);
-            while (pending.Count > 0)
-                foreach (var edge in pending.Pop().ports)
-                    if (edge.peer != null && visited.Add(edge.peer.owner)) pending.Push(edge.peer.owner);
-        }
-        return false;
+        var edits = new Dictionary<Vector3Int, WaterNode> { [anchor] = candidate };
+        if (machine != null)
+            foreach (var expansion in GetMachinePipeExpansions(candidate))
+                edits[expansion.Key] = DescribePipe(expansion.Key, expansion.Value);
+
+        return WouldWaterEditCreateCycle(edits);
     }
 
     private void InstallWater(BuildingInstance instance)
@@ -146,6 +307,13 @@ public partial class BuildingPlacer
         if (pipe == null && machine == null) return;
         var anchor = instance.CellPosition;
         var node = DescribeWater(instance.gameObject, anchor, instance.RotationIndex, pipe == null ? 0 : pipe.PortMask);
+
+        // Expand neighbouring pipes before registering the new machine's sockets.
+        // The same final topology has already been checked during the preview.
+        if (machine != null)
+            foreach (var expansion in GetMachinePipeExpansions(node))
+                ExpandPlacedPipe(expansion.Key, expansion.Value);
+
         waterNodes.Add(anchor, node);
         if (machine != null)
         {
@@ -155,10 +323,7 @@ public partial class BuildingPlacer
             interactable.Initialize(machine, instance, grid);
         }
         foreach (var port in node.ports)
-        {
-            sockets.Add((port.cell, port.dir), port);
-            if (port.peer != null) port.peer.peer = port;
-        }
+            RegisterWaterPort(port);
         foreach (var cell in instance.OccupiedCells) RefreshPipesAround(cell);
     }
 

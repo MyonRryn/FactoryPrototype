@@ -77,6 +77,22 @@ public static class PipeTopology
         return mask;
     }
 
+    // Every legal two-, three- or four-way mask maps to an existing sprite and rotation.
+    public static bool TryGetShapeForMask(int mask, out PipeShape shape, out int rotation)
+    {
+        for (int type = 0; type < 4; type++)
+            for (int turns = 0; turns < 4; turns++)
+                if (GetPortMask((PipeShape)type, turns) == mask)
+                {
+                    shape = (PipeShape)type;
+                    rotation = turns;
+                    return true;
+                }
+        shape = PipeShape.Linear;
+        rotation = 0;
+        return false;
+    }
+
     public static int GetConnectionMask(Vector3Int cell, int ports, Func<Vector3Int, int> getPorts)
     {
         int mask = 0;
