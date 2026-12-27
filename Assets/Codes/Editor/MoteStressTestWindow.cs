@@ -120,7 +120,9 @@ public sealed class MoteStressTestWindow : EditorWindow
         itemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Items/ItemOnBelt.prefab")
             ?.GetComponent<ItemOnBelt>();
         itemData = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemData("coal") : null;
-        placer.CancelCurrentMode();
+        // Keep fluid diagnostics active when benchmarking pipe rendering.
+        // Construction and dismantle modes must still be cancelled.
+        if (!placer.IsFluidMode) placer.CancelCurrentMode();
         phase = Phase.Building;
     }
 
