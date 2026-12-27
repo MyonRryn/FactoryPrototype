@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: grass
   itemName: "\uD480"
-  icon: {fileID: -2237535509921152271, guid: 683ec136cfe20ca44b79f8483c2812c0, type: 3}
-  worldSprite: {fileID: -2237535509921152271, guid: 683ec136cfe20ca44b79f8483c2812c0, type: 3}
+  icon: {fileID: -2090343059908750084, guid: 141457430c7c939449a8721e3aa86fa1, type: 3}
+  worldSprite: {fileID: -2090343059908750084, guid: 141457430c7c939449a8721e3aa86fa1, type: 3}
   category: 4
   tier: 0
   maxStack: 200
   description: "\uC9C0\uC0C1\uC5D0\uC11C \uCC44\uC9D1\uD558\uB294 \uBC14\uC774\uC624\uB9E4\uC2A4
     \uC5F0\uB8CC."
+

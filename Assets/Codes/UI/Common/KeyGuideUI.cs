@@ -98,7 +98,7 @@ public class KeyGuideUI : MonoBehaviour
         {
             string key = WorldLayerController.Instance.TemporarySwitchKey.ToString();
             renderedText = WorldLayerController.IsSurface
-                ? "[E 길게] 채집" + sectionSeparator + "[I] 인벤토리" + sectionSeparator + $"[{key}] 지하로 이동"
+                ? "[E] 채집 / [E 길게] 나무" + sectionSeparator + "[I] 인벤토리" + sectionSeparator + $"[{key}] 지하로 이동"
                 : Combine(renderedText, $"[{key}] 지상으로 이동");
         }
         bool shouldShowText = visible && !string.IsNullOrWhiteSpace(renderedText);
@@ -175,6 +175,7 @@ public class KeyGuideUI : MonoBehaviour
         return string.Empty;
     }
 }
+
 
 
 

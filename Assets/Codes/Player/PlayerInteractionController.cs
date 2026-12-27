@@ -405,9 +405,26 @@ public class PlayerInteractionController : MonoBehaviour
             if (!selectionHighlight.gameObject.activeSelf) selectionHighlight.gameObject.SetActive(true);
         }
 
+        // Grass and bushes are single-press interactions, with no hold timer.
+        if (target.IsInstant)
+        {
+            ShowPrompt(target.PromptPosition, $"[{interactionKey}] {target.DisplayName} 채집");
+            if (!Input.GetKeyDown(interactionKey)) return;
+
+            if (surface.TryGather(target, playerInventory, range, out _))
+            {
+                PlayGatherFeedback();
+                HidePrompt();
+                HideSelectionHighlight();
+            }
+            else ShowPrompt(target.PromptPosition, "채집 실패: 아이템 데이터 확인");
+            ResetGathering();
+            return;
+        }
+
         if (!held)
         {
-            ShowPrompt(target.PromptPosition, $"[{interactionKey} 길게] {target.DisplayName} 채집");
+            ShowPrompt(target.PromptPosition, $"[{interactionKey} 길게] 나무 채집");
             return;
         }
 
@@ -417,20 +434,42 @@ public class PlayerInteractionController : MonoBehaviour
             gatheringRange = range;
             gatherProgress = 0f;
         }
-        gatherProgress += Time.deltaTime;
-        int percent = Mathf.Clamp(Mathf.FloorToInt(gatherProgress / target.GatherSeconds * 100), 0, 100);
-        ShowPrompt(target.PromptPosition, $"{target.DisplayName} 채집 {percent}%");
-        if (gatherProgress < target.GatherSeconds) return;
 
-        if (surface.TryGather(target, playerInventory, gatheringRange, out _))
+        gatherProgress += Time.deltaTime;
+        if (gatherProgress < target.GatherSeconds)
         {
-            GetComponent<PlayerMovement>()?.PlayMiningSprite();
-            AudioManager.Play(SoundType.PlayerMine);
+            int percent = Mathf.Clamp(Mathf.FloorToInt(gatherProgress / target.GatherSeconds * 100), 0, 100);
+            ShowPrompt(target.PromptPosition, $"나무 채집 {percent}%");
+            return;
+        }
+
+        // Award one harvest each second, keeping completed harvests on the
+        // resource when the player releases E or temporarily leaves the surface.
+        if (!surface.TryGather(target, playerInventory, gatheringRange, out _))
+        {
+            ShowPrompt(target.PromptPosition, "채집 실패: 아이템 데이터 확인");
+            ResetGathering();
+            return;
+        }
+
+        PlayGatherFeedback();
+        if (target.RemainingHarvests > 0)
+        {
+            gatherProgress = Mathf.Max(0f, gatherProgress - target.GatherSeconds);
+            ShowPrompt(target.PromptPosition, "나무 채집 0%");
+        }
+        else
+        {
             HidePrompt();
             HideSelectionHighlight();
+            ResetGathering();
         }
-        else ShowPrompt(target.PromptPosition, "채집 실패: 아이템 데이터 확인");
-        ResetGathering();
+    }
+
+    private void PlayGatherFeedback()
+    {
+        GetComponent<PlayerMovement>()?.PlayMiningSprite();
+        AudioManager.Play(SoundType.PlayerMine);
     }
 
     private void ResetGathering()
@@ -701,6 +740,7 @@ public class PlayerInteractionController : MonoBehaviour
         }
     }
 }
+
 
 
 

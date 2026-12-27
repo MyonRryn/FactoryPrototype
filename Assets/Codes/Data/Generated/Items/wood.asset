@@ -14,10 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemId: wood
   itemName: "\uBAA9\uC7AC"
-  icon: {fileID: -6638605123991993309, guid: 36010475cfe4bd340a8ba13778332c57, type: 3}
-  worldSprite: {fileID: -6638605123991993309, guid: 36010475cfe4bd340a8ba13778332c57, type: 3}
+  icon: {fileID: 970044368265104436, guid: 74703a0b9ac17fd41a4312edd488170c, type: 3}
+  worldSprite: {fileID: 970044368265104436, guid: 74703a0b9ac17fd41a4312edd488170c, type: 3}
   category: 4
   tier: 0
   maxStack: 200
   description: "\uB098\uBB34\uC5D0\uC11C \uC5BB\uB294 \uBC14\uC774\uC624\uB9E4\uC2A4
     \uC5F0\uB8CC."
+

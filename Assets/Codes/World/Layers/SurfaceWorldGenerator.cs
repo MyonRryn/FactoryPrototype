@@ -14,10 +14,6 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float bushChance = .035f;
     [SerializeField, Range(0f, 1f)] private float grassChance = .12f;
     [Header("Gathering")]
-    [SerializeField, Min(.05f)] private float treeGatherSeconds = 1.5f;
-    [SerializeField, Min(.05f)] private float bushGatherSeconds = .6f;
-    [SerializeField, Min(.05f)] private float grassGatherSeconds = .35f;
-    [SerializeField, Min(1)] private int treeYield = 3;
     [SerializeField, Min(1)] private int bushYield = 2;
     [SerializeField, Min(1)] private int grassYield = 1;
 
@@ -30,7 +26,9 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         public ResourceKind Kind { get; internal set; }
         public string ItemId { get; internal set; }
         public string DisplayName { get; internal set; }
-        public float GatherSeconds { get; internal set; }
+        public bool IsInstant => Kind != ResourceKind.Tree;
+        public float GatherSeconds => IsInstant ? 0f : 1f;
+        public int RemainingHarvests { get; internal set; }
         public int Amount { get; internal set; }
         internal Transform Root;
         internal SpriteRenderer Renderer;
@@ -54,6 +52,7 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
     private Transform generated;
     private Material worldMaterial;
     private MoteSurfaceArt art;
+    private System.Random harvestRandom;
 
     public Vector3 LocalCellCenter(Vector2Int cell) =>
         transform.TransformPoint(new Vector3(cell.x + .5f, cell.y + .5f, 0));
@@ -95,6 +94,8 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         }
 
         var rng = new System.Random(seed ^ 0x412D3);
+        // Separate from world generation so harvest counts never change vegetation layout.
+        harvestRandom = new System.Random(seed ^ 0x54F21);
         float nx = rng.Next(1000) * .13f;
         float ny = rng.Next(1000) * .13f;
         var occupied = new HashSet<Vector2Int>();
@@ -191,8 +192,8 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
             Trunk = trunk,
             ItemId = tree ? "wood" : "grass",
             DisplayName = tree ? "나무" : kind == ResourceKind.Bush ? "덤불" : "풀",
-            GatherSeconds = Mathf.Max(.05f, tree ? treeGatherSeconds : kind == ResourceKind.Bush ? bushGatherSeconds : grassGatherSeconds),
-            Amount = Mathf.Max(1, tree ? treeYield : kind == ResourceKind.Bush ? bushYield : grassYield)
+            RemainingHarvests = tree ? harvestRandom.Next(3, 6) : 1,
+            Amount = tree ? 1 : Mathf.Max(1, kind == ResourceKind.Bush ? bushYield : grassYield)
         });
     }
 
@@ -252,16 +253,33 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
     {
         item = null;
         if (inventory == null || !CanGather(target, inventory.transform.position, range)) return false;
-        item = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemData(target.ItemId) : null;
-        if (item == null) return false; // Do not destroy a resource whose data is missing.
+        var database = ItemDatabase.Instance;
+        if (database == null || target.RemainingHarvests <= 0) return false;
+        item = database.GetItemData(target.ItemId);
+        bool tree = target.Kind == ResourceKind.Tree;
+        ItemData grass = tree ? database.GetItemData("grass") : null;
+        // Never spend a harvest if the required item data is missing.
+        if (item == null || (tree && grass == null)) return false;
 
-        // Imported Aseprite sub-asset IDs are resolved by the editor compiler.
-        // A fresh checkout can still display the item before data compilation.
-        Sprite fallback = target.Kind == ResourceKind.Tree ? art.treeStump : art.grass;
-        if (item.icon == null) item.icon = fallback;
-        if (item.worldSprite == null) item.worldSprite = fallback;
+        int grassAmount = tree ? harvestRandom.Next(0, 3) : 0;
+        target.RemainingHarvests--;
+        if (target.RemainingHarvests == 0)
+            Deplete(target);
 
-        // Remove from lookup before awarding, so a finished harvest cannot pay twice.
+        if (grassAmount > 0)
+        {
+            inventory.AddItems(new[]
+            {
+                new ItemAmount { item = item, amount = target.Amount },
+                new ItemAmount { item = grass, amount = grassAmount }
+            });
+        }
+        else inventory.AddItem(item, target.Amount);
+        return true;
+    }
+
+    private void Deplete(GatherTarget target)
+    {
         resources.Remove(target.Cell);
         if (target.Kind == ResourceKind.Tree && art != null && art.treeStump != null)
         {
@@ -277,8 +295,6 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
             target.Root.gameObject.SetActive(false);
             Destroy(target.Root.gameObject);
         }
-        inventory.AddItem(item, target.Amount);
-        return true;
     }
 
     private static void AddWall(Transform parent, string name, Vector2 position, Vector2 size)
@@ -290,4 +306,5 @@ public sealed class SurfaceWorldGenerator : MonoBehaviour
         if (layer >= 0) wall.gameObject.layer = layer;
     }
 }
+
 

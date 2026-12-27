@@ -190,8 +190,8 @@
       "name": "풀",
       "category": "natural",
       "maxStack": 200,
-      "iconId": "Assets/Aseprite/Decorations/vegetation_Grass.aseprite",
-      "worldSpriteId": "Assets/Aseprite/Decorations/vegetation_Grass.aseprite",
+      "iconId": "Assets/Arts/Sprites/Resources/item_grass.png",
+      "worldSpriteId": "Assets/Arts/Sprites/Resources/item_grass.png",
       "description": "지상에서 채집하는 바이오매스 연료."
     },
     {
@@ -199,9 +199,10 @@
       "name": "목재",
       "category": "natural",
       "maxStack": 200,
-      "iconId": "Assets/Aseprite/Decorations/vegetation_TreeStump.aseprite",
-      "worldSpriteId": "Assets/Aseprite/Decorations/vegetation_TreeStump.aseprite",
+      "iconId": "Assets/Arts/Sprites/Resources/item_wood.png",
+      "worldSpriteId": "Assets/Arts/Sprites/Resources/item_wood.png",
       "description": "나무에서 얻는 바이오매스 연료."
     }
   ]
 }
+
