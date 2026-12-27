@@ -237,6 +237,22 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver, IMachine
         UnloadCoal(inventory);
     }
 
+#if UNITY_EDITOR
+    public void EditorSeedMixedCoal(ItemData item)
+    {
+        if (!Application.isPlaying || kind != Kind.Generator || item == null || item.ItemId != CoalItemId) return;
+        fuel = item;
+        Coal = Mathf.Max(Coal, Mathf.Min(3, item.MaxStack));
+    }
+
+    public void EditorEmptyMixedCoal()
+    {
+        if (!Application.isPlaying || kind != Kind.Generator) return;
+        Coal = 0;
+        coalTime = 0;
+    }
+#endif
+
     public void SetRate(float value) => Rate = Mathf.Clamp(Mathf.Round(value * 2) / 2, 0, 120);
 
     internal int Step(float seconds, int units, bool connected)
@@ -277,3 +293,4 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver, IMachine
         return Stored;
     }
 }
+

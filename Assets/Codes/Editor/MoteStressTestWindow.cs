@@ -9,6 +9,7 @@ public sealed class MoteStressTestWindow : EditorWindow
     private const int BuildBatch = 40;
     private int tab;
     private MotePowerStressPanel powerPanel;
+    private MoteMixedStressPanel mixedPanel;
     private enum Phase { Idle, Building, Seeding, Measuring }
     private Phase phase;
     private BuildingPlacer placer;
@@ -44,6 +45,7 @@ public sealed class MoteStressTestWindow : EditorWindow
     private void OnEnable()
     {
         powerPanel = new MotePowerStressPanel();
+        mixedPanel = new MoteMixedStressPanel();
         EditorApplication.update += Tick;
     }
 
@@ -52,6 +54,8 @@ public sealed class MoteStressTestWindow : EditorWindow
         EditorApplication.update -= Tick;
         powerPanel?.Dispose();
         powerPanel = null;
+        mixedPanel?.Dispose();
+        mixedPanel = null;
     }
 
     private void OnGUI()
@@ -62,9 +66,17 @@ public sealed class MoteStressTestWindow : EditorWindow
             return;
         }
         if (powerPanel == null) powerPanel = new MotePowerStressPanel();
-        using (new EditorGUI.DisabledScope(phase != Phase.Idle || powerPanel.Busy))
-            tab = GUILayout.Toolbar(tab, new[] { "물류 / 유체 / 설비", "전력망" });
+        if (mixedPanel == null) mixedPanel = new MoteMixedStressPanel();
+        using (new EditorGUI.DisabledScope(phase != Phase.Idle || powerPanel.Busy || mixedPanel.Busy))
+            tab = GUILayout.Toolbar(tab, new[] { "물류 / 유체 / 설비", "전력망", "복합 공정" });
         EditorGUILayout.Space();
+        if (tab == 2)
+        {
+            if (powerPanel.HasFixture) EditorGUILayout.HelpBox("전력망 테스트가 남아 있어. 프레임 측정에 함께 포함돼.", MessageType.Warning);
+            mixedPanel.Draw();
+            return;
+        }
+        if (mixedPanel.HasFixture) EditorGUILayout.HelpBox("복합 공정이 남아 있어. 프레임 측정에 함께 포함돼.", MessageType.Warning);
         if (tab == 1)
         {
             powerPanel.Draw();
@@ -164,6 +176,7 @@ public sealed class MoteStressTestWindow : EditorWindow
         if (!EditorApplication.isPlaying)
         {
             powerPanel?.ResetAfterPlay();
+            mixedPanel?.ResetAfterPlay();
             phase = Phase.Idle;
             placer = null;
             placed.Clear();
@@ -171,6 +184,7 @@ public sealed class MoteStressTestWindow : EditorWindow
             return;
         }
         if (powerPanel != null && (tab == 1 || powerPanel.Busy)) powerPanel.Tick(Repaint);
+        if (mixedPanel != null && (tab == 2 || mixedPanel.Busy)) mixedPanel.Tick(Repaint);
 
         if (phase == Phase.Idle || EditorApplication.isPaused || lastFrame == Time.frameCount) return;
         lastFrame = Time.frameCount;

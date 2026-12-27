@@ -412,13 +412,13 @@ public partial class BuildingPlacer
         foreach (var cell in instance.OccupiedCells) RefreshPipesAround(cell);
     }
 
-    private void RemoveWater(BuildingInstance instance)
+    private void RemoveWater(BuildingInstance instance, bool recover = true)
     {
         if (!waterNodes.TryGetValue(instance.CellPosition, out var node)) return;
         if (node.machine != null)
         {
             fluidMachines.Remove(node);
-            node.machine.Recover(playerInventory);
+            if (recover) node.machine.Recover(playerInventory);
         }
         foreach (var port in node.ports)
         {
@@ -834,4 +834,5 @@ public partial class BuildingPlacer
         GUI.Box(new Rect((Screen.width - 340) / 2f, Screen.height - 48, 340, 30), info);
     }
 }
+
 
