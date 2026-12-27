@@ -105,6 +105,7 @@ public class BuildingMenuUI : MonoBehaviour
 
     public void Open()
     {
+        if (WorldLayerController.IsSurface) return;
         if (root == null)
         {
             return;
@@ -440,4 +441,5 @@ public class BuildingMenuUI : MonoBehaviour
         buildingButtons.Clear();
     }
 }
+
 

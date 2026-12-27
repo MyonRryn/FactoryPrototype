@@ -93,6 +93,19 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
+    public void TeleportTo(Vector3 position)
+    {
+        moveInput = Vector2.zero;
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+            rb.angularVelocity = 0f;
+            rb.position = position;
+        }
+        transform.position = position;
+    }
+
     private void Update()
     {
         moveInput = Vector2.zero;
@@ -385,4 +398,5 @@ public class PlayerMovement : MonoBehaviour
         return slideMovement;
     }
 }
+
 

@@ -160,6 +160,7 @@ public class PowerConnectionController : MonoBehaviour
 
     public void BeginConnectionMode()
     {
+        if (WorldLayerController.IsSurface) return;
         if (buildingPlacer == null)
             buildingPlacer = FindFirstObjectByType<BuildingPlacer>();
 
@@ -812,4 +813,5 @@ public class PowerConnectionController : MonoBehaviour
         }
     }
 }
+
 

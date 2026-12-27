@@ -94,6 +94,13 @@ public class KeyGuideUI : MonoBehaviour
         bool visible = !(hideWhenModalOpen && GameUIState.IsModalOpen);
         string contextText = visible ? GetContextText() : string.Empty;
         string renderedText = visible ? Combine(commonText, contextText) : string.Empty;
+        if (visible && WorldLayerController.IsReady)
+        {
+            string key = WorldLayerController.Instance.TemporarySwitchKey.ToString();
+            renderedText = WorldLayerController.IsSurface
+                ? "[I] 인벤토리" + sectionSeparator + $"[{key}] 지하로 이동"
+                : Combine(renderedText, $"[{key}] 지상으로 이동");
+        }
         bool shouldShowText = visible && !string.IsNullOrWhiteSpace(renderedText);
 
         if (force || lastVisible != shouldShowText)
@@ -168,4 +175,5 @@ public class KeyGuideUI : MonoBehaviour
         return string.Empty;
     }
 }
+
 

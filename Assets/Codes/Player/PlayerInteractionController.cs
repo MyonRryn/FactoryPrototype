@@ -136,9 +136,21 @@ public class PlayerInteractionController : MonoBehaviour
         HideSelectionHighlight();
     }
 
+    public void CancelForLayerChange()
+    {
+        CurrentGuideTarget = GuideTargetType.None;
+        CancelAutoMining();
+        ResetMiningHold();
+        HidePrompt();
+        HideSelectionHighlight();
+    }
+
     private void Update()
     {
         CurrentGuideTarget = GuideTargetType.None;
+        // Surface collection will use its own natural-resource selection rather
+        // than scanning the underground building and mineral registries.
+        if (WorldLayerController.IsSurface) return;
 
         // 건물 UI를 E로 닫은 프레임에는 같은 E 입력으로
         // 바로 다시 건물을 여는 일이 없도록 상호작용을 한 프레임 막아.
@@ -605,4 +617,5 @@ public class PlayerInteractionController : MonoBehaviour
         }
     }
 }
+
 

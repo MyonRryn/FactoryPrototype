@@ -126,6 +126,17 @@ public sealed class RobotFollower : MonoBehaviour
         }
     }
 
+    public void SnapToPlayerIfFollowing()
+    {
+        if (currentState != RobotState.FollowingPlayer || player == null || rb == null) return;
+        Vector3 position = player.position + new Vector3(.7f, -.6f, 0);
+        position.z = transform.position.z;
+        StopMoving();
+        rb.position = position;
+        transform.position = position;
+        followMovementActive = false;
+    }
+
     private void UpdatePlayerFollow()
     {
         if (player == null)
@@ -135,6 +146,14 @@ public sealed class RobotFollower : MonoBehaviour
             return;
         }
 
+        // A robot that was docked stays at the dock. If it resumes following
+        // later on the other layer, it must not fly thousands of cells across.
+        if (WorldLayerController.IsSurfacePosition(transform.position) !=
+            WorldLayerController.IsSurfacePosition(player.position))
+        {
+            SnapToPlayerIfFollowing();
+            return;
+        }
         Vector2 robotPosition = rb.position;
         Vector2 playerPosition = player.position;
 
@@ -424,4 +443,5 @@ public sealed class RobotFollower : MonoBehaviour
         );
     }
 }
+
 

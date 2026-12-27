@@ -7,6 +7,15 @@ public class CameraFollow : MonoBehaviour
 
     private Vector3 velocity = Vector3.zero;
 
+    public void SnapToTarget()
+    {
+        if (target == null) return;
+        velocity = Vector3.zero;
+        Vector3 position = target.position;
+        position.z = transform.position.z;
+        transform.position = position;
+    }
+
     private void LateUpdate()
     {
         if (target == null)

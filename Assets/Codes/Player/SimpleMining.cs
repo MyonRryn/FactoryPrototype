@@ -69,7 +69,7 @@ public class SimpleMining : MonoBehaviour
         resourceCell = Vector3Int.zero;
         resourceType = default;
 
-        if (grid == null || resourceMap == null)
+        if (WorldLayerController.IsSurface || grid == null || resourceMap == null)
         {
             return false;
         }
@@ -102,7 +102,7 @@ public class SimpleMining : MonoBehaviour
 
     public bool IsCellMineable(Vector3Int resourceCell)
     {
-        if (resourceMap == null || !resourceMap.HasAnyResource(resourceCell))
+        if (WorldLayerController.IsSurface || resourceMap == null || !resourceMap.HasAnyResource(resourceCell))
         {
             return false;
         }
@@ -188,3 +188,4 @@ public class SimpleMining : MonoBehaviour
         return true;
     }
 }
+

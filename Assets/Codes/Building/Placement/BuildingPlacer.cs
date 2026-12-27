@@ -143,6 +143,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     public void StartBuildMode(BuildingData building)
     {
+        if (WorldLayerController.IsSurface) return;
         if (building == null)
         {
             return;
@@ -190,6 +191,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private void Update()
     {
+        if (WorldLayerController.IsSurface) return;
         if (GameUIState.IsModalOpen)
         {
             CancelDragGestures();
@@ -597,6 +599,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private bool StartBuildMode(int recipeIndex, bool developer = false)
     {
+        if (WorldLayerController.IsSurface) return false;
         if (!HasRequiredReferences())
         {
             return false;
@@ -675,6 +678,7 @@ public partial class BuildingPlacer : MonoBehaviour
 
     private void StartDismantleMode()
     {
+        if (WorldLayerController.IsSurface) return;
         EndFluidMode();
         EndPowerConnectionMode();
 
@@ -1038,6 +1042,7 @@ public partial class BuildingPlacer : MonoBehaviour
     private bool CanPlaceBuildingAt(BuildingData recipe, Vector3Int anchorCell, List<Vector3Int> footprintCells,
         bool showLog, int rotationIndex, PipeShape pipeShape, bool validateWaterTopology = true, bool checkCost = true)
     {
+        if (WorldLayerController.IsSurface) return false;
         if (recipe == null)
         {
             return false;
@@ -2221,4 +2226,5 @@ public partial class BuildingPlacer : MonoBehaviour
         }
     }
 }
+
 

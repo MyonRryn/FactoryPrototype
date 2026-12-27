@@ -35,7 +35,7 @@ public partial class BuildingPlacer
     // Mixed fixtures use the same placement path and own every temporary terrain edit.
     public bool EditorMixedAreaFree(Vector3Int start, int width, int height)
     {
-        if (!Application.isPlaying || grid == null || resourceMap == null ||
+        if (!Application.isPlaying || WorldLayerController.IsSurface || grid == null || resourceMap == null ||
             lakes == null || runtimeWaterTile == null) return false;
         var player = FindFirstObjectByType<PlayerMovement>();
         var playerCell = player != null ? grid.WorldToCell(player.transform.position) : new Vector3Int(int.MinValue, int.MinValue, 0);
@@ -154,4 +154,5 @@ public partial class BuildingPlacer
     }
 }
 #endif
+
 
