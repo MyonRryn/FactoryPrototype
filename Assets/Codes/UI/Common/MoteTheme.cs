@@ -30,6 +30,8 @@ public sealed class MoteTheme : ScriptableObject
     public Sprite fluidGaugeSprite;
     public Sprite valveIndicatorSprite;
     public Sprite waterIconSprite;
+    [Tooltip("Running, InputShortage, PowerUnavailable, OutputBlocked, Idle")]
+    public Sprite[] machineStatusSprites = new Sprite[5];
     public Color fluid = new Color32(70, 143, 201, 255);
     [Min(1f)] public float spritePixelSize = 1.5f;
 

@@ -4,8 +4,26 @@ using UnityEngine;
 
 [RequireComponent(typeof(PowerNode))]
 [RequireComponent(typeof(PowerProducer))]
-public class BiomassBurner : MonoBehaviour
+public class BiomassBurner : MonoBehaviour, IMachineStatusProvider
 {
+    public MachineStatus GetMachineStatus()
+    {
+        if (powerProducer == null || powerNode == null || fuelInventory == null)
+            return MachineStatus.Idle("설비 초기화 대기");
+        if (powerProducer.IsTripped || (powerNode.Network != null && powerNode.Network.IsTripped))
+            return MachineStatus.Power("전력망 차단 / 재가동 필요");
+        if (powerNode.ConnectionCount <= 0)
+            return MachineStatus.Idle("전선 미연결");
+        if (burnOnlyWhenPowerRequested && !HasPowerDemand())
+            return MachineStatus.Idle("전력 수요 없음");
+        if (IsBurning)
+            return MachineStatus.Running("발전 중");
+        // Fuel references are resolved by the machine's own lifecycle.
+        if (fuelItemsResolved && !CanGeneratePower)
+            return MachineStatus.Input("연료 부족");
+        return MachineStatus.Idle("발전 대기");
+    }
+
     [Serializable]
     private class FuelDefinition
     {

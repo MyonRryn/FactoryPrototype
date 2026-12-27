@@ -1,8 +1,24 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class MinerOutput : MonoBehaviour, IOutputPortProvider
+public class MinerOutput : MonoBehaviour, IOutputPortProvider, IMachineStatusProvider
 {
+    // Observation of the last attempted output, not a new production rule.
+    private bool lastOutputBlocked;
+
+    public MachineStatus GetMachineStatus()
+    {
+        if (outputItemData == null)
+            return MachineStatus.Input("채굴할 광물 없음");
+        if (storedAmount >= storageCapacity &&
+            (lastOutputBlocked || grid == null ||
+             !LogisticsRegistry.TryGetReceiver(GetOutputCell(), out _)))
+            return MachineStatus.Output("채굴물 저장 공간 부족 / 배출 막힘");
+        if (!HasPowerForProduction())
+            return MachineStatus.PowerFailure(powerConsumer);
+        return MachineStatus.Running("채굴 중");
+    }
+
 
     [Header("References")]
     [SerializeField] private Grid grid;
@@ -169,10 +185,12 @@ public class MinerOutput : MonoBehaviour, IOutputPortProvider
     {
         if (TryPlaceItemOnOutputBelt())
         {
+            lastOutputBlocked = false;
             return;
         }
 
         TryStoreOne();
+        lastOutputBlocked = storedAmount >= storageCapacity;
     }
 
     private bool TryPlaceItemOnOutputBelt()

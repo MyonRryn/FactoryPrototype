@@ -1,8 +1,43 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
+public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver, IMachineStatusProvider
 {
+    public MachineStatus GetMachineStatus()
+    {
+        if (kind == Kind.Pump)
+        {
+            if (motor == null)
+                return MachineStatus.Idle("설비 초기화 대기");
+            if (!OutputConnected)
+                return MachineStatus.Output("출력 파이프 미연결");
+            if (StoredLiters >= CapacityLiters)
+                return MachineStatus.Output("물 저장 공간 부족");
+            if (!motor.HasPower)
+                return motor.WantsPower ? MachineStatus.PowerFailure(motor)
+                    : MachineStatus.Idle("펌프 가동 대기");
+            return Running ? MachineStatus.Running("물 공급 중")
+                : MachineStatus.Idle("펌프 가동 대기");
+        }
+        if (kind == Kind.Generator)
+        {
+            if (plant == null)
+                return MachineStatus.Idle("설비 초기화 대기");
+            if (GeneratorTripped || (GeneratorPowerNode != null &&
+                GeneratorPowerNode.Network != null && GeneratorPowerNode.Network.IsTripped))
+                return MachineStatus.Power("전력망 차단 / 재가동 필요");
+            if (!HasCoal && !HasCoolingWater)
+                return MachineStatus.Input("석탄과 냉각수 부족");
+            if (!HasCoal)
+                return MachineStatus.Input("석탄 부족");
+            if (!HasCoolingWater)
+                return MachineStatus.Input("냉각수 부족");
+            return plant.IsProducing ? MachineStatus.Running("발전 중")
+                : MachineStatus.Idle("발전 대기");
+        }
+        return MachineStatus.Idle("대기 중");
+    }
+
     public enum Kind { Pump, Tank, Valve, Generator }
     public Kind kind;
     public Sprite waterTile;

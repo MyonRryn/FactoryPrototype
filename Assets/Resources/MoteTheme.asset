@@ -36,6 +36,12 @@ MonoBehaviour:
   fluidGaugeSprite: {fileID: 3173900997701360158, guid: c86d23e026cedf046a4d546fc43a1b47, type: 3}
   valveIndicatorSprite: {fileID: 831850570268734706, guid: 9b4a2fecacfa38146b83ed7a00d77327, type: 3}
   waterIconSprite: {fileID: 5095534462190104702, guid: 57fb8e90b23449148b4a480e482f6bde, type: 3}
+  machineStatusSprites:
+  - {fileID: -1183179350086764136, guid: aa7e615c6649a5040aaf96c33152a846, type: 3}
+  - {fileID: -3714546850557584898, guid: aa7e615c6649a5040aaf96c33152a846, type: 3}
+  - {fileID: -5091419776382905624, guid: aa7e615c6649a5040aaf96c33152a846, type: 3}
+  - {fileID: -6227046593846251392, guid: aa7e615c6649a5040aaf96c33152a846, type: 3}
+  - {fileID: 2317649256782813607, guid: aa7e615c6649a5040aaf96c33152a846, type: 3}
   fluid: {r: 0.2745098, g: 0.5607843, b: 0.7882353, a: 1}
   spritePixelSize: 1.5
   font: {fileID: 11400000, guid: b60b6908f58884e45b02b211ed29c462, type: 2}

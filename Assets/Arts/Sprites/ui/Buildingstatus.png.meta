@@ -11,6 +11,12 @@ TextureImporter:
   - first:
       213: -5091419776382905624
     second: status_2
+  - first:
+      213: -6227046593846251392
+    second: status_3
+  - first:
+      213: 2317649256782813607
+    second: status_4
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -54,12 +60,12 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
-  spriteGenerateFallbackPhysicsShape: 1
+  spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
   spriteTessellationDetail: -1
@@ -94,7 +100,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -114,7 +120,7 @@ TextureImporter:
         width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -131,12 +137,12 @@ TextureImporter:
       name: status_1
       rect:
         serializedVersion: 2
-        x: 10
+        x: 8
         y: 0
-        width: 14
+        width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -153,12 +159,12 @@ TextureImporter:
       name: status_2
       rect:
         serializedVersion: 2
-        x: 23
+        x: 16
         y: 0
-        width: 16
+        width: 8
         height: 8
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -167,6 +173,50 @@ TextureImporter:
       bones: []
       spriteID: 8e25c4a50b4a759b0800000000000000
       internalID: -5091419776382905624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: status_3
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 0
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 080fcfd7d161599a0800000000000000
+      internalID: -6227046593846251392
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: status_4
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 0
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a9dc7838b1f92020800000000000000
+      internalID: 2317649256782813607
       vertices: []
       indices: 
       edges: []
@@ -188,6 +238,8 @@ TextureImporter:
       status_0: -1183179350086764136
       status_1: -3714546850557584898
       status_2: -5091419776382905624
+      status_3: -6227046593846251392
+      status_4: 2317649256782813607
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -20,8 +20,21 @@ public enum MinerMode
 /// - 컨베이어 출력이 없어.
 /// - 플레이어가 직접 회수해야 해.
 /// </summary>
-public class MinerBuilding : MonoBehaviour
+public class MinerBuilding : MonoBehaviour, IMachineStatusProvider
 {
+    public MachineStatus GetMachineStatus()
+    {
+        if (UsesExternalOutput)
+            return minerOutput.GetMachineStatus();
+        if (producedItem == null)
+            return MachineStatus.Input("채굴할 광물 없음");
+        if (storedAmount >= maxStorageAmount)
+            return MachineStatus.Output("채굴물 저장 공간 부족");
+        if (!IsTemporary && powerConsumer != null && !powerConsumer.HasPower)
+            return MachineStatus.PowerFailure(powerConsumer);
+        return MachineStatus.Running("채굴 중");
+    }
+
     [Header("Mode")]
     [SerializeField] private MinerMode minerMode = MinerMode.Powered;
 

@@ -11,8 +11,27 @@ using UnityEngine;
 /// 출력은 (1,0)의 오른쪽으로 Right 방향으로 내보내.
 /// 두 윗칸 사이의 중앙을 지날 때 입력 아이템이 결과 아이템으로 바뀌어.
 /// </summary>
-public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider
+public class ConstructorBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider, IMachineStatusProvider
 {
+    public MachineStatus GetMachineStatus()
+    {
+        if (!IsValidRecipe())
+            return MachineStatus.Idle("레시피 미설정");
+        if (inputInventory == null || outputInventory == null || itemOnBeltPrefab == null)
+            return MachineStatus.Idle("설비 초기화 대기");
+        // Inputs may already have been consumed by a running craft.
+        if (isCrafting)
+            return HasPowerForProduction() ? MachineStatus.Running("제작 중")
+                : MachineStatus.PowerFailure(powerConsumer);
+        if (!CanStoreAllOutputs())
+            return MachineStatus.Output("결과물 저장 공간 부족");
+        if (!HasRequiredInputs())
+            return MachineStatus.Input("제작 재료 부족");
+        if (!HasPowerForProduction())
+            return MachineStatus.PowerFailure(powerConsumer);
+        return MachineStatus.Idle("생산 대기");
+    }
+
     [Header("References")]
     [SerializeField] private Grid grid;
     [SerializeField] private BuildingInventory inputInventory;

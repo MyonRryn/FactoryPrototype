@@ -1314,6 +1314,7 @@ public partial class BuildingPlacer : MonoBehaviour
             pipe.ApplyShape(pipeShape, appliedRotationIndex);
         }
         InstallWater(buildingInstance);
+        MachineStatusIndicator.AttachTo(buildingInstance, grid, this);
 
         Debug.Log("건물 설치: " + building.name);
     }

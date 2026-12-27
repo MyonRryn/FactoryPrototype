@@ -8,8 +8,27 @@ using UnityEngine;
 /// 기본 프리팹 방향은 Right를 기준으로 해.
 /// 2x1 제련기라면 뒤쪽 칸이 입력, 앞쪽 칸이 출력이 돼.
 /// </summary>
-public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider
+public class SmelterBuilding : MonoBehaviour, IDirectionalReceiver, IOutputPortProvider, IMachineStatusProvider
 {
+    public MachineStatus GetMachineStatus()
+    {
+        if (!IsValidRecipe())
+            return MachineStatus.Idle("레시피 미설정");
+        if (inputInventory == null || outputInventory == null)
+            return MachineStatus.Idle("설비 초기화 대기");
+        // Inputs may already have been consumed by a running craft.
+        if (isProducing)
+            return HasPowerForProduction() ? MachineStatus.Running("제련 중")
+                : MachineStatus.PowerFailure(powerConsumer);
+        if (!CanStoreAllOutputs())
+            return MachineStatus.Output("결과물 저장 공간 부족");
+        if (!HasRequiredInputs())
+            return MachineStatus.Input("제작 재료 부족");
+        if (!HasPowerForProduction())
+            return MachineStatus.PowerFailure(powerConsumer);
+        return MachineStatus.Idle("생산 대기");
+    }
+
     [Header("References")]
     [SerializeField] private Grid grid;
     [SerializeField] private BuildingInventory inputInventory;
