@@ -27,11 +27,12 @@ public sealed class FluidMachineInteractable : ProximityInteractableBehaviour
     }
 
     public override bool CanInteract(PlayerInventory playerInventory)
-        => base.CanInteract(playerInventory) && machine != null && machine.kind != FluidMachine.Kind.Generator;
+        => base.CanInteract(playerInventory) && machine != null;
 
     public override void Interact(PlayerInventory playerInventory)
     {
         if (CanInteract(playerInventory))
-            FluidMachineUIController.OpenFor(machine, InteractionName);
+            FluidMachineUIController.OpenFor(machine, InteractionName, playerInventory);
     }
 }
+

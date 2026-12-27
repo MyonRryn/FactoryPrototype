@@ -32,6 +32,17 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         }
     }
 
+    // Runtime-built facility panels use the same hover, split, move and click behavior
+    // as the prefab-driven inventory slots.
+    public void ConfigureRuntime(Button runtimeButton, Image runtimeIcon, TMP_Text runtimeAmount)
+    {
+        button = runtimeButton;
+        iconImage = runtimeIcon;
+        amountText = runtimeAmount;
+        nameText = null;
+        Clear();
+    }
+
     private void OnDestroy()
     {
         if (button != null)
@@ -142,8 +153,14 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
 
     public void OnScroll(PointerEventData e)
     {
-        if (!ItemOverlay.Blocking && e.scrollDelta.y != 0)
-            turnPage?.Invoke(e.scrollDelta.y < 0 ? 1 : -1);
+        if (ItemOverlay.Blocking || e.scrollDelta.y == 0) return;
+        if (turnPage != null) turnPage.Invoke(e.scrollDelta.y < 0 ? 1 : -1);
+        else
+        {
+            // A continuously scrolling runtime inventory must receive wheel input over its slots.
+            var scroll = GetComponentInParent<ScrollRect>();
+            if (scroll != null) scroll.OnScroll(e);
+        }
     }
 
     public void OnPointerDown(PointerEventData e)
@@ -261,3 +278,4 @@ public class InventorySlotUI : MonoBehaviour, IPointerDownHandler, IPointerUpHan
         clickAction?.Invoke();
     }
 }
+

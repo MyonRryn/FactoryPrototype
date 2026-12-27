@@ -232,7 +232,11 @@ public class PlayerMovement : MonoBehaviour
         if (useObstacleLayerMask)
         {
             movementFilter.useLayerMask = true;
-            movementFilter.SetLayerMask(obstacleLayerMask);
+            // Water is always a movement obstacle, even in a scene that filters other obstacles.
+            int waterLayer = LayerMask.NameToLayer("Water");
+            int mask = obstacleLayerMask.value;
+            if (waterLayer >= 0) mask |= 1 << waterLayer;
+            movementFilter.SetLayerMask(mask);
         }
         else
         {
@@ -381,3 +385,4 @@ public class PlayerMovement : MonoBehaviour
         return slideMovement;
     }
 }
+

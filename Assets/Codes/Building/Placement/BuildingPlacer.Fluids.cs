@@ -150,12 +150,9 @@ public partial class BuildingPlacer
         if (machine != null)
         {
             machine.Install(anchor, instance.RotationIndex);
-            if (machine.kind != FluidMachine.Kind.Generator)
-            {
-                var interactable = instance.GetComponent<FluidMachineInteractable>();
-                if (interactable == null) interactable = instance.gameObject.AddComponent<FluidMachineInteractable>();
-                interactable.Initialize(machine, instance, grid);
-            }
+            var interactable = instance.GetComponent<FluidMachineInteractable>();
+            if (interactable == null) interactable = instance.gameObject.AddComponent<FluidMachineInteractable>();
+            interactable.Initialize(machine, instance, grid);
         }
         foreach (var port in node.ports)
         {
@@ -239,7 +236,7 @@ public partial class BuildingPlacer
         // Observe the actual post-transfer buffer, not the pre-transfer Step value.
         foreach (var n in waterNodes.Values)
         {
-            if (n.machine == null || n.machine.kind == FluidMachine.Kind.Generator) continue;
+            if (n.machine == null) continue;
             int linked = 0;
             bool input = false, output = false;
             foreach (var port in n.ports)
@@ -301,15 +298,16 @@ public partial class BuildingPlacer
         runtimeWaterSprite = generatedSprite;
         runtimeWaterTile = ScriptableObject.CreateInstance<Tile>();
         runtimeWaterTile.sprite = sprite;
-        runtimeWaterTile.colliderType = Tile.ColliderType.None;
+        runtimeWaterTile.colliderType = Tile.ColliderType.Grid;
 
         lakes = new GameObject("WaterTilemap", typeof(Tilemap), typeof(TilemapRenderer));
         lakes.transform.SetParent(grid.transform, false);
         var tilemap = lakes.GetComponent<Tilemap>();
         var renderer = lakes.GetComponent<TilemapRenderer>();
+        int waterLayer = LayerMask.NameToLayer("Water");
+        lakes.layer = waterLayer >= 0 ? waterLayer : gameObject.layer;
         if (groundTilemap != null)
         {
-            lakes.layer = groundTilemap.gameObject.layer;
             tilemap.tileAnchor = groundTilemap.tileAnchor;
             var floor = groundTilemap.GetComponent<TilemapRenderer>();
             if (floor != null)
@@ -321,6 +319,13 @@ public partial class BuildingPlacer
         }
 
         waterCells.Clear();
+        // A seed regeneration must not create colliders underneath the current player.
+        var player = FindFirstObjectByType<PlayerMovement>();
+        var playerCollider = player != null ? player.GetComponentInChildren<Collider2D>() : null;
+        Vector3Int playerMin = player != null ? grid.WorldToCell(playerCollider != null
+            ? playerCollider.bounds.min : player.transform.position) : Vector3Int.zero;
+        Vector3Int playerMax = player != null ? grid.WorldToCell(playerCollider != null
+            ? playerCollider.bounds.max : player.transform.position) : Vector3Int.zero;
         var rng = new System.Random(seed ^ 0x57A7E);
         var protectedOutlets = new HashSet<Vector3Int>();
         var directions = new[] { Vector3Int.right, Vector3Int.up, Vector3Int.left, Vector3Int.down };
@@ -338,6 +343,8 @@ public partial class BuildingPlacer
         {
             if (cell.sqrMagnitude < 36 || !IsFreeTerrain(cell) ||
                 waterCells.Contains(cell) || protectedOutlets.Contains(cell)) return false;
+            if (player != null && cell.x >= playerMin.x && cell.x <= playerMax.x &&
+                cell.y >= playerMin.y && cell.y <= playerMax.y) return false;
 
             // Leave a strip of dry ground between separately generated lakes.
             foreach (var direction in directions)
@@ -493,6 +500,22 @@ public partial class BuildingPlacer
         }
 
         tilemap.CompressBounds();
+
+        // Grid colliders cover the entire water cell, regardless of sprite transparency.
+        // Merge adjacent cells into one static shore collider so the player can slide along it.
+        var body = lakes.AddComponent<Rigidbody2D>();
+        body.bodyType = RigidbodyType2D.Static;
+        var composite = lakes.AddComponent<CompositeCollider2D>();
+        composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+        composite.generationType = CompositeCollider2D.GenerationType.Manual;
+        composite.isTrigger = false;
+        var waterCollider = lakes.AddComponent<TilemapCollider2D>();
+        waterCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
+        waterCollider.extrusionFactor = 0.005f;
+        waterCollider.ProcessTilemapChanges();
+        composite.GenerateGeometry();
+        Physics2D.SyncTransforms();
+
         Debug.Log($"[MOTE] Water: {lakeCount} sources, {waterCells.Count} tiles, " +
                   (hasStarterLake ? $"starter source at {starterAnchor}." : "no nearby starter source."), this);
     }
@@ -535,14 +558,9 @@ public partial class BuildingPlacer
         var node = InspectedWater();
         if (node == null) return;
         var machine = node.machine;
-        // The three inspectable machines now use the regular E-key UI.
-        if (machine != null && machine.kind != FluidMachine.Kind.Generator) return;
+        // All fluid machines use the regular E-key UI; only bare pipes have this hover readout.
+        if (machine != null) return;
         string info = $"Water  {node.packets.Count * 0.5f:0.0} / {(node.Space + node.packets.Count) * 0.5f:0.0} L";
-        if (machine != null)
-        {
-            info += $"    Coal {machine.Coal}    " + (machine.GetComponent<PowerProducer>().IsTripped ?
-                "Trip (P)" : machine.Running ? "120 MW" : "Idle");
-        }
         GUI.Box(new Rect((Screen.width - 340) / 2f, Screen.height - 48, 340, 30), info);
     }
 }

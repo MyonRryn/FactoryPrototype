@@ -9,13 +9,28 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
     public Sprite[] frames;
     public int Capacity => kind == Kind.Tank ? 100 : kind == Kind.Valve ? 2 : 20;
     public float Rate { get; private set; } = 60;
+    public const string CoalItemId = "coal";
+    public const float CoalBurnSeconds = 15f;
+    public const float WaterPacketLiters = 0.5f;
+    public const float WaterBurnSeconds = 1f;
     public int Coal { get; private set; }
-    public bool CanGenerate => (coalTime > 0 || Coal > 0) && (waterTime > 0 || Stored > 0);
+    public ItemData FuelItem => fuel != null ? fuel : ItemDatabase.Instance != null
+        ? ItemDatabase.Instance.GetItemData(CoalItemId) : null;
+    public int CoalCapacity => FuelItem != null ? FuelItem.MaxStack : 200;
+    public float RemainingCoalSeconds => Mathf.Max(0f, coalTime);
+    public bool HasCoal => coalTime > 0f || Coal > 0;
+    public bool HasCoolingWater => waterTime > 0f || Stored > 0;
+    public float GenerationMW => plant != null ? plant.CurrentGeneration : 0f;
+    public float MaxGenerationMW => plant != null ? plant.MaxGeneration : 120f;
+    public bool GeneratorTripped => plant != null && plant.IsTripped;
+    public PowerNode GeneratorPowerNode => plant != null ? plant.PowerNode : null;
+    public IReadOnlyList<float> GenerationHistory => generationHistory;
+    public bool CanGenerate => HasCoal && HasCoolingWater;
     public int Stored { get; private set; }
     public bool Running { get; private set; }
 
     // UI observations; these values do not change the simulation or its scheduling.
-    public float CapacityLiters => Capacity * 0.5f;
+    public float CapacityLiters => Capacity * WaterPacketLiters;
     public float StoredLiters { get; private set; }
     public int LinkedPortCount { get; private set; }
     public bool InputConnected { get; private set; }
@@ -36,6 +51,7 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
     private readonly int[] directionSamples = new int[FlowWindow];
     private readonly float[] secondsSamples = new float[FlowWindow];
     private readonly List<float> storageHistory = new List<float>(MaxHistorySamples);
+    private readonly List<float> generationHistory = new List<float>(MaxHistorySamples);
     private int incomingPackets, outgoingPackets, outgoingDirection, flowSamples, flowWrite;
     private float sampleSeconds;
 
@@ -54,7 +70,7 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
 
     internal void ObserveFluid(float seconds, int packets, int linked, bool input, bool output)
     {
-        StoredLiters = packets * 0.5f;
+        StoredLiters = packets * WaterPacketLiters;
         LinkedPortCount = linked;
         InputConnected = input;
         OutputConnected = output;
@@ -87,6 +103,11 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
         {
             if (storageHistory.Count >= MaxHistorySamples) storageHistory.RemoveAt(0);
             storageHistory.Add(StoredLiters);
+        }
+        else if (kind == Kind.Generator)
+        {
+            if (generationHistory.Count >= MaxHistorySamples) generationHistory.RemoveAt(0);
+            generationHistory.Add(GenerationMW);
         }
     }
 
@@ -124,6 +145,7 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
         plant = gameObject.AddComponent<PowerProducer>();
         plant.SetMaxGeneration(120);
         plant.SetProducing(false);
+        generationHistory.Add(0f);
         GetComponent<PowerNode>().SetConnectionLimit(2);
         inlet = anchor;
         incoming = Direction.Right;
@@ -137,11 +159,33 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
     public bool TryReceiveFromDirection(ItemOnBelt item, Direction movement, float initialTimer = 0)
     {
         if (!CanReceiveCoalFrom(movement) || item == null || item.Item == null ||
-            item.Item.ItemId != "coal" || Coal >= item.Item.MaxStack) return false;
+            item.Item.ItemId != CoalItemId || Coal >= item.Item.MaxStack) return false;
         fuel = item.Item;
         Coal++;
         Destroy(item.gameObject);
         return true;
+    }
+
+    // Conveyor input and manual inventory transfers share exactly the same coal buffer.
+    public int LoadCoal(PlayerInventory inventory, ItemData item, int requested)
+    {
+        if (kind != Kind.Generator || plant == null || inventory == null ||
+            item == null || item.ItemId != CoalItemId || requested <= 0) return 0;
+        int moved = Mathf.Min(requested, Mathf.Min(inventory.GetItemCount(item),
+            Mathf.Max(0, item.MaxStack - Coal)));
+        if (moved <= 0 || !inventory.RemoveItem(item, moved)) return 0;
+        fuel = item;
+        Coal += moved;
+        return moved;
+    }
+
+    public int UnloadCoal(PlayerInventory inventory)
+    {
+        if (kind != Kind.Generator || inventory == null || Coal <= 0 || fuel == null) return 0;
+        int recovered = Coal;
+        Coal = 0;
+        inventory.AddItem(fuel, recovered);
+        return recovered;
     }
 
     private void OnDisable()
@@ -151,8 +195,7 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
 
     internal void Recover(PlayerInventory inventory)
     {
-        if (Coal > 0) inventory.AddItem(fuel, Coal);
-        Coal = 0;
+        UnloadCoal(inventory);
     }
 
     public void SetRate(float value) => Rate = Mathf.Clamp(Mathf.Round(value * 2) / 2, 0, 120);
@@ -177,8 +220,8 @@ public sealed class FluidMachine : MonoBehaviour, IDirectionalReceiver
             plant.SetProducing(Running);
             if (Running)
             {
-                if (coalTime <= 0) { Coal--; coalTime = 15; }
-                if (waterTime <= 0) { Stored--; waterTime = 1; }
+                if (coalTime <= 0) { Coal--; coalTime = CoalBurnSeconds; }
+                if (waterTime <= 0) { Stored--; waterTime = WaterBurnSeconds; }
                 float elapsed = Mathf.Min(seconds, Mathf.Min(coalTime, waterTime));
                 coalTime -= elapsed;
                 waterTime -= elapsed;
